@@ -12,6 +12,15 @@ import 'support.dart';
 
 final Set<IconData> _hearts = {Icons.favorite, Icons.favorite_border, Icons.heart_broken};
 
+/// The library loads from the asset bundle with real I/O, which needs real time in a widget test.
+Future<void> _waitForLibrary(WidgetTester tester) async {
+  for (var i = 0; i < 40 && find.textContaining('Offline · 0 articles').evaluate().isNotEmpty; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+  }
+  expect(find.textContaining('Offline · 0 articles'), findsNothing);
+}
+
 Finder _heartIcons() => find.byWidgetPredicate((w) => w is Icon && _hearts.contains(w.icon), skipOffstage: false);
 
 void main() {
@@ -90,6 +99,7 @@ void main() {
       await pumpShell(tester, regularSnapshot(), size: const Size(390, 2400));
       showAskSheet(tester.element(find.byType(HomeShell)));
       await tester.pumpAndSettle();
+      await _waitForLibrary(tester);
       expect(find.text("Hi — you're on Cycle Day 13. Everything here stays on your phone. What would you like help with?"), findsOneWidget);
       expect(find.byKey(const ValueKey('chat-option-Emergency contraception (PH)')), findsOneWidget);
 
@@ -116,6 +126,7 @@ void main() {
       await pumpShell(tester, regularSnapshot(), size: const Size(390, 2400));
       showAskSheet(tester.element(find.byType(HomeShell)));
       await tester.pumpAndSettle();
+      await _waitForLibrary(tester);
       await tester.enterText(find.byKey(const ValueKey('chat-input')), 'delay ang regla ko');
       await tester.tap(find.byKey(const ValueKey('chat-send')));
       await tester.pumpAndSettle();
