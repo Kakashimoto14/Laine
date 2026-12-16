@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/services.dart';
 
 /// The one small Android channel Laine uses (see MainActivity.kt). No plugins, no network.

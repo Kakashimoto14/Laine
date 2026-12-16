@@ -178,7 +178,6 @@ class _WeekStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.laine;
     final s = model.snapshot;
     final p = model.prediction;
     final monday = mondayOf(sel);
