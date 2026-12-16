@@ -2,38 +2,52 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-/// The Laine mark: one continuous wave inside an open tide ring (32 × 32 design grid).
+/// Laine's monogram on a 32-unit grid: a sculpted Silk Rosewood crescent with a tapered
+/// champagne silk ribbon. The same geometry is used by the Android launcher and splash.
 class LaineMarkPainter extends CustomPainter {
   const LaineMarkPainter(this.color);
   final Color color;
+
+  /// Champagne ribbon stops (light to deep), shared with the launcher icon.
+  static const champagneLight = Color(0xFFF5E3C3);
+  static const champagneDeep = Color(0xFFD3A465);
+
+  static Path crescent() => Path.combine(
+        PathOperation.difference,
+        Path()..addOval(Rect.fromCircle(center: const Offset(16, 16), radius: 12.5)),
+        Path()..addOval(Rect.fromCircle(center: const Offset(20.4, 12.4), radius: 9.4)),
+      );
+
+  static Path ribbon() => Path()
+    ..moveTo(7.4, 22.6)
+    ..cubicTo(10.6, 18.4, 14.2, 23.4, 18.2, 19.4)
+    ..cubicTo(21.0, 16.6, 23.6, 15.4, 27.0, 15.6)
+    ..cubicTo(23.8, 16.6, 21.6, 18.4, 18.9, 21.0)
+    ..cubicTo(14.6, 25.0, 11.0, 21.0, 7.4, 22.6)
+    ..close();
 
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.shortestSide / 32;
     canvas.save();
     canvas.scale(s);
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.25
-      ..strokeCap = StrokeCap.round
-      ..isAntiAlias = true;
-    // Ring: a 66-unit dash of a 78.5-unit circle, rotated −62°.
-    const r = 12.5;
-    const circumference = 2 * math.pi * r;
-    canvas.drawArc(
-      Rect.fromCircle(center: const Offset(16, 16), radius: r),
-      -62 * math.pi / 180,
-      66 / circumference * 2 * math.pi,
-      false,
-      paint,
-    );
-    final wave = Path()
-      ..moveTo(8, 17.5)
-      ..cubicTo(10.2, 13.3, 12.6, 13.3, 14.8, 17.5)
-      ..cubicTo(17.0, 21.7, 19.4, 21.7, 21.6, 17.5)
-      ..cubicTo(22.5, 15.8, 23.4, 14.9, 24.2, 14.7);
-    canvas.drawPath(wave, paint);
+    final rose = Paint()
+      ..isAntiAlias = true
+      ..shader = LinearGradient(
+        begin: const Alignment(-0.7, -0.8),
+        end: const Alignment(0.7, 0.9),
+        colors: [Color.lerp(color, const Color(0xFFFFFFFF), 0.28)!, color, Color.lerp(color, const Color(0xFF000000), 0.22)!],
+        stops: const [0, 0.55, 1],
+      ).createShader(const Rect.fromLTWH(3.5, 3.5, 25, 25));
+    canvas.drawPath(crescent(), rose);
+    final gold = Paint()
+      ..isAntiAlias = true
+      ..shader = const LinearGradient(
+        begin: Alignment.bottomLeft,
+        end: Alignment.topRight,
+        colors: [champagneLight, champagneDeep],
+      ).createShader(const Rect.fromLTWH(7, 15, 20, 9));
+    canvas.drawPath(ribbon(), gold);
     canvas.restore();
   }
 

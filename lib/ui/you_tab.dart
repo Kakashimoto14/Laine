@@ -552,7 +552,7 @@ class _BackupCardState extends ConsumerState<_BackupCard> {
       setState(() => _status = 'That file is not a Laine backup.');
       return;
     }
-    await showLaineSheet<void>(context, title: 'Restore from backup', full: true, builder: (_) => _RestoreView(bytes: bytes));
+    await showLaineSheet<void>(context, title: 'Restore from backup', full: true, scroll: false, builder: (_) => _RestoreView(bytes: bytes));
   }
 
   @override
@@ -692,7 +692,9 @@ class _RestoreViewState extends ConsumerState<_RestoreView> {
   Widget build(BuildContext context) {
     final c = context.laine;
     final created = backupHeader(widget.bytes)?['created'];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return StickyActions(
+      actions: PillButton(key: const ValueKey('restore-go'), label: _busy ? 'Restoring…' : 'Restore backup', big: true, onPressed: _go),
+      body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(created == null ? 'Enter your 12-word recovery phrase.' : 'Backup made $created. Enter its 12-word recovery phrase.',
           style: TextStyle(fontSize: 15, color: c.ink)),
       const SizedBox(height: 12),
@@ -714,16 +716,12 @@ class _RestoreViewState extends ConsumerState<_RestoreView> {
       const SizedBox(height: 10),
       Text('Restoring replaces everything in your space with the backup. Your decoy space is not affected.',
           style: TextStyle(fontSize: 13, color: c.mute)),
-      const SizedBox(height: 16),
-      SizedBox(
-        width: double.infinity,
-        child: PillButton(key: const ValueKey('restore-go'), label: _busy ? 'Restoring…' : 'Restore backup', onPressed: _go),
-      ),
       if (_error != null) ...[
         const SizedBox(height: 10),
         Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(fontSize: 14, color: c.roseInk))),
       ],
-    ]);
+    ]),
+    );
   }
 }
 

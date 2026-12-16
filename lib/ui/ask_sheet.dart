@@ -10,6 +10,7 @@ import '../engine/models.dart';
 import '../engine/rules.dart' show pregnancyWeek;
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
+import 'companion.dart';
 import 'logger_sheet.dart';
 import 'pattern_check_sheet.dart';
 import 'report_sheet.dart';
@@ -266,13 +267,8 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
       SheetHeader(
         title: 'Ask Laine',
         leading: Row(children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(color: c.roseTint, shape: BoxShape.circle),
-            child: Icon(Icons.chat_bubble_outline, size: 18, color: c.roseInk),
-          ),
-          const SizedBox(width: 10),
+          const LaineCompanion(key: ValueKey('chat-companion'), mood: CompanionMood.curious, size: 44),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Ask Laine', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: c.ink)),
@@ -479,7 +475,7 @@ class _BotMessage extends StatelessWidget {
                 child: Text('More topics', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.mute)),
               ),
               SizedBox(
-                height: 44,
+                height: 48,
                 child: ListView.separated(
                   key: const ValueKey('chat-more-topics'),
                   scrollDirection: Axis.horizontal,

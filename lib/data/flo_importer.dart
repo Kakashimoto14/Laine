@@ -11,6 +11,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 
 import '../engine/catalog.dart';
 import '../engine/dates.dart';
@@ -68,6 +69,12 @@ class HistoryImport {
 }
 
 const int _maxPeriodDays = 20;
+
+/// Period records whose starts are closer than this are one period (no cycle is that short).
+const int _samePeriodWithin = 8;
+
+/// Quick-tap: the longest period a pair of taps (first and last day) can describe.
+const int quickTapMaxPeriod = 10;
 
 /// Flo's names that differ from Laine's (keys lowercased, without spaces or separators).
 const Map<String, String> _symptomNames = {
@@ -237,14 +244,29 @@ class _Builder {
 
   HistoryImport build(String source) {
     final starts = periods.keys.toList()..sort();
-    final ranges = <DayRange>[];
-    for (var i = 0; i < starts.length; i++) {
-      final s = starts[i];
-      var (e, flow) = periods[s]!;
-      if (i + 1 < starts.length && e >= starts[i + 1]) {
-        skip('overlapping_period_clipped');
-        e = starts[i + 1] - 1;
+    // Join records that are really one period: starts less than a week apart, or a record that
+    // begins the day after (or during) the previous one. No real cycle is under 8 days, so
+    // treating these as separate periods would invent impossible cycles.
+    final merged = <(int, int, List<FlowLevel?>)>[];
+    for (final s in starts) {
+      final (e, flow) = periods[s]!;
+      if (merged.isNotEmpty) {
+        final (ps, pe, pf) = merged.last;
+        if (s - ps < _samePeriodWithin || s <= pe + 1) {
+          skip('split_period_joined');
+          final end = math.min(math.max(pe, e), ps + _maxPeriodDays - 1);
+          final off = s - ps;
+          merged[merged.length - 1] = (ps, end, [
+            for (var i = 0; i <= end - ps; i++)
+              (i < pf.length ? pf[i] : null) ?? (i - off >= 0 && i - off < flow.length ? flow[i - off] : null),
+          ]);
+          continue;
+        }
       }
+      merged.add((s, e, flow));
+    }
+    final ranges = <DayRange>[];
+    for (final (s, e, flow) in merged) {
       ranges.add(DayRange(s, e));
       for (var d = s; d <= e; d++) {
         final day = at(d);
@@ -347,11 +369,52 @@ HistoryImport _parseTxt(String text, {int? today}) {
 }
 
 /// The 30-second "Quick-tap past periods" path: start days plus a usual period length.
-HistoryImport quickTapImport(Iterable<int> startDays, int periodLength) {
-  final b = _Builder(null);
+/// Turns quick-tap taps into periods. A lone tap is a first day, filled to her usual
+/// [periodLength]. More taps within [quickTapMaxPeriod] days of a first day (every day she
+/// bled, or just the first and last day) are the same period, kept exactly as tapped. So
+/// tapping the 1st, 2nd, 3rd and 4th means one 4-day period, never four overlapping ones.
+List<DayRange> quickTapPeriods(Iterable<int> taps, int periodLength, {int? today}) {
   final len = periodLength.clamp(2, 10);
-  for (final s in startDays.toSet()) {
-    b.period(s, s + len - 1, const []);
+  final sorted = taps.toSet().where((d) => today == null || d <= today).toList()..sort();
+  final groups = <List<int>>[];
+  for (final d in sorted) {
+    if (groups.isNotEmpty && (d - groups.last.first < quickTapMaxPeriod || d - groups.last.last <= 1)) {
+      groups.last.add(d);
+    } else {
+      groups.add([d]);
+    }
+  }
+  final out = <DayRange>[];
+  for (var i = 0; i < groups.length; i++) {
+    final g = groups[i];
+    var hi = g.length == 1 ? g.first + len - 1 : g.last;
+    if (i + 1 < groups.length) hi = math.min(hi, groups[i + 1].first - 1);
+    if (today != null) hi = math.min(hi, today);
+    hi = math.min(hi, g.first + _maxPeriodDays - 1);
+    out.add(DayRange(g.first, math.max(hi, g.first)));
+  }
+  return out;
+}
+
+/// Gentle checks on quick-tap results before saving: cycles that look too short or too long.
+List<String> quickTapWarnings(List<DayRange> periods) {
+  final out = <String>[];
+  for (var i = 1; i < periods.length; i++) {
+    final gap = periods[i].lo - periods[i - 1].lo;
+    if (gap < 18) {
+      out.add('Two periods start only $gap days apart (${fmtDay(periods[i - 1].lo)} and ${fmtDay(periods[i].lo)}). Check these dates.');
+    }
+  }
+  for (final p in periods) {
+    if (p.hi - p.lo + 1 > 8) out.add('The period from ${fmtDay(p.lo)} is ${p.hi - p.lo + 1} days long. Is that right?');
+  }
+  return out;
+}
+
+HistoryImport quickTapImport(Iterable<int> taps, int periodLength, {int? today}) {
+  final b = _Builder(today);
+  for (final p in quickTapPeriods(taps, periodLength, today: today)) {
+    b.period(p.lo, p.hi, const []);
   }
   return b.build('quick-tap');
 }

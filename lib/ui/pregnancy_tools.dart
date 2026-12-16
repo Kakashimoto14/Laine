@@ -77,6 +77,7 @@ class _PregnancyToolsCardState extends ConsumerState<PregnancyToolsCard> {
 Future<void> showWeightSheet(BuildContext context) => showLaineSheet<void>(
       context,
       title: 'Log weight',
+      scroll: false,
       builder: (_) => const _WeightForm(),
     );
 
@@ -110,7 +111,9 @@ class _WeightFormState extends ConsumerState<_WeightForm> {
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return StickyActions(
+      actions: PillButton(key: const ValueKey('weight-save'), label: 'Save', big: true, onPressed: _save),
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text("Today's weight in kilograms. It goes into your OB-GYN report.", style: TextStyle(fontSize: 15, color: c.ink)),
       const SizedBox(height: 12),
       TextField(
@@ -123,9 +126,8 @@ class _WeightFormState extends ConsumerState<_WeightForm> {
         decoration: InputDecoration(suffixText: 'kg', errorText: _error, border: const OutlineInputBorder()),
         onSubmitted: (_) => _save(),
       ),
-      const SizedBox(height: 16),
-      PillButton(key: const ValueKey('weight-save'), label: 'Save', onPressed: _save),
-    ]);
+    ]),
+    );
   }
 }
 

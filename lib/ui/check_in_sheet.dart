@@ -8,6 +8,7 @@ import '../engine/rules.dart' show Flag, RulesInput, pregnancyWeek, redFlags;
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
 import 'ask_sheet.dart';
+import 'companion.dart';
 import 'today_screen.dart' show CrisisCard;
 import 'widgets.dart';
 
@@ -52,6 +53,7 @@ CheckIn? checkInFor(TodayModel m, int day) {
 Future<void> showCheckInSheet(BuildContext context, CheckIn check) => showLaineSheet<void>(
       context,
       title: 'Laine Check-In',
+      scroll: false,
       builder: (_) => CheckInView(check: check),
     );
 
@@ -72,7 +74,51 @@ class CheckInView extends StatelessWidget {
           ]),
         );
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return StickyActions(
+      actions: Row(children: [
+      Expanded(
+        child: PillButton(
+          key: const ValueKey('checkin-ask'),
+          label: 'Ask Laine about this',
+          kind: PillKind.line,
+          onPressed: () {
+            final nav = Navigator.of(context);
+            final ctx = nav.context;
+            nav.pop();
+            showAskSheet(ctx);
+          },
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: PillButton(
+          key: const ValueKey('checkin-done'),
+          label: 'Done',
+          onPressed: () {
+            HapticFeedback.mediumImpact();
+            Navigator.of(context).pop();
+          },
+        ),
+      ),
+    ]),
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(children: [
+          LaineCompanion(
+            key: const ValueKey('checkin-companion'),
+            mood: check.alerts.isEmpty ? CompanionMood.happy : CompanionMood.caring,
+            size: 60,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              check.alerts.isEmpty ? 'Thanks for logging. Here is what your body may be telling you.' : 'Thanks for telling me. A few things are worth a closer look.',
+              style: TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w600, color: c.ink),
+            ),
+          ),
+        ]),
+      ),
       // Crisis help is always first; other doctor checks come right after it.
       for (final a in check.alerts)
         Padding(
@@ -118,33 +164,7 @@ class CheckInView extends StatelessWidget {
         key: const ValueKey('checkin-tips'),
       ),
       Text(checkInFooter, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.mute)),
-      const SizedBox(height: 12),
-      Row(children: [
-        Expanded(
-          child: PillButton(
-            key: const ValueKey('checkin-ask'),
-            label: 'Ask Laine about this',
-            kind: PillKind.line,
-            onPressed: () {
-              final nav = Navigator.of(context);
-              final ctx = nav.context;
-              nav.pop();
-              showAskSheet(ctx);
-            },
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: PillButton(
-            key: const ValueKey('checkin-done'),
-            label: 'Done',
-            onPressed: () {
-              HapticFeedback.mediumImpact();
-              Navigator.of(context).pop();
-            },
-          ),
-        ),
-      ]),
-    ]);
+    ]),
+    );
   }
 }

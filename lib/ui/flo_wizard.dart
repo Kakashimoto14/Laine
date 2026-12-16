@@ -19,6 +19,7 @@ Future<void> showSwitchFromFlo(BuildContext context, {ValueChanged<HistoryImport
       context,
       title: 'Switch from Flo',
       full: true,
+      scroll: false,
       builder: (_) => FloWizard(onPlan: onPlan),
     );
 
@@ -80,7 +81,7 @@ class _FloWizardState extends ConsumerState<FloWizard> {
 
   @override
   Widget build(BuildContext context) => switch (_path) {
-        _Path.choose => _choose(context),
+        _Path.choose => StickyActions(body: _choose(context)),
         _Path.quick => _quick(context),
         _Path.file => _file(context),
       };
@@ -109,31 +110,64 @@ class _FloWizardState extends ConsumerState<FloWizard> {
     final c = context.laine;
     final today = _today;
     final months = [for (var i = 0; i < 12; i++) DateTime.utc(dateOfDay(today).year, dateOfDay(today).month - i, 1)];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('Tap only the first day of each period you remember.', style: TextStyle(fontSize: 15, color: c.ink)),
-      const SizedBox(height: 12),
-      const SectionLabel('Usual period length'),
-      Wrap(spacing: 8, children: [
-        for (final n in const [4, 5, 6])
-          LaineChip(key: ValueKey('flo-len-$n'), label: '$n days', on: _len == n, onTap: () => setState(() => _len = n)),
+    final periods = quickTapPeriods(_starts, _len, today: today);
+    final filled = {for (final p in periods) for (var d = p.lo; d <= p.hi; d++) d};
+    final warnings = quickTapWarnings(periods);
+    return StickyActions(
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Tap the first day of each period you remember.', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.ink)),
+        const SizedBox(height: 4),
+        Text('For an exact length, also tap its last day. Laine fills the days in between.',
+            style: TextStyle(fontSize: 14, color: c.mute)),
+        const SizedBox(height: 12),
+        const SectionLabel('Usual period length'),
+        Wrap(spacing: 8, children: [
+          for (final n in const [4, 5, 6, 7])
+            LaineChip(key: ValueKey('flo-len-$n'), label: '$n days', on: _len == n, onTap: () => setState(() => _len = n)),
+        ]),
+        const SizedBox(height: 12),
+        for (final m in months)
+          _MiniMonth(
+            month: m,
+            today: today,
+            selected: _starts,
+            filled: filled,
+            onTap: (d) {
+              HapticFeedback.selectionClick();
+              setState(() => _starts.contains(d) ? _starts.remove(d) : _starts.add(d));
+            },
+          ),
       ]),
-      const SizedBox(height: 12),
-      for (final m in months) _MiniMonth(month: m, today: today, selected: _starts, onTap: (d) {
-        HapticFeedback.selectionClick();
-        setState(() => _starts.contains(d) ? _starts.remove(d) : _starts.add(d));
-      }),
-      const SizedBox(height: 12),
-      Text(_starts.isEmpty ? 'No periods tapped yet' : '${_starts.length} ${_starts.length == 1 ? 'period' : 'periods'} tapped',
-          style: TextStyle(fontSize: 14, color: c.mute)),
-      const SizedBox(height: 8),
-      PillButton(
-        key: const ValueKey('flo-quick-save'),
-        label: _busy ? 'Saving…' : 'Save & calculate',
-        big: true,
-        onPressed: _starts.isEmpty || _busy ? null : () => _save(quickTapImport(_starts, _len)),
-      ),
-      if (_error != null) ...[const SizedBox(height: 10), Text(_error!, style: TextStyle(color: c.roseInk))],
-    ]);
+      actions: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            periods.isEmpty
+                ? 'No periods tapped yet'
+                : '${periods.length} ${periods.length == 1 ? 'period' : 'periods'}: '
+                    '${periods.reversed.take(3).map((p) => '${fmtRange(p.lo, p.hi)} (${p.hi - p.lo + 1}d)').join(' · ')}'
+                    '${periods.length > 3 ? ' · +${periods.length - 3} more' : ''}',
+            key: const ValueKey('flo-quick-summary'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 14, color: c.ink),
+          ),
+        ),
+        for (final w in warnings.take(2))
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(w, key: const ValueKey('flo-quick-warning'), style: TextStyle(fontSize: 13, color: c.peachInk)),
+          ),
+        if (_error != null) ...[const SizedBox(height: 6), Text(_error!, style: TextStyle(color: c.roseInk))],
+        const SizedBox(height: 10),
+        PillButton(
+          key: const ValueKey('flo-quick-save'),
+          label: _busy ? 'Saving…' : 'Save & calculate',
+          big: true,
+          onPressed: periods.isEmpty || _busy ? null : () => _save(quickTapImport(_starts, _len, today: today)),
+        ),
+      ]),
+    );
   }
 
   Widget _file(BuildContext context) {
@@ -145,7 +179,16 @@ class _FloWizardState extends ConsumerState<FloWizard> {
       'Send the request message below. Flo emails your data, usually as a password-protected archive.',
       'Extract the archive with a file manager, then choose the .json (or .txt) file here.',
     ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return StickyActions(
+      actions: plan == null
+          ? null
+          : PillButton(
+              key: const ValueKey('flo-import-save'),
+              label: _busy ? 'Importing…' : 'Import into Laine',
+              big: true,
+              onPressed: _busy ? null : () => _save(plan),
+            ),
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final (i, s) in steps.indexed)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -207,15 +250,9 @@ class _FloWizardState extends ConsumerState<FloWizard> {
             Text('Your Laine entries always win: Flo only fills empty days.', style: TextStyle(fontSize: 13.5, color: c.mute)),
           ]),
         ),
-        const SizedBox(height: 12),
-        PillButton(
-          key: const ValueKey('flo-import-save'),
-          label: _busy ? 'Importing…' : 'Import into Laine',
-          big: true,
-          onPressed: _busy ? null : () => _save(plan),
-        ),
       ],
-    ]);
+    ]),
+    );
   }
 }
 
@@ -244,10 +281,13 @@ class _PathRow extends StatelessWidget {
 
 /// A compact month grid for quick-tap (future days disabled).
 class _MiniMonth extends StatelessWidget {
-  const _MiniMonth({required this.month, required this.today, required this.selected, required this.onTap});
+  const _MiniMonth({required this.month, required this.today, required this.selected, required this.filled, required this.onTap});
   final DateTime month;
   final int today;
   final Set<int> selected;
+
+  /// Days that will be saved as period days (tapped or filled in).
+  final Set<int> filled;
   final ValueChanged<int> onTap;
 
   @override
@@ -269,6 +309,7 @@ class _MiniMonth extends StatelessWidget {
               () {
                 final day = first + d;
                 final on = selected.contains(day);
+                final fill = !on && filled.contains(day);
                 final future = day > today;
                 return SizedBox(
                   width: w,
@@ -276,9 +317,9 @@ class _MiniMonth extends StatelessWidget {
                   child: Semantics(
                     button: !future,
                     selected: on,
-                    label: '${fmtDay(day)}${on ? ', period start' : ''}',
+                    label: '${fmtDay(day)}${on ? ', tapped' : fill ? ', period day' : ''}',
                     child: GestureDetector(
-                      key: ValueKey('flo-day-$day'),
+                      key: ValueKey('flo-day-$day${on ? '-on' : fill ? '-fill' : ''}'),
                       behavior: HitTestBehavior.opaque,
                       onTap: future ? null : () => onTap(day),
                       child: Center(
@@ -286,12 +327,15 @@ class _MiniMonth extends StatelessWidget {
                           width: 34,
                           height: 34,
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(color: on ? c.rose : Colors.transparent, shape: BoxShape.circle),
+                          decoration: BoxDecoration(
+                            color: on ? c.rose : (fill ? c.roseTint : Colors.transparent),
+                            shape: BoxShape.circle,
+                          ),
                           child: Text('${d + 1}',
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-                                color: on ? c.onRose : (future ? c.line : c.ink),
+                                color: on ? c.onRose : (fill ? c.roseInk : (future ? c.line : c.ink)),
                               )),
                         ),
                       ),
