@@ -11,7 +11,7 @@ import 'native.dart';
 import 'widgets.dart';
 
 Future<void> showReportSheet(BuildContext context) =>
-    showLaineSheet<void>(context, title: 'Doctor report', full: true, builder: (_) => const ReportView());
+    showLaineSheet<void>(context, title: 'Doctor report', full: true, scroll: false, builder: (_) => const ReportView());
 
 class ReportView extends ConsumerStatefulWidget {
   const ReportView({super.key});
@@ -66,7 +66,43 @@ class _ReportViewState extends ConsumerState<ReportView> {
     final m = ref.watch(todayModelProvider);
     if (m == null) return const SizedBox.shrink();
     final r = m.report;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return StickyActions(
+      actions: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    Row(children: [
+      Expanded(
+        child: PillButton(
+          key: const ValueKey('report-pdf'),
+          label: 'Share PDF',
+          icon: Icons.ios_share,
+          onPressed: _busy ? null : () => _pdf(r, save: false),
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: PillButton(
+          key: const ValueKey('report-save'),
+          label: 'Save PDF',
+          icon: Icons.save_alt_outlined,
+          kind: PillKind.line,
+          onPressed: _busy ? null : () => _pdf(r, save: true),
+        ),
+      ),
+    ]),
+    Center(
+      child: TextButton.icon(
+        key: const ValueKey('report-copy'),
+        onPressed: () => _copy(r),
+        icon: Icon(Icons.content_copy, size: 18, color: c.roseInk),
+        label: Text('Copy text', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.roseInk)),
+      ),
+    ),
+    if (_status.isNotEmpty)
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Semantics(liveRegion: true, child: Text(_status, style: TextStyle(fontSize: 13, color: c.mute))),
+      ),
+      ]),
+      body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       LaineCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('One page for your OB-GYN', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.roseInk)),
@@ -98,47 +134,14 @@ class _ReportViewState extends ConsumerState<ReportView> {
                   Expanded(child: Text(a, style: TextStyle(fontSize: 14, height: 1.4, color: c.ink))),
                 ]),
               ),
-          const SizedBox(height: 14),
-          Row(children: [
-            Expanded(
-              child: PillButton(
-                key: const ValueKey('report-pdf'),
-                label: 'Share PDF',
-                icon: Icons.ios_share,
-                onPressed: _busy ? null : () => _pdf(r, save: false),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: PillButton(
-                key: const ValueKey('report-save'),
-                label: 'Save PDF',
-                icon: Icons.save_alt_outlined,
-                kind: PillKind.line,
-                onPressed: _busy ? null : () => _pdf(r, save: true),
-              ),
-            ),
-          ]),
-          Center(
-            child: TextButton.icon(
-              key: const ValueKey('report-copy'),
-              onPressed: () => _copy(r),
-              icon: Icon(Icons.content_copy, size: 18, color: c.roseInk),
-              label: Text('Copy text', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.roseInk)),
-            ),
-          ),
-          if (_status.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Semantics(liveRegion: true, child: Text(_status, style: TextStyle(fontSize: 13, color: c.mute))),
-            ),
           const SizedBox(height: 6),
           Text('Created privately on your phone.', key: const ValueKey('report-footer'), style: TextStyle(fontSize: 13, color: c.mute)),
         ]),
       ),
       const SizedBox(height: 12),
       _PlainText(text: r.plainText, open: _open, onToggle: () => setState(() => _open = !_open)),
-    ]);
+    ]),
+    );
   }
 }
 

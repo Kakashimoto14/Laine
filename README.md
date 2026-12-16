@@ -108,6 +108,7 @@ Latest APK: https://github.com/Kakashimoto14/Laine/releases/latest/download/Lain
   - Daily Insight Stories and a Guided Symptom Pattern Check that feeds the OB-GYN report.
   - Contraction timer, pregnancy weight log and compassionate pregnancy-loss support.
   - Custom symptom tags in the logger and Insights.
+  - v0.5.1: quick-tap fix with live preview, pinned action bars, new crescent logo and icon, and the Laine companion.
 - **Next:** iOS builds in CI (on a macOS runner).
 
 ### Partner Mode relay (optional)

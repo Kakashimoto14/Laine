@@ -473,7 +473,7 @@ void main() {
       await tester.ensureVisible(day);
       await tester.tap(day);
       await tester.pumpAndSettle();
-      expect(find.text('1 period tapped'), findsOneWidget);
+      expect(find.textContaining('1 period: '), findsOneWidget);
       await tester.ensureVisible(find.byKey(const ValueKey('flo-quick-save')));
       await tester.tap(find.byKey(const ValueKey('flo-quick-save')));
       await tester.pumpAndSettle();

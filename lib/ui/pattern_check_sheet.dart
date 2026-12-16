@@ -22,6 +22,7 @@ Future<void> showPatternCheck(BuildContext context, {PatternKind? kind}) => show
       context,
       title: 'Check your symptom patterns',
       full: true,
+      scroll: false,
       builder: (_) => PatternCheckFlow(initial: kind),
     );
 
@@ -42,21 +43,22 @@ class _PatternCheckFlowState extends ConsumerState<PatternCheckFlow> {
   @override
   void initState() {
     super.initState();
-    if (widget.initial != null) _start(widget.initial!);
+    if (widget.initial != null) _load(widget.initial!);
   }
 
-  void _start(PatternKind k) {
+  void _start(PatternKind k) => setState(() => _load(k));
+
+  // Also called from initState, where setState is not allowed yet.
+  void _load(PatternKind k) {
     final m = ref.read(todayModelProvider);
     final saved = m?.snapshot.patternChecks[k];
     final pre = m == null ? <String, (bool, String)>{} : prefillPatternCheck(k, patternInputsOf(m));
-    setState(() {
-      _kind = k;
-      _prefill = pre;
-      _answers = {
-        for (final q in patternCheckFor(k).questions) q.id: saved?.answers[q.id] ?? pre[q.id]?.$1 ?? false,
-      };
-      _result = null;
-    });
+    _kind = k;
+    _prefill = pre;
+    _answers = {
+      for (final q in patternCheckFor(k).questions) q.id: saved?.answers[q.id] ?? pre[q.id]?.$1 ?? false,
+    };
+    _result = null;
   }
 
   Future<void> _finish() async {
@@ -71,7 +73,7 @@ class _PatternCheckFlowState extends ConsumerState<PatternCheckFlow> {
     final k = _kind;
     if (k == null) {
       final saved = ref.watch(sessionProvider.select((s) => s.snapshot?.patternChecks ?? const {}));
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      return StickyActions(body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('A few quick questions, pre-filled from your logs. The result lists questions to bring to your OB-GYN.',
             style: TextStyle(fontSize: 15, height: 1.45, color: c.ink)),
         const SizedBox(height: 4),
@@ -103,12 +105,19 @@ class _PatternCheckFlowState extends ConsumerState<PatternCheckFlow> {
               ]),
             ),
           ),
-      ]);
+      ]));
     }
     final def = patternCheckFor(k);
     final r = _result;
     if (r != null) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      return StickyActions(
+        actions: PillButton(
+          key: const ValueKey('pattern-another'),
+          label: 'Check another pattern',
+          kind: PillKind.line,
+          onPressed: () => setState(() => _kind = null),
+        ),
+        body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(def.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c.ink)),
         const SizedBox(height: 12),
         LaineCard(
@@ -133,11 +142,12 @@ class _PatternCheckFlowState extends ConsumerState<PatternCheckFlow> {
         ],
         const SizedBox(height: 8),
         Text('This check is not a diagnosis. Only a doctor can diagnose a condition.', style: TextStyle(fontSize: 13, color: c.mute)),
-        const SizedBox(height: 16),
-        PillButton(key: const ValueKey('pattern-another'), label: 'Check another pattern', kind: PillKind.line, onPressed: () => setState(() => _kind = null)),
-      ]);
+      ]),
+      );
     }
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return StickyActions(
+      actions: PillButton(key: const ValueKey('pattern-finish'), label: 'See my result', big: true, onPressed: _finish),
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(def.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c.ink)),
       const SizedBox(height: 4),
       Text(patternDisclaimer, style: TextStyle(fontSize: 13, color: c.mute)),
@@ -172,8 +182,7 @@ class _PatternCheckFlowState extends ConsumerState<PatternCheckFlow> {
             ]),
           ]),
         ),
-      const SizedBox(height: 4),
-      PillButton(key: const ValueKey('pattern-finish'), label: 'See my result', onPressed: _finish),
-    ]);
+    ]),
+    );
   }
 }

@@ -206,7 +206,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
           ),
           const SizedBox(height: 8),
           SizedBox(
-            height: 44,
+            height: 48,
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [

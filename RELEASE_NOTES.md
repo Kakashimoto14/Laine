@@ -2,6 +2,13 @@
 
 The in-app updater shows the section for the version being installed (one line per item).
 
+## v0.5.1
+- Switch from Flo: tapping days 1–4 now saves one 4-day period, with a live preview.
+- Save, Done and Continue stay pinned on screen.
+- New crescent logo, app icon and splash.
+- Meet the Laine companion.
+- Softer tap feedback everywhere.
+
 ## v0.5.0
 - See inside your cycle: a 3D scrubber with tappable pins.
 - Daily Insight Stories and a symptom pattern check for your OB-GYN.

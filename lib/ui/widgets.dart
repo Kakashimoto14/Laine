@@ -1,7 +1,48 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/copy.dart' show Tone;
 import '../theme/laine_theme.dart';
+
+/// Immediate (<100 ms) press feedback: a subtle 0.97 scale while the finger is down. Uses a
+/// raw pointer listener, so it never competes with the child's own tap handling, and it
+/// runs a finite tween only while pressed (no idle animation).
+class PressScale extends StatefulWidget {
+  const PressScale({super.key, required this.child, this.enabled = true, this.scale = 0.97});
+  final Widget child;
+  final bool enabled;
+  final double scale;
+
+  @override
+  State<PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<PressScale> {
+  bool _down = false;
+
+  void _set(bool v) {
+    if (_down != v && mounted) setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.enabled) return widget.child;
+    return Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedScale(
+        scale: _down ? widget.scale : 1,
+        duration: context.motion(120),
+        curve: Curves.easeOut,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// A light selection tick for taps on tiles, chips, cards and dates.
+void tapFeedback() => HapticFeedback.selectionClick();
 
 /// Flat rounded card. Optional tone tint and ring.
 class LaineCard extends StatelessWidget {
@@ -31,12 +72,18 @@ class LaineCard extends StatelessWidget {
     if (onTap == null) {
       return Container(width: double.infinity, padding: padding, decoration: decoration, child: child);
     }
-    return Ink(
-      decoration: decoration,
-      child: InkWell(
-        borderRadius: radius,
-        onTap: onTap,
-        child: Container(width: double.infinity, padding: padding, child: child),
+    return PressScale(
+      scale: 0.985,
+      child: Ink(
+        decoration: decoration,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: () {
+            tapFeedback();
+            onTap!();
+          },
+          child: Container(width: double.infinity, padding: padding, child: child),
+        ),
       ),
     );
   }
@@ -130,7 +177,12 @@ class _PillButtonState extends State<PillButton> {
         onTapDown: (_) => setState(() => _down = true),
         onTapCancel: () => setState(() => _down = false),
         onTapUp: (_) => setState(() => _down = false),
-        onTap: widget.onPressed,
+        onTap: widget.onPressed == null
+            ? null
+            : () {
+                tapFeedback();
+                widget.onPressed!();
+              },
         child: AnimatedScale(
           scale: _down ? 0.97 : 1,
           duration: context.motion(180),
@@ -272,6 +324,10 @@ Future<T?> showLaineSheet<T>(
   required String title,
   required WidgetBuilder builder,
   bool full = false,
+
+  /// False when the content brings its own scrolling, usually a [StickyActions] layout
+  /// whose primary buttons stay pinned above the fold.
+  bool scroll = true,
 }) =>
     showLaineRawSheet<T>(
       context,
@@ -284,14 +340,68 @@ Future<T?> showLaineSheet<T>(
           Divider(height: 1, thickness: 1, color: ctx.laine.line),
           Flexible(
             fit: full ? FlexFit.tight : FlexFit.loose,
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + MediaQuery.viewPaddingOf(ctx).bottom),
-              child: builder(ctx),
-            ),
+            child: scroll
+                ? SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + MediaQuery.viewPaddingOf(ctx).bottom),
+                    child: builder(ctx),
+                  )
+                : builder(ctx),
           ),
         ],
       ),
     );
+
+/// Scrolling content with its primary actions pinned in a bottom bar (SafeArea plus a top
+/// hairline), so Save, Done or Continue is never hidden below a long scroll. When the
+/// height is unbounded (embedded in another scroll view) it lays out as a plain column.
+class StickyActions extends StatelessWidget {
+  const StickyActions({super.key, required this.body, this.actions, this.padding = const EdgeInsets.fromLTRB(20, 16, 20, 20)});
+  final Widget body;
+  final Widget? actions;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = actions;
+    return LayoutBuilder(builder: (context, box) {
+      if (!box.hasBoundedHeight) {
+        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(padding: padding, child: body),
+          if (a != null) ActionBar(child: a),
+        ]);
+      }
+      // Short content keeps the sheet short; in a full-height sheet the bar sits at the bottom.
+      return Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+        Flexible(child: SingleChildScrollView(padding: padding, child: body)),
+        if (a != null) ActionBar(child: a),
+      ]);
+    });
+  }
+}
+
+/// The pinned bottom bar used by [StickyActions] and full screens.
+class ActionBar extends StatelessWidget {
+  const ActionBar({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    return DecoratedBox(
+      key: const ValueKey('action-bar'),
+      decoration: BoxDecoration(color: c.bg, border: Border(top: BorderSide(color: c.line))),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: 12),
+        child: Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 0), child: child),
+      ),
+    );
+  }
+}
 
 /// Lower-level sheet: the builder supplies the whole layout (used by the logger).
 Future<T?> showLaineRawSheet<T>(BuildContext context, {required WidgetBuilder builder, bool full = false}) {
@@ -350,10 +460,14 @@ class LaineChip extends StatelessWidget {
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedContainer(
+        onTap: () {
+          tapFeedback();
+          onTap();
+        },
+        child: PressScale(
+          child: AnimatedContainer(
           duration: context.motion(180),
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
             color: on ? solid : c.card,
@@ -364,6 +478,7 @@ class LaineChip extends StatelessWidget {
               maxLines: 2,
               softWrap: true,
               style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: on ? onColor : c.ink)),
+          ),
         ),
       ),
     );
@@ -411,7 +526,12 @@ class SilkSwitch extends StatelessWidget {
     final k = SilkSwitchColors.of(context.laine);
     return Switch(
       value: value,
-      onChanged: onChanged,
+      onChanged: onChanged == null
+          ? null
+          : (v) {
+              tapFeedback();
+              onChanged!(v);
+            },
       thumbColor: WidgetStatePropertyAll(k.thumb),
       trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.activeTrack : k.inactiveTrack),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
