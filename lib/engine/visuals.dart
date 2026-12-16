@@ -10,19 +10,22 @@ double _bump(double x, double mu, double sigma) => math.exp(-math.pow(x - mu, 2)
 /// Ovulation day for a cycle of [length] days (about 14 days before the next period).
 int ovulationDayFor(int length) => (length - 14).clamp(8, length - 8);
 
-/// Relative estrogen (0–1) on cycle [day] (1-based) of a [length]-day cycle.
+/// Relative estrogen (0–1) on cycle [day] (1-based) of a [length]-day cycle: a smooth
+/// dual-peak curve (late-follicular peak, smaller mid-luteal rise), no kinks.
 double estrogenAt(double day, int length) {
   final ov = ovulationDayFor(length).toDouble();
-  final peak = _bump(day, ov - 1, 2.6);
-  final luteal = 0.45 * _bump(day, ov + (length - ov) * 0.5, (length - ov) * 0.28);
-  return (0.12 + 0.88 * math.max(peak, luteal)).clamp(0.0, 1.0);
+  final luteal = ov + (length - ov) * 0.5;
+  final v = 0.1 + 0.88 * _bump(day, ov - 1, 2.6) + 0.36 * _bump(day, luteal, (length - ov) * 0.26);
+  return v.clamp(0.0, 1.0);
 }
 
-/// Relative progesterone (0–1) on cycle [day] of a [length]-day cycle.
+/// Relative progesterone (0–1): low before ovulation, then one smooth luteal bell curve.
 double progesteroneAt(double day, int length) {
   final ov = ovulationDayFor(length).toDouble();
-  if (day <= ov) return 0.06;
-  return (0.06 + 0.94 * _bump(day, ov + (length - ov) * 0.5, (length - ov) * 0.3)).clamp(0.0, 1.0);
+  final mu = ov + (length - ov) * 0.5;
+  // A wider rise than fall keeps the curve smooth through ovulation (no angular kink).
+  final sigma = day < mu ? (length - ov) * 0.32 : (length - ov) * 0.28;
+  return (0.06 + 0.94 * _bump(day, mu, sigma)).clamp(0.0, 1.0);
 }
 
 /// Uterine lining thickness (0–1): shed during bleeding, rebuilt by estrogen, held by progesterone.
@@ -47,6 +50,44 @@ bool eggReleasedAt(double day, int length) {
 }
 
 enum CycleVisualMode { cycle, pill, teen }
+
+/// The 6 anatomical keyframes: period, early follicular, late follicular, ovulation,
+/// early luteal, late luteal.
+const int cycleFrameCount = 6;
+
+/// Continuous keyframe position (0–5) for cycle [day], so scrubbing cross-fades between the
+/// two nearest renders. On the pill, only the period and resting-ovary frames are used.
+double cycleFrameFor(double day, int length, {CycleVisualMode mode = CycleVisualMode.cycle}) {
+  if (mode == CycleVisualMode.pill) return day <= 4 ? 0.0 : (day >= 6 ? 1.0 : (day - 4) / 2);
+  final ov = ovulationDayFor(length).toDouble();
+  final anchors = <double>[3, (6 + ov - 4) / 2, ov - 2, ov, ov + 4, length - 3.0];
+  if (day <= anchors.first) return 0;
+  for (var i = 0; i + 1 < anchors.length; i++) {
+    final a = anchors[i], b = anchors[i + 1];
+    if (day <= b) return i + ((day - a) / (b - a)).clamp(0.0, 1.0);
+  }
+  return cycleFrameCount - 1.0;
+}
+
+/// A tappable anatomical callout pin on one keyframe (positions are fractions of the image).
+class VisualCallout {
+  const VisualCallout(this.id, this.label, this.text, this.x, this.y);
+  final String id;
+  final String label;
+  final String text;
+  final double x;
+  final double y;
+}
+
+const List<List<VisualCallout>> cycleCallouts = [
+  [VisualCallout('shedding', 'Lining shedding', 'The uterus sheds last cycle’s lining, which is your period; prostaglandins make it squeeze, causing cramps.', 0.52, 0.5)],
+  [VisualCallout('follicles', 'Early follicles', 'Several tiny follicles start growing in the ovary as estrogen begins to rise.', 0.83, 0.37)],
+  [VisualCallout('dominant', 'Dominant follicle', 'One follicle takes the lead and grows large, holding the egg that will be released.', 0.86, 0.36)],
+  [VisualCallout('release', 'Ovulation release', 'The mature follicle bursts and releases an egg toward the fallopian tube.', 0.83, 0.33)],
+  [VisualCallout('corpus', 'Corpus luteum', 'The empty follicle turns into the corpus luteum, which makes progesterone to thicken the lining.', 0.85, 0.4)],
+  [VisualCallout('shift', 'Pre-period shift', 'Without a pregnancy, the corpus luteum shrinks, hormones fall, and the lining gets ready to shed.', 0.55, 0.45)],
+];
+
 
 /// One-sentence live caption for the scrubber position.
 String cycleCaption(int day, int length, {CycleVisualMode mode = CycleVisualMode.cycle}) {

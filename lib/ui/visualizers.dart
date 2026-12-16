@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/visuals.dart';
 import '../theme/laine_theme.dart';
+import 'visuals/anatomical_scrubber.dart';
 import 'widgets.dart';
 
 // Both visualizers are pure CustomPainter. They animate ONLY after Play (one bounded
@@ -111,8 +113,15 @@ class _CycleVisualizerState extends State<CycleVisualizer> with SingleTickerProv
     final reduce = MediaQuery.disableAnimationsOf(context);
     final day = value.round().clamp(1, widget.length);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      AnatomicalScrubber(
+        key: const ValueKey('cycle-scrubber'),
+        frames: widget.mode == CycleVisualMode.pill ? cycleKeyframes.sublist(0, 2) : cycleKeyframes,
+        position: cycleFrameFor(value, widget.length, mode: widget.mode),
+        callouts: widget.mode == CycleVisualMode.pill ? cycleCallouts.sublist(0, 2) : cycleCallouts,
+      ),
+      const SizedBox(height: 10),
       AspectRatio(
-        aspectRatio: 1.35,
+        aspectRatio: 2.6,
         child: CustomPaint(
           key: const ValueKey('cycle-canvas'),
           painter: CycleVisualPainter(day: value, length: widget.length, mode: widget.mode, colors: c),
@@ -168,7 +177,7 @@ class _Legend extends StatelessWidget {
       ]);
 }
 
-/// Three synced layers: lining (top), follicle and egg (middle), hormone curves (bottom).
+/// Smooth hormone curves (Catmull-Rom splines through the model) with today's marker.
 class CycleVisualPainter extends CustomPainter {
   const CycleVisualPainter({required this.day, required this.length, required this.mode, required this.colors});
   final double day;
@@ -176,126 +185,47 @@ class CycleVisualPainter extends CustomPainter {
   final CycleVisualMode mode;
   final LaineColors colors;
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = colors;
-    final w = size.width, h = size.height;
-    final pill = mode == CycleVisualMode.pill;
-
-    // ---- Uterus and lining (top 45%) ----
-    final ut = Rect.fromLTWH(w * 0.08, h * 0.04, w * 0.5, h * 0.4);
-    final body = Path()
-      ..moveTo(ut.left, ut.top + ut.height * 0.1)
-      ..quadraticBezierTo(ut.center.dx, ut.top - ut.height * 0.12, ut.right, ut.top + ut.height * 0.1)
-      ..quadraticBezierTo(ut.right - ut.width * 0.04, ut.bottom * 0.8, ut.center.dx + ut.width * 0.1, ut.bottom)
-      ..lineTo(ut.center.dx - ut.width * 0.1, ut.bottom)
-      ..quadraticBezierTo(ut.left + ut.width * 0.04, ut.bottom * 0.8, ut.left, ut.top + ut.height * 0.1)
-      ..close();
-    canvas.drawPath(body, Paint()..color = c.roseTint);
-    canvas.drawPath(
-        body,
-        Paint()
-          ..color = c.rose.withValues(alpha: 0.5)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2);
-    final lining = pill ? 0.35 + 0.1 * math.sin(day / length * math.pi) : liningAt(day, length);
-    final cavity = Path()
-      ..moveTo(ut.left + ut.width * 0.22, ut.top + ut.height * 0.22)
-      ..quadraticBezierTo(ut.center.dx, ut.top + ut.height * 0.12, ut.right - ut.width * 0.22, ut.top + ut.height * 0.22)
-      ..lineTo(ut.center.dx, ut.bottom - ut.height * 0.12)
-      ..close();
-    canvas.drawPath(
-        cavity,
-        Paint()
-          ..color = c.rose.withValues(alpha: 0.25 + 0.6 * lining)
-          ..style = PaintingStyle.stroke
-          ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = 3 + 11 * lining);
-    final shedding = pill ? day <= 4 : day <= 5;
-    if (shedding) {
-      final drip = Paint()..color = c.rose;
-      for (var i = 0; i < 3; i++) {
-        final t = ((day * 1.7 + i * 0.33) % 1);
-        canvas.drawCircle(Offset(ut.center.dx + (i - 1) * 6, ut.bottom + 4 + t * h * 0.05), 3, drip);
-      }
+  /// A smooth path through [pts] (Catmull-Rom converted to cubic Béziers).
+  static Path spline(List<Offset> pts) {
+    final p = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (var i = 0; i + 1 < pts.length; i++) {
+      final p0 = pts[math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[math.min(pts.length - 1, i + 2)];
+      final c1 = p1 + (p2 - p0) / 6;
+      final c2 = p2 - (p3 - p1) / 6;
+      p.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, p2.dx, p2.dy);
     }
-
-    // ---- Ovary, follicle and egg (top right) ----
-    final ov = Offset(w * 0.8, h * 0.2);
-    final ovR = math.min(w, h) * 0.11;
-    canvas.drawOval(Rect.fromCenter(center: ov, width: ovR * 2.2, height: ovR * 1.6), Paint()..color = c.peachTint);
-    canvas.drawOval(
-        Rect.fromCenter(center: ov, width: ovR * 2.2, height: ovR * 1.6),
-        Paint()
-          ..color = c.peach.withValues(alpha: 0.6)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5);
-    final f = pill ? 0.15 : follicleAt(day, length);
-    if (f > 0) {
-      final r = ovR * (0.2 + 0.55 * f);
-      canvas.drawCircle(
-          ov,
-          r * 1.8,
-          Paint()
-            ..shader = RadialGradient(colors: [c.peach.withValues(alpha: 0.45), c.peach.withValues(alpha: 0)])
-                .createShader(Rect.fromCircle(center: ov, radius: r * 1.8)));
-      canvas.drawCircle(ov, r, Paint()..color = c.peach);
-    }
-    if (!pill && eggReleasedAt(day, length)) {
-      final ovDay = ovulationDayFor(length).toDouble();
-      final t = ((day - (ovDay - 0.4)) / 2).clamp(0.0, 1.0);
-      final egg = Offset.lerp(ov + Offset(-ovR, 0), Offset(ut.right - 4, ut.top + ut.height * 0.18), t)!;
-      canvas.drawCircle(egg, 5, Paint()..color = c.rose);
-      canvas.drawCircle(
-          egg,
-          8,
-          Paint()
-            ..color = c.rose.withValues(alpha: 0.35)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2);
-    }
-    // Fallopian tube.
-    final tube = Path()
-      ..moveTo(ut.right - 2, ut.top + ut.height * 0.14)
-      ..quadraticBezierTo(w * 0.7, h * 0.02, ov.dx - ovR * 1.1, ov.dy);
-    canvas.drawPath(
-        tube,
-        Paint()
-          ..color = c.rose.withValues(alpha: 0.35)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3);
-
-    // ---- Hormone curves (bottom 45%) ----
-    final chart = Rect.fromLTWH(w * 0.04, h * 0.52, w * 0.92, h * 0.44);
-    canvas.drawLine(chart.bottomLeft, chart.bottomRight, Paint()..color = c.line..strokeWidth = 1);
-    Path curve(double Function(double) f) {
-      final p = Path();
-      for (var i = 0; i <= 80; i++) {
-        final d = 1 + (length - 1) * i / 80;
-        final y = chart.bottom - chart.height * 0.9 * f(d);
-        final x = chart.left + chart.width * (d - 1) / (length - 1);
-        i == 0 ? p.moveTo(x, y) : p.lineTo(x, y);
-      }
-      return p;
-    }
-
-    double est(double d) => pill ? 0.32 : estrogenAt(d, length);
-    double prog(double d) => pill ? 0.36 : progesteroneAt(d, length);
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    canvas.drawPath(curve(est), stroke..color = c.rose);
-    canvas.drawPath(curve(prog), stroke..color = c.peach);
-    final x = chart.left + chart.width * ((day - 1) / (length - 1)).clamp(0.0, 1.0);
-    canvas.drawLine(Offset(x, chart.top), Offset(x, chart.bottom), Paint()..color = c.ink.withValues(alpha: 0.5)..strokeWidth = 1.5);
-    canvas.drawCircle(Offset(x, chart.bottom - chart.height * 0.9 * est(day)), 5, Paint()..color = c.rose);
-    canvas.drawCircle(Offset(x, chart.bottom - chart.height * 0.9 * prog(day)), 5, Paint()..color = c.peach);
+    return p;
   }
 
   @override
-  bool shouldRepaint(CycleVisualPainter old) =>
-      old.day != day || old.length != length || old.mode != mode || old.colors != colors;
+  void paint(Canvas canvas, Size size) {
+    final c = colors;
+    final pill = mode == CycleVisualMode.pill;
+    final chart = Rect.fromLTWH(size.width * 0.03, size.height * 0.08, size.width * 0.94, size.height * 0.84);
+    canvas.drawLine(chart.bottomLeft, chart.bottomRight, Paint()
+      ..color = c.line
+      ..strokeWidth = 1);
+    double est(double d) => pill ? 0.32 : estrogenAt(d, length);
+    double prog(double d) => pill ? 0.36 : progesteroneAt(d, length);
+    Offset at(double d, double v) => Offset(chart.left + chart.width * (d - 1) / (length - 1), chart.bottom - chart.height * 0.92 * v);
+    List<Offset> pts(double Function(double) f) => [for (var i = 0; i <= 28; i++) at(1 + (length - 1) * i / 28, f(1 + (length - 1) * i / 28))];
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(spline(pts(est)), stroke..color = c.rose);
+    canvas.drawPath(spline(pts(prog)), stroke..color = c.peach);
+    final x = chart.left + chart.width * ((day - 1) / (length - 1)).clamp(0.0, 1.0);
+    canvas.drawLine(Offset(x, chart.top), Offset(x, chart.bottom), Paint()
+      ..color = c.ink.withValues(alpha: 0.5)
+      ..strokeWidth = 1.5);
+    canvas.drawCircle(at(day.clamp(1, length.toDouble()), est(day)), 5, Paint()..color = c.rose);
+    canvas.drawCircle(at(day.clamp(1, length.toDouble()), prog(day)), 5, Paint()..color = c.peach);
+  }
+
+  @override
+  bool shouldRepaint(CycleVisualPainter old) => old.day != day || old.length != length || old.mode != mode || old.colors != colors;
 }
 
 class BabyVisualizer extends StatefulWidget {
@@ -331,10 +261,20 @@ class _BabyVisualizerState extends State<BabyVisualizer> with SingleTickerProvid
           key: const ValueKey('baby-title'), textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c.ink)),
       Text('${f.lengthLabel} · ${f.weightLabel}', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: c.mute)),
       const SizedBox(height: 8),
-      AspectRatio(
-        aspectRatio: 1.2,
-        child: CustomPaint(key: const ValueKey('baby-canvas'), painter: BabyVisualPainter(week: value, colors: c)),
-      ),
+      Consumer(builder: (context, ref, _) {
+        final frames = ref.watch(pregnancyFramesProvider).value ?? const <(int, String)>[];
+        final silhouette = AspectRatio(
+          aspectRatio: 1.2,
+          child: CustomPaint(key: const ValueKey('baby-canvas'), painter: BabyVisualPainter(week: value, colors: c)),
+        );
+        if (frames.length < 2) return silhouette;
+        return AnatomicalScrubber(
+          key: const ValueKey('baby-scrubber'),
+          frames: [for (final f in frames) f.$2],
+          position: pregnancyFrameFor(value, [for (final f in frames) f.$1]),
+          fallback: silhouette,
+        );
+      }),
       Row(children: [
         if (!reduce)
           IconButton(
@@ -385,7 +325,8 @@ class _Bullet extends StatelessWidget {
   }
 }
 
-/// A gentle, stylized silhouette inside a soft womb glow, morphing smoothly by week.
+/// A warmly shaded, anatomically respectful curled fetal silhouette in a soft amniotic glow
+/// (no stick limbs), morphing smoothly by week. Used until 3D pregnancy renders are added.
 class BabyVisualPainter extends CustomPainter {
   const BabyVisualPainter({required this.week, required this.colors});
   final double week;
@@ -396,77 +337,79 @@ class BabyVisualPainter extends CustomPainter {
     final c = colors;
     final center = size.center(Offset.zero);
     final r = math.min(size.width, size.height) * 0.46;
+    // Amniotic glow.
     canvas.drawCircle(
         center,
         r,
         Paint()
-          ..shader = RadialGradient(colors: [c.peachTint, c.roseTint, c.roseTint.withValues(alpha: 0)], stops: const [0, 0.7, 1])
-              .createShader(Rect.fromCircle(center: center, radius: r)));
+          ..shader = RadialGradient(
+            colors: [c.peachTint, c.roseTint, c.roseTint.withValues(alpha: 0)],
+            stops: const [0, 0.72, 1],
+          ).createShader(Rect.fromCircle(center: center, radius: r)));
+    canvas.drawCircle(
+        center,
+        r * 0.86,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = c.rose.withValues(alpha: 0.18));
 
     final s = fetalShapeAt(week);
-    final len = r * 1.6 * s.size; // body length (head to rump)
+    final len = r * 1.5 * s.size;
     final headR = len * s.headRatio * 0.5;
-    final fill = Paint()..color = Color.lerp(c.peach, c.mauve, 0.25)!.withValues(alpha: 0.9);
-    final limb = Paint()
-      ..color = fill.color
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
+    final skin = Color.lerp(c.peach, c.rose, 0.25)!;
+    final body = Rect.fromCenter(center: center + Offset(len * 0.06, len * 0.08), width: len * (0.62 + 0.1 * s.curl), height: len * 0.78);
+    final shade = Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(-0.35, -0.4),
+        radius: 0.9,
+        colors: [Color.lerp(skin, const Color(0xFFFFFFFF), 0.35)!, skin, Color.lerp(skin, c.mauve, 0.35)!],
+        stops: const [0, 0.6, 1],
+      ).createShader(body.inflate(len * 0.2));
 
-    // Body: a curled bean (C-shape) whose curl relaxes with age.
-    final curl = s.curl;
-    final top = center + Offset(len * 0.05, -len * 0.32);
-    final bottom = center + Offset(len * 0.08, len * 0.38);
-    final back = center + Offset(len * (0.42 * curl), 0);
-    final front = center + Offset(-len * (0.05 + 0.1 * (1 - curl)), len * 0.05);
-    final thickness = len * (0.22 + 0.06 * (1 - curl));
-    final body = Path()
-      ..moveTo(top.dx, top.dy)
-      ..quadraticBezierTo(back.dx + thickness * 0.4, back.dy, bottom.dx, bottom.dy)
-      ..quadraticBezierTo(front.dx - thickness * 0.2, front.dy + thickness * 0.3, front.dx + thickness * 0.4, front.dy - thickness * 0.2)
-      ..quadraticBezierTo(back.dx - thickness, back.dy - thickness * 0.4, top.dx, top.dy)
+    // Curled torso: a smooth bean whose curve relaxes slightly with age.
+    final torso = Path()
+      ..moveTo(body.center.dx - body.width * 0.1, body.top)
+      ..cubicTo(body.right + body.width * 0.15 * s.curl, body.top + body.height * 0.05, body.right + body.width * 0.1, body.bottom,
+          body.center.dx, body.bottom)
+      ..cubicTo(body.left - body.width * 0.05, body.bottom, body.left - body.width * 0.12 * s.curl, body.center.dy,
+          body.left + body.width * 0.12, body.center.dy - body.height * 0.05)
+      ..cubicTo(body.left + body.width * 0.3, body.center.dy - body.height * 0.2, body.left + body.width * 0.05, body.top + body.height * 0.05,
+          body.center.dx - body.width * 0.1, body.top)
       ..close();
-    canvas.drawPath(body, fill);
+    canvas.drawPath(torso, shade);
 
-    // Head, tilted toward the chest.
-    final head = top + Offset(-headR * 0.55, -headR * 0.35);
-    canvas.drawCircle(head, headR, fill);
+    // Head tucked toward the chest.
+    final head = Offset(body.center.dx - body.width * 0.18, body.top - headR * 0.45);
+    canvas.drawCircle(head, headR, shade);
 
-    // Limbs grow from buds (week 7) to fully formed (week 16).
+    // Softly tucked limbs as rounded shapes (they grow from buds after week 7).
     if (s.limbs > 0) {
-      limb.strokeWidth = math.max(2, len * 0.06);
-      final arm0 = top + Offset(-len * 0.02, len * 0.18);
-      canvas.drawLine(arm0, arm0 + Offset(-len * 0.22 * s.limbs, len * 0.1 * s.limbs), limb);
-      final leg0 = bottom + Offset(-len * 0.06, -len * 0.08);
-      final knee = leg0 + Offset(-len * 0.24 * s.limbs, -len * 0.12 * s.limbs);
-      canvas.drawLine(leg0, knee, limb);
-      canvas.drawLine(knee, knee + Offset(len * 0.04 * s.limbs, len * 0.16 * s.limbs), limb);
+      final limb = Paint()..color = Color.lerp(skin, c.mauve, 0.12)!.withValues(alpha: 0.95);
+      final arm = Rect.fromCenter(
+          center: Offset(body.left + body.width * 0.32, body.center.dy - body.height * 0.02),
+          width: body.width * 0.42 * s.limbs + 2,
+          height: body.width * 0.18 * s.limbs + 2);
+      canvas.drawRRect(RRect.fromRectAndRadius(arm, Radius.circular(arm.height / 2)), limb);
+      final leg = Rect.fromCenter(
+          center: Offset(body.left + body.width * 0.42, body.bottom - body.height * 0.18),
+          width: body.width * 0.55 * s.limbs + 2,
+          height: body.width * 0.24 * s.limbs + 2);
+      canvas.drawRRect(RRect.fromRectAndRadius(leg, Radius.circular(leg.height / 2)), limb);
     }
-    // Umbilical cord to the womb wall.
+    // Umbilical cord, softly curved.
     final cord = Path()
-      ..moveTo(front.dx + thickness * 0.3, front.dy)
-      ..quadraticBezierTo(center.dx - r * 0.3, center.dy + r * 0.5, center.dx - r * 0.55, center.dy + r * 0.62);
+      ..moveTo(body.center.dx - body.width * 0.05, body.center.dy + body.height * 0.12)
+      ..quadraticBezierTo(center.dx - r * 0.25, center.dy + r * 0.55, center.dx - r * 0.55, center.dy + r * 0.6);
     canvas.drawPath(
         cord,
         Paint()
-          ..color = c.rose.withValues(alpha: 0.4)
+          ..color = c.rose.withValues(alpha: 0.35)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = math.max(1.5, len * 0.025));
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = math.max(2, len * 0.03));
   }
 
   @override
   bool shouldRepaint(BabyVisualPainter old) => old.week != week || old.colors != colors;
-}
-
-/// Compact, static preview of today's cycle position (no animation).
-class CyclePreview extends StatelessWidget {
-  const CyclePreview({super.key, required this.day, required this.length, this.mode = CycleVisualMode.cycle});
-  final int day;
-  final int length;
-  final CycleVisualMode mode;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-        height: 120,
-        child: CustomPaint(painter: CycleVisualPainter(day: day.toDouble(), length: length, mode: mode, colors: context.laine)),
-      );
 }

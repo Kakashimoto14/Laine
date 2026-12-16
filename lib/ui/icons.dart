@@ -3,6 +3,14 @@ import 'package:material_ui/material_ui.dart';
 /// Maps catalogue icon keys to crisp Material vector icons.
 const Map<String, IconData> _icons = {
   'drop': Icons.water_drop_outlined,
+  'tag': Icons.sell_outlined,
+  'sun': Icons.wb_sunny_outlined,
+  'egg': Icons.egg_outlined,
+  'moon': Icons.nightlight_outlined,
+  'face': Icons.face_retouching_natural,
+  'baby': Icons.child_friendly_outlined,
+  'heart': Icons.favorite_border,
+  'chart': Icons.insights_outlined,
   'drop2': Icons.water_drop,
   'drop3': Icons.invert_colors,
   'spot': Icons.grain,

@@ -2,7 +2,7 @@
 
 Laine is a private, offline-first menstrual and reproductive health tracker for Android and iOS, built with Flutter. The Android build is CI-tested, signed and published as a GitHub Release; the iOS project is included but not yet built in CI. It is designed for the Philippines and Southeast Asia first.
 
-**Status:** Milestone 3 (blueprint v2.5). The specification and reference screens live in [`docs/`](docs/):
+**Status:** Milestone 5 (blueprint v2.7). The specification and reference screens live in [`docs/`](docs/):
 
 - [`docs/Laine_blueprint_v2.md`](docs/Laine_blueprint_v2.md): technical, clinical and QA blueprint (prediction engine, clinical rules, privacy, design system, QA gate).
 - [`docs/Laine_prototype_screens_v2.4.pdf`](docs/Laine_prototype_screens_v2.4.pdf): all 38 locked prototype screens (Dawn and Dusk).
@@ -102,6 +102,12 @@ Latest APK: https://github.com/Kakashimoto14/Laine/releases/latest/download/Lain
   - Faster, shorter Ask Laine with a typing reveal and smart starters.
   - "See your cycle" and "How baby looks now" visual guides.
   - Switch from Flo (quick-tap or file import), a warm first run, and a simpler You tab.
+- **M5:**
+  - Hero overlap and date-sync fixes, Back to Today, long-gap handling.
+  - 3D WebP cycle scrubber with tappable pins.
+  - Daily Insight Stories and a Guided Symptom Pattern Check that feeds the OB-GYN report.
+  - Contraction timer, pregnancy weight log and compassionate pregnancy-loss support.
+  - Custom symptom tags in the logger and Insights.
 - **Next:** iOS builds in CI (on a macOS runner).
 
 ### Partner Mode relay (optional)

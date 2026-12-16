@@ -1,8 +1,10 @@
 # Laine: technical, clinical and QA blueprint (v2)
 
-Version 2.6 · 17 Dec 2026 · **Native Flutter app, Milestone 4** (renamed from Sinag in v2.1; v2.2 performance and palette overhaul; v2.3 audit polish; v2.4 design lock; v2.5 Milestone 3; v2.6 Milestone 4: zero-knowledge Partner Mode, Care Signals, Laine Check-In, fast-typing Ask Laine, cycle and baby visualizers, Switch from Flo, decluttered You; engine unchanged)
+Version 2.7 · 17 Dec 2026 · **Native Flutter app, Milestone 5** (renamed from Sinag in v2.1; v2.2 performance and palette overhaul; v2.3 audit polish; v2.4 design lock; v2.5 Milestone 3; v2.6 Milestone 4: zero-knowledge Partner Mode, Care Signals, Laine Check-In, fast-typing Ask Laine, cycle and baby visualizers, Switch from Flo, decluttered You; v2.7 Milestone 5: hero and date-sync fixes, 3D WebP cycle scrubber, Daily Insight Stories, Guided Symptom Pattern Check, pregnancy tools, loss support and custom tags; engine unchanged)
 
 **Bottom line.** v2 matches every paid feature of Flo Premium, Clue Plus, Stardust's social layer and Natural Cycles' symptothermal tracking, and runs all of it offline on the phone. It keeps every v1 guardrail unchanged: no ad or analytics SDKs, Philippine Data Privacy Act (RA 10173) compliance, General Wellness positioning (not software as a medical device), and the "not a method of birth control" and "does not diagnose" rules. A working prototype ("Laine prototype", published as an artifact) shows the core experience. It makes zero network requests and passes the QA gate in Section 6.
+
+> **v2.7 (Milestone 5)** fixes the hero overlap and date sync, adds a 3D WebP cycle scrubber, Daily Insight Stories, a Guided Symptom Pattern Check, a contraction timer and weight log, compassionate pregnancy-loss support and custom tags (Section 9). Nothing new leaves the phone.
 
 > **v2.6 (Milestone 4)** adds live, end-to-end encrypted Partner Mode with Care Signals, the Laine Check-In after each log, a faster and shorter Ask Laine, two interactive visual guides, Switch from Flo, a warm first run and a simpler You tab (Section 8). Health data leaves the phone only as ciphertext, only when she links a partner.
 
@@ -516,6 +518,23 @@ Every article and guided answer is a 1–2 sentence bottom line plus 2–3 bulle
 - **First run:** welcome and privacy promise → "Track my cycle / health" or "I'm a partner" → life stage → history → PIN (decoy and fingerprint optional). Choices are applied once the vault exists.
 - **You:** four rows (My Health & Life Stage; Partner Mode & Reminders; Privacy, Vault & Disguise; Switch from Flo, Backup & Updates). Every sheet and sub-screen closes the moment the vault locks.
 - **Polish:** haptics on PIN keys, logger tiles, calendar taps, scrub ticks and save; "Logged today" chips; prolonged-bleed copy on Day 8+; no fertile underline on bleeding days; "—" and "Learning" with fewer than 2 cycles; simpler report actions.
+
+## 9. Milestone 5 (v2.7)
+
+### 9.1 Fixes
+- **Hero:** the text sits in a box of 216 × 96 grid units at (52, 100) on the 320-unit arc grid, wraps onto two centered lines ("Period around / Jan 15") and scales down with FittedBox. Its top corners are 123.5 units from the arc center, inside the marker's inner edge (129.25), so the dot never touches the text at 360, 390 or 412 px (tested).
+- **Date sync:** alerts and "Logged" chips follow the selected day; the Calendar opens on the selected month; a "Back to Today" pill appears off today. When days since the last period exceed max(45, 1.6 × typical), Today shows "Long cycle gap · Day X" and "Missed logging a period, or having a late cycle?", never an old window as upcoming; Partner Mode shares no phase then.
+- **Polish:** Honey Apricot active Mood tiles (#F2B880 Dawn, #EBA77A Dusk) with Espresso Plum icons; borderless Silk Rosewood switches; real partner milestones in "Coming up next"; reader sheets for partner guides; a tappable Life Stage pill; smooth Catmull-Rom hormone curves (estrogen with two peaks, progesterone one bell).
+
+### 9.2 3D keyframe scrubber
+Six 640 × 640 WebP renders (q82, about 20 KB each) in `assets/visuals/cycle/`. `AnatomicalScrubber` cross-fades the two nearest frames with Opacity, adds at most a 2% breathing scale, a rounded frame and a radial vignette, precaches only the current and adjacent frames, and moves only with the slider or a finite Play run (none under reduced motion). Tappable pins give one sentence per frame. Today shows a "See inside your cycle · Day X" teaser. Pregnancy uses the same engine once `w04 … w40.webp` are added (see `assets/visuals/README.md`); until then a curled silhouette is painted.
+
+### 9.3 Flo gaps closed
+- **Daily Insight Stories:** 3–4 decks for her phase, recent symptoms and life stage, at the top of "My daily insights". Full-screen viewer with segmented progress, left/right tap zones, a 200 ms fade, no auto-advance or loops, and "Ask Laine more" on the last slide.
+- **Guided Symptom Pattern Check:** PCOS-type, endometriosis-type, PMDD-type and heavy bleeding/low iron checks (5–6 questions each), pre-filled from her logs with the reason shown. The result says "Patterns worth discussing with an OB-GYN", never "you have X", and its questions go into the OB-GYN report. From Insights and Ask Laine.
+- **Pregnancy:** contraction timer (from week 34, or turned on earlier) with durations, start-to-start intervals and 5-1-1 guidance, saved in the vault; weight log on Today and in the report. You → Health offers "Baby was born" (After birth) and "Pregnancy ended / loss".
+- **Loss support:** leaves pregnancy mode at once, hides all baby content, pauses period reminders and partner sharing until her first period, and shows a gentle "Recovery" hero plus grief and recovery guidance with NCMH and emergency numbers for 12 weeks.
+- **Custom tags:** created in the logger (My tags), stored in the vault (schema v4, backup schema 3) and logged as `tag:<name>`, so they count in Insights pattern lift like any symptom.
 
 ---
 

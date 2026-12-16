@@ -17,6 +17,7 @@ import 'glyphs.dart';
 import 'lock_screen.dart' show PinDots, PinKeypad;
 import 'native.dart';
 import 'painters.dart';
+import 'pregnancy_tools.dart' show confirmEndPregnancy;
 import 'partner_screens.dart';
 import 'report_sheet.dart';
 import 'sheets.dart';
@@ -216,6 +217,26 @@ class YouSectionScreen extends ConsumerWidget {
                     ],
                   ]),
                 ),
+                if (snap.mode == LifeMode.pregnant)
+                  LaineCard(
+                    key: const ValueKey('pregnancy-ending'),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      const CardTitle('Pregnancy update', icon: Icons.child_friendly_outlined, tone: Tone.mauve),
+                      PillButton(
+                        key: const ValueKey('baby-born'),
+                        label: 'Baby was born',
+                        kind: PillKind.sage,
+                        onPressed: () => confirmEndPregnancy(context, ref, loss: false),
+                      ),
+                      const SizedBox(height: 8),
+                      PillButton(
+                        key: const ValueKey('pregnancy-loss'),
+                        label: 'Pregnancy ended / loss',
+                        kind: PillKind.line,
+                        onPressed: () => confirmEndPregnancy(context, ref, loss: true),
+                      ),
+                    ]),
+                  ),
                 LaineCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const CardTitle('Tracking for my doctor',

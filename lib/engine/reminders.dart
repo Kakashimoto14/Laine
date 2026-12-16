@@ -55,6 +55,7 @@ List<Map<String, Object>> reminderPayload({
   required DayRange? nextPeriod,
   required LifeMode mode,
   required DateTime now,
+  bool lossSupport = false,
 }) {
   final out = <Map<String, Object>>[];
   for (final kind in ReminderKind.values) {
@@ -70,7 +71,8 @@ List<Map<String, Object>> reminderPayload({
       'minute': s.minute,
     };
     if (kind == ReminderKind.period) {
-      if (nextPeriod == null || mode == LifeMode.pregnant || mode == LifeMode.postpartum) continue;
+      // Paused in pregnancy and after birth, and after a pregnancy loss (no period nudges then).
+      if (nextPeriod == null || lossSupport || mode == LifeMode.pregnant || mode == LifeMode.postpartum) continue;
       final d = dateOfDay(nextPeriod.lo - 2);
       final at = DateTime(d.year, d.month, d.day, s.hour, s.minute);
       if (!at.isAfter(now)) continue;

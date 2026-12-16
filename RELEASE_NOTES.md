@@ -2,6 +2,13 @@
 
 The in-app updater shows the section for the version being installed (one line per item).
 
+## v0.5.0
+- See inside your cycle: a 3D scrubber with tappable pins.
+- Daily Insight Stories and a symptom pattern check for your OB-GYN.
+- Contraction timer, pregnancy weight log and gentle loss support.
+- Your own tags in the logger and Insights.
+- Hero, date and calendar fixes.
+
 ## v0.4.1
 - Live Partner sync is on: link your partner with a 6-digit code, end-to-end encrypted.
 - Care Signals reach your partner right away.

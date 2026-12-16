@@ -7,7 +7,7 @@ import 'ask.dart';
 import 'copy.dart';
 import 'models.dart';
 
-enum ChatAction { report, restart, logger }
+enum ChatAction { report, restart, logger, patternCheck }
 
 class ChatOption {
   const ChatOption(this.label, {this.next, this.action});

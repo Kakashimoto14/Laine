@@ -174,15 +174,27 @@ class _ModeTag extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Center(
-        child: Container(
+        child: Semantics(
+          button: true,
+          label: '$label. Change life stage',
+          excludeSemantics: true,
+          child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => openYouSection(context, YouSection.health),
+          child: Container(
           key: const ValueKey('mode-tag'),
+          constraints: const BoxConstraints(minHeight: 32),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(color: c.roseTint, borderRadius: BorderRadius.circular(999)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.layers_outlined, size: 15, color: c.roseInk),
             const SizedBox(width: 6),
             Text(label, softWrap: false, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.roseInk)),
+            const SizedBox(width: 2),
+            Icon(Icons.expand_more, size: 16, color: c.roseInk),
           ]),
+        ),
+        ),
         ),
       ),
     );

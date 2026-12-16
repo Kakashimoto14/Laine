@@ -182,6 +182,7 @@ class PartnerOwnerNotifier extends Notifier<PartnerOwnerState> {
         todayLog: s.logs[m.today],
         lmpDay: s.lmpDay,
         careSignal: state.careFor(m.today),
+        recovering: s.lossRecovery(m.today),
       ),
       scopes ?? state.scopes,
       now: _now(),

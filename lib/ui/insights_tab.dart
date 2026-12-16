@@ -13,6 +13,7 @@ import '../state/session.dart';
 import '../theme/laine_theme.dart';
 import 'flo_wizard.dart';
 import 'glyphs.dart';
+import 'pattern_check_sheet.dart';
 import 'report_sheet.dart';
 import 'widgets.dart';
 
@@ -135,6 +136,24 @@ class InsightsTab extends ConsumerWidget {
         if (s.mode == LifeMode.peri) const _PeriScore(),
       ]);
     }
+    children.add(LaineCard(
+      key: const ValueKey('insights-pattern-check'),
+      tone: Tone.sage,
+      onTap: () => showPatternCheck(context),
+      child: Row(children: [
+        Icon(Icons.fact_check_outlined, color: c.inkFor(Tone.sage)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Check your symptom patterns', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
+            const SizedBox(height: 2),
+            Text('PCOS, endometriosis, PMDD and heavy-bleeding checks, pre-filled from your logs',
+                style: TextStyle(fontSize: 13.5, color: c.mute)),
+          ]),
+        ),
+        Icon(Icons.chevron_right, color: c.mute),
+      ]),
+    ));
     children.add(_ReportLauncher(onTap: () => showReportSheet(context)));
 
     return ListView(
@@ -288,7 +307,7 @@ class _PatternCard extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text.rich(
-                TextSpan(text: '${pattern.symptom} ', children: [
+                TextSpan(text: '${symptomLabel(pattern.symptom)} ', children: [
                   TextSpan(text: e.lead, style: TextStyle(fontWeight: FontWeight.w600, color: c.mute)),
                 ]),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink),

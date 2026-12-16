@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../engine/catalog.dart';
 import '../engine/models.dart';
+import '../engine/pattern_check.dart';
+import '../engine/pregnancy_tools.dart';
 import '../engine/reminders.dart';
 import '../engine/rules.dart';
 import 'database.dart';
@@ -26,6 +30,11 @@ class VaultSnapshot {
     this.lhPositive = const [],
     this.eggWhite = const [],
     this.reminders = const {},
+    this.weights = const [],
+    this.lossDay,
+    this.customTags = const [],
+    this.patternChecks = const {},
+    this.contractions = const [],
   });
 
   final LifeMode mode;
@@ -47,6 +56,28 @@ class VaultSnapshot {
   /// Reminder settings (defaults fill any kind not stored yet).
   final Map<ReminderKind, ReminderSetting> reminders;
 
+  /// Pregnancy weight log, oldest first: (day, kg).
+  final List<(int, double)> weights;
+
+  /// Day a pregnancy ended in loss (compassionate support mode), if any.
+  final int? lossDay;
+
+  /// Personal tracking tags (logged as symptom codes "tag:<name>").
+  final List<String> customTags;
+
+  /// Saved Guided Symptom Pattern Check answers and doctor questions, by kind.
+  final Map<PatternKind, SavedPatternCheck> patternChecks;
+  final List<Contraction> contractions;
+
+  /// Doctor questions from saved pattern checks (for the OB-GYN report).
+  List<String> get patternQuestions => [for (final k in PatternKind.values) ...?patternChecks[k]?.questions];
+
+  /// Within 12 weeks of a pregnancy loss: celebratory pregnancy content stays off.
+  bool lossSupportOn(int today) => lossDay != null && today - lossDay! <= 84;
+
+  /// After a loss and before her first period since: no cycle-phase or "late" content.
+  bool lossRecovery(int today) => lossSupportOn(today) && starts.every((s) => s <= lossDay!);
+
   ReminderSetting reminder(ReminderKind k) =>
       reminders[k] ?? ReminderSetting(k, minuteOfDay: defaultReminderMinute[k]!);
 
@@ -57,6 +88,14 @@ class VaultSnapshot {
 
   /// Intimacy is hidden by default in First-periods (teen) mode.
   bool get showIntimacy => mode != LifeMode.teen || teenIntimacy;
+}
+
+class SavedPatternCheck {
+  const SavedPatternCheck(this.kind, this.answers, this.questions, this.day);
+  final PatternKind kind;
+  final Map<String, bool> answers;
+  final List<String> questions;
+  final int day;
 }
 
 Set<String> _csv(String s) => s.split(',').map((x) => x.trim()).where((x) => x.isNotEmpty).toSet();
@@ -88,9 +127,23 @@ class LaineRepository {
       symptoms.putIfAbsent(s.day, () => []).add(s.symptomCode);
     }
     final m = <int, Map<String, MeasurementRow>>{};
+    final weights = <(int, double)>[];
+    int? lossDay;
     for (final r in measureRows) {
+      if (r.type == 'weight') {
+        if (r.value != null) weights.add((r.day, r.value!));
+        continue;
+      }
+      if (r.type == 'loss') {
+        lossDay = r.day;
+        continue;
+      }
       m.putIfAbsent(r.day, () => {})[r.type] = r;
     }
+    weights.sort((a, b) => a.$1.compareTo(b.$1));
+    final tagRows = await (db.select(db.customTags)..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+    final checkRows = await db.select(db.patternChecks).get();
+    final contractionRows = await (db.select(db.contractions)..orderBy([(t) => OrderingTerm.asc(t.startMs)])).get();
 
     final days = <int>{...dayRows.map((r) => r.day), ...symptoms.keys, ...m.keys};
     final byDay = {for (final r in dayRows) r.day: r};
@@ -156,6 +209,24 @@ class LaineRepository {
       eggWhite: [
         for (final l in logs.values)
           if (l.mucus == 'egg-white') l.day,
+      ],
+      weights: weights,
+      lossDay: lossDay,
+      customTags: [for (final t in tagRows) t.name],
+      patternChecks: {
+        for (final r in checkRows)
+          for (final k in PatternKind.values)
+            if (k.name == r.kind)
+              k: SavedPatternCheck(
+                k,
+                (jsonDecode(r.answers) as Map).map((key, v) => MapEntry(key as String, v == true)),
+                [for (final q in jsonDecode(r.questions) as List) q as String],
+                r.day,
+              ),
+      },
+      contractions: [
+        for (final r in contractionRows)
+          Contraction(DateTime.fromMillisecondsSinceEpoch(r.startMs), r.endMs == null ? null : DateTime.fromMillisecondsSinceEpoch(r.endMs!)),
       ],
       reminders: {
         ...defaultReminders(),
@@ -303,7 +374,7 @@ class LaineRepository {
 
   // ---- Encrypted backup snapshot ------------------------------------------
 
-  static const int snapshotSchema = 2;
+  static const int snapshotSchema = 3;
 
   /// Everything in this vault as plain JSON-ready maps (for the encrypted .laine backup).
   Future<Map<String, Object?>> exportVault() async {
@@ -321,6 +392,9 @@ class LaineRepository {
         'cycles': await rows(db.cycles),
         'predictions': await rows(db.predictions),
         'reminders': await rows(db.reminders),
+        'pattern_checks': await rows(db.patternChecks),
+        'contractions': await rows(db.contractions),
+        'custom_tags': await rows(db.customTags),
       },
     };
   }
@@ -341,12 +415,15 @@ class LaineRepository {
     final cycles = list('cycles').map(CycleRow.fromJson).toList();
     final preds = list('predictions').map(PredictionRow.fromJson).toList();
     final rems = list('reminders').map(ReminderRow.fromJson).toList();
+    final checks = list('pattern_checks').map(PatternCheckRow.fromJson).toList();
+    final contractions = list('contractions').map(ContractionRow.fromJson).toList();
+    final tags = list('custom_tags').map(CustomTagRow.fromJson).toList();
     if (profiles.isEmpty) throw const FormatException('Backup has no profile');
 
     await db.transaction(() async {
       for (final table in <TableInfo<Table, DataClass>>[
         db.profiles, db.dayLogs, db.symptomEntries, db.sexEntries, db.measurements, //
-        db.medications, db.cycles, db.predictions, db.reminders,
+        db.medications, db.cycles, db.predictions, db.reminders, db.patternChecks, db.contractions, db.customTags,
       ]) {
         await db.delete(table).go();
       }
@@ -360,6 +437,9 @@ class LaineRepository {
         b.insertAll(db.cycles, cycles);
         b.insertAll(db.predictions, preds);
         b.insertAll(db.reminders, rems);
+        b.insertAll(db.patternChecks, checks);
+        b.insertAll(db.contractions, contractions);
+        b.insertAll(db.customTags, tags);
       });
     });
   }
@@ -432,6 +512,56 @@ class LaineRepository {
         }
         if (added > 0 || moved) await _replaceStarts(starts..sort());
         return ImportResult(newDays: newDays, mergedDays: merged, newPeriods: added, duplicatePeriods: dup);
+      });
+
+  // ---- Pregnancy tools, loss support, tags, pattern checks ----------------------------
+
+  Future<void> logWeight(int day, double kg) => db.transaction(() async {
+        await (db.delete(db.measurements)..where((t) => t.day.equals(day) & t.type.equals('weight'))).go();
+        await db.into(db.measurements).insert(MeasurementsCompanion.insert(day: day, type: 'weight', value: Value(kg)));
+      });
+
+  Future<void> addContraction(DateTime start, DateTime end) => db
+      .into(db.contractions)
+      .insert(ContractionsCompanion.insert(startMs: start.millisecondsSinceEpoch, endMs: Value(end.millisecondsSinceEpoch)));
+
+  Future<void> clearContractions() => db.delete(db.contractions).go();
+
+  /// Ends a pregnancy. A birth switches to After birth. A loss leaves pregnancy mode at once
+  /// (cycle tracking, with predictions restarting from the next period) and records the day
+  /// so Laine shows gentle recovery and grief support instead of any baby content.
+  Future<void> endPregnancy({required bool loss, required int today}) => db.transaction(() async {
+        final p = await _profile();
+        await (db.update(db.profiles)..where((t) => t.id.equals(p.id))).write(ProfilesCompanion(
+          lifeStage: Value(loss ? LifeMode.cycling.name : LifeMode.postpartum.name),
+          lmpDay: const Value(null),
+          updatedAt: Value(DateTime.now()),
+        ));
+        if (loss) {
+          await (db.delete(db.measurements)..where((t) => t.type.equals('loss'))).go();
+          await db.into(db.measurements).insert(MeasurementsCompanion.insert(day: today, type: 'loss'));
+        }
+        await db.delete(db.contractions).go();
+      });
+
+  Future<void> addTag(String name, int day) =>
+      db.into(db.customTags).insert(CustomTagsCompanion.insert(name: name, createdDay: day), mode: InsertMode.insertOrIgnore);
+
+  Future<void> deleteTag(String name) => db.transaction(() async {
+        await (db.delete(db.customTags)..where((t) => t.name.equals(name))).go();
+        await (db.delete(db.symptomEntries)..where((t) => t.symptomCode.equals('tag:$name'))).go();
+      });
+
+  /// Keeps only the latest answers per kind.
+  Future<void> savePatternCheck(PatternKind kind, Map<String, bool> answers, List<String> questions, int day) =>
+      db.transaction(() async {
+        await (db.delete(db.patternChecks)..where((t) => t.kind.equals(kind.name))).go();
+        await db.into(db.patternChecks).insert(PatternChecksCompanion.insert(
+              kind: kind.name,
+              answers: jsonEncode(answers),
+              questions: jsonEncode(questions),
+              day: day,
+            ));
       });
 
   // ---- Partner Mode link (real vault only) --------------------------------------------

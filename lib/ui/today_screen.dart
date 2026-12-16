@@ -9,6 +9,7 @@ import '../engine/dates.dart';
 import '../engine/models.dart';
 import '../engine/predictor.dart';
 import '../engine/rules.dart';
+import '../engine/stories.dart';
 import '../engine/visuals.dart';
 import '../state/session.dart';
 import '../state/ui_state.dart';
@@ -19,10 +20,13 @@ import 'glyphs.dart';
 import 'logger_sheet.dart';
 import 'native.dart';
 import 'painters.dart';
+import 'pregnancy_tools.dart';
 import 'partner_screens.dart' show PartnerTodayCard;
 import 'sheets.dart';
+import 'stories_view.dart';
 import 'update_card.dart';
 import 'visualizers.dart';
+import 'visuals/anatomical_scrubber.dart';
 import 'widgets.dart';
 
 /// The Today tab: week strip, hero, alerts (crisis help first), body card, life-stage cards,
@@ -44,13 +48,27 @@ class TodayTab extends ConsumerWidget {
     final week = s.mode == LifeMode.pregnant && s.lmpDay != null ? pregnancyWeek(s.lmpDay!, todayDayNum) : null;
 
     final children = <Widget>[
+      if (sel != todayDayNum)
+        Center(
+          child: ActionChip(
+            key: const ValueKey('back-to-today'),
+            avatar: Icon(Icons.today_outlined, size: 16, color: c.roseInk),
+            label: Text('Back to Today', style: TextStyle(fontWeight: FontWeight.w700, color: c.roseInk)),
+            backgroundColor: c.roseTint,
+            side: BorderSide.none,
+            shape: const StadiumBorder(),
+            onPressed: () => ref.read(sessionProvider.notifier).select(todayDayNum),
+          ),
+        ),
       if (p.live) _WeekStrip(model: model, sel: sel),
       _Hero(model: model, sel: sel),
-      ..._alerts(context, ref, model),
+      ..._alerts(context, ref, model, sel),
       const PartnerTodayCard(),
       const UpdateCard(),
-      _BodyToday(model: model, sel: sel, week: week),
+      if (s.mode != LifeMode.pregnant && s.lossSupportOn(todayDayNum)) const LossSupportCard(),
+      if (!s.lossRecovery(todayDayNum)) _BodyToday(model: model, sel: sel, week: week),
       if (s.mode == LifeMode.pregnant && week != null) ..._pregnancyCards(context, week),
+      if (s.mode == LifeMode.pregnant && week != null) PregnancyToolsCard(week: week),
       if (s.mode == LifeMode.postpartum) _warnings(context, postpartumWarnings),
       _DailyInsights(model: model, week: week),
       Text(
@@ -68,12 +86,19 @@ class TodayTab extends ConsumerWidget {
     );
   }
 
-  List<Widget> _alerts(BuildContext context, WidgetRef ref, TodayModel m) {
+  /// Alerts for the selected date only (never today's banners while viewing another day).
+  List<Widget> _alerts(BuildContext context, WidgetRef ref, TodayModel m, int sel) {
     final p = m.prediction;
     final out = <Widget>[];
-    final crisis = m.flags.where((f) => f.isCrisis).firstOrNull;
+    final recovering = m.snapshot.lossRecovery(m.today);
+    final flags = [
+      for (final f in flagsOn(m, sel > m.today ? m.today : sel))
+        if (!recovering || f.isCrisis) f,
+    ];
+    final onToday = sel == m.today;
+    final crisis = flags.where((f) => f.isCrisis).firstOrNull;
     if (crisis != null) out.add(const CrisisCard());
-    final gap = p.skipped.firstOrNull;
+    final gap = onToday && !recovering ? p.skipped.firstOrNull : null;
     if (gap != null) {
       out.add(LaineCard(
         tone: Tone.peach,
@@ -99,7 +124,7 @@ class TodayTab extends ConsumerWidget {
         ]),
       ));
     }
-    if (p.beyondText != null) {
+    if (onToday && !recovering && p.beyondText != null && !isLongGap(p.cycleDay, p.typical)) {
       out.add(LaineCard(
         tone: Tone.peach,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -108,7 +133,7 @@ class TodayTab extends ConsumerWidget {
         ]),
       ));
     }
-    for (final f in m.flags.where((f) => !f.isCrisis)) {
+    for (final f in flags.where((f) => !f.isCrisis)) {
       out.add(_FlagCard(flag: f));
     }
     return out;
@@ -413,7 +438,14 @@ class _Hero extends ConsumerWidget {
     final c = context.laine;
     final s = model.snapshot;
     final p = model.prediction;
-    final h = heroFor(mode: s.mode, p: p, day: sel, starts: s.starts, isBleeding: s.isBleeding, lmpDay: s.lmpDay);
+    final h = heroFor(
+        mode: s.mode,
+        p: p,
+        day: sel,
+        starts: s.starts,
+        isBleeding: s.isBleeding,
+        lmpDay: s.lmpDay,
+        lossDay: s.lossRecovery(model.today) ? s.lossDay : null);
     final showArc = p.live;
     final headStyle = TextStyle(fontSize: 32, height: 1.06, fontWeight: FontWeight.w800, letterSpacing: -0.96, color: c.ink);
     final eyebrow = Text(h.eyebrow,
@@ -452,20 +484,35 @@ class _Hero extends ConsumerWidget {
               constraints: const BoxConstraints(maxWidth: 340),
               child: showArc
                   ? AspectRatio(
-                      aspectRatio: 320 / 172,
-                      child: Stack(children: [
-                        Positioned.fill(child: _arc(c, p, h.tone)),
-                        Positioned(
-                          left: 24,
-                          right: 24,
-                          bottom: 0,
-                          child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            eyebrow,
-                            const SizedBox(height: 4),
-                            head,
-                          ]),
-                        ),
-                      ]),
+                      // Arc grid 320 × 172 (center 160,160, radius 140) plus room below the
+                      // baseline, so the text never touches the arc tips or the day marker.
+                      aspectRatio: 320 / 200,
+                      child: LayoutBuilder(builder: (context, box) {
+                        final k = box.maxWidth / 320;
+                        return Stack(children: [
+                          Positioned(
+                            key: const ValueKey('hero-arc'),
+                            left: 0,
+                            top: 0,
+                            width: box.maxWidth,
+                            height: 172 * k,
+                            child: _arc(c, p, h.tone),
+                          ),
+                          // Width = arc diameter (280) − 64; top corners stay inside the marker's path.
+                          Positioned(
+                            key: const ValueKey('hero-text'),
+                            left: 52 * k,
+                            top: 100 * k,
+                            width: 216 * k,
+                            height: 96 * k,
+                            child: Column(children: [
+                              SizedBox(height: 22 * k, child: FittedBox(fit: BoxFit.scaleDown, child: eyebrow)),
+                              SizedBox(height: 4 * k),
+                              Expanded(child: FittedBox(fit: BoxFit.scaleDown, child: head)),
+                            ]),
+                          ),
+                        ]);
+                      }),
                     )
                   : Padding(
                       padding: const EdgeInsets.only(top: 16),
@@ -770,10 +817,10 @@ class _BodyToday extends StatelessWidget {
         ]),
         const SizedBox(height: 8),
         Text(
-          bodyToday(mode: s.mode, needsData: p.needsData, phase: u?.phase, bleedDay: u?.bleedDay, week: week),
+          bodyToday(mode: s.mode, needsData: p.needsData, phase: u?.phase, bleedDay: u?.bleedDay, week: week, longGap: u?.longGap ?? false),
           style: TextStyle(fontSize: 15, height: 1.5, color: c.ink),
         ),
-        if (p.live && (u != null || p.pill)) ...[
+        if (p.live && (u != null || p.pill) && !(u?.longGap ?? false)) ...[
           const SizedBox(height: 12),
           () {
             final len = math.max(21, p.typical);
@@ -784,18 +831,38 @@ class _BodyToday extends StatelessWidget {
                     : CycleVisualMode.cycle;
             final cd = (p.pill ? (sel - (p.anchor ?? sel)) % 28 + 1 : (u?.cycleDay ?? 1)).clamp(1, p.pill ? 28 : len);
             final length = p.pill ? 28 : len;
-            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              ExcludeSemantics(child: CyclePreview(day: cd, length: length, mode: mode)),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  key: const ValueKey('watch-cycle'),
-                  onPressed: () => showCycleVisualizer(context, day: cd, length: length, mode: mode),
-                  icon: Icon(Icons.play_circle_outline, color: c.roseInk),
-                  label: Text("Watch what's happening", style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.roseInk)),
+            final frame = cycleFrameFor(cd.toDouble(), length, mode: mode).round();
+            // A sleek teaser tile; the full immersive visual opens in its own sheet.
+            return Material(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                key: const ValueKey('watch-cycle'),
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => showCycleVisualizer(context, day: cd, length: length, mode: mode),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: c.line)),
+                  child: Row(children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(
+                        width: 56,
+                        height: 56,
+                        child: Image.asset(cycleKeyframes[frame], fit: BoxFit.cover, cacheWidth: 168,
+                            errorBuilder: (_, _, _) => ColoredBox(color: c.roseTint)),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text('See inside your cycle · Day $cd',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.roseInk)),
+                    ),
+                    Icon(Icons.chevron_right, color: c.mute),
+                  ]),
                 ),
               ),
-            ]);
+            );
           }(),
         ],
       ]),
@@ -851,6 +918,14 @@ class _DailyInsightsState extends ConsumerState<_DailyInsights> {
     final hi = lens.isEmpty ? 0 : lens.reduce(math.max);
     final regular = lens.length >= 3 && lo >= 24 && hi <= 38 && hi - lo <= 7;
     final reg = lens.length < 2 ? 'Log 2 cycles to see' : '${regular ? 'Normal' : 'Varies'} · $lo–${hi}d';
+    final p = m.prediction;
+    final phase = p.live && !p.pill && !p.needsData
+        ? uiPhase(day: m.today, starts: s.starts, isBleeding: s.isBleeding, p: p).phase
+        : null;
+    final recent = [
+      for (var d = m.today; d > m.today - 3; d--) ...?s.logs[d]?.symptoms,
+    ];
+    final decks = storyDecksFor(mode: s.mode, phase: phase, recentSymptoms: recent, lossSupport: s.lossSupportOn(m.today));
     final cards = <_InsightCardData>[
       _InsightCardData('log', Tone.peach, Icons.add, "Log today's symptoms", n > 0 ? '$n logged today' : 'Takes 5 seconds',
           () => showLogger(context, day: m.today)),
@@ -872,6 +947,8 @@ class _DailyInsightsState extends ConsumerState<_DailyInsights> {
         header: true,
         child: Text('My daily insights', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink)),
       ),
+      const SizedBox(height: 10),
+      StoriesRow(decks: decks, onAsk: (q) => showAskSheet(context, query: q)),
       const SizedBox(height: 8),
       SizedBox(
         // Grows with the system font size so titles never overflow the card.
@@ -986,7 +1063,7 @@ class _LoggedToday extends StatelessWidget {
             child: ListView.separated(
               key: const ValueKey('logged-today'),
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: tiles.length,
               separatorBuilder: (_, _) => const SizedBox(width: 6),
               itemBuilder: (context, i) {

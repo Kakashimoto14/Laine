@@ -4,6 +4,8 @@
 /// serialized, whatever the scopes say.
 library;
 
+import 'dart:math' as math;
+
 import 'copy.dart';
 import 'dates.dart';
 import 'models.dart';
@@ -88,7 +90,11 @@ class PartnerSource {
     this.todayLog,
     this.lmpDay,
     this.careSignal,
+    this.recovering = false,
   });
+
+  /// Recovering after a pregnancy loss: share no pregnancy or phase details at all.
+  final bool recovering;
   final LifeMode mode;
   final int today;
   final Prediction prediction;
@@ -116,6 +122,7 @@ Map<String, Object?> buildPartnerPayload(PartnerSource s, PartnerScopes scopes, 
     },
   };
   if (s.careSignal != null) out['care'] = s.careSignal!.name;
+  if (s.recovering) return out;
 
   if (s.mode == LifeMode.pregnant) {
     if (scopes.pregnancy && s.lmpDay != null) out['week'] = (s.today - s.lmpDay!) ~/ 7;
@@ -126,6 +133,10 @@ Map<String, Object?> buildPartnerPayload(PartnerSource s, PartnerScopes scopes, 
       out['phase'] = 'pill';
     } else {
       final u = uiPhase(day: s.today, starts: s.starts, isBleeding: s.isBleeding, p: p);
+      if (u.longGap) {
+        // A months-long gap has no honest phase: share nothing phase-related.
+        return out;
+      }
       // Without the fertile scope, the fertile window reads as plain "mid-cycle".
       var phase = u.phase.name;
       if (u.phase == UiPhase.fertile && !scopes.fertile) phase = 'follicular';
@@ -368,7 +379,8 @@ List<String> partnerSupportIdeas(PartnerView v, int today) {
   return out;
 }
 
-/// "Coming up next": a 2-week heads-up.
+/// "Coming up next": real milestones from her cycle projection (never an empty placeholder
+/// while she is on her period or mid-cycle).
 List<String> partnerComingUp(PartnerView v, int today) {
   if (v.pregnant) {
     final w = (v.week ?? 0) + (today - v.day) ~/ 7;
@@ -379,17 +391,34 @@ List<String> partnerComingUp(PartnerView v, int today) {
     ];
   }
   final out = <String>[];
-  final next = v.next;
-  if (next != null && next.hi >= today && next.lo - today <= 14) {
-    final pmsLo = next.lo - 5, pmsHi = next.lo - 1;
-    if (pmsHi >= today && pmsLo - today <= 14) {
-      out.add('PMS days likely ${weekdayShort(pmsLo < today ? today : pmsLo)}–${weekdayShort(pmsHi)}');
-    }
-    out.add(next.lo <= today ? 'Period window open until ${fmtDay(next.hi)}' : 'Period window starts ${fmtDay(next.lo)}');
+  final phase = partnerPhase(v, today);
+  final cd = v.cycleDay == null ? null : v.cycleDay! + (today - v.day);
+  final bleed = v.bleedDay == null ? null : v.bleedDay! + (today - v.day);
+  if (phase == UiPhase.period && bleed != null) {
+    final lo = math.max(1, 4 - bleed), hi = math.max(2, 5 - bleed);
+    out.add(bleed >= 5 ? 'Her period should ease any day now' : 'Period likely eases in $lo–$hi days');
+  }
+  if (cd != null && (phase == UiPhase.period || (phase == UiPhase.follicular && cd < 7))) {
+    final days = math.max(1, 7 - cd);
+    out.add(days <= 3 ? 'Higher-energy phase begins in a few days' : 'Higher-energy phase begins next week');
   }
   final f = v.fertile;
-  if (f != null && f.hi >= today && f.lo - today <= 14) out.add('Fertile window ${fmtRange(f.lo < today ? today : f.lo, f.hi)}');
-  if (out.isEmpty) out.add('Nothing new in the next 2 weeks.');
+  if (f != null && f.hi >= today) out.add(f.lo <= today ? 'Fertile window open until ${fmtDay(f.hi)}' : 'Fertile window starts ${fmtDay(f.lo)}');
+  final next = v.next;
+  if (next != null && next.hi >= today) {
+    final pmsLo = next.lo - 5;
+    if (next.lo > today) {
+      if (pmsLo > today) {
+        out.add('PMS window likely starts around ${fmtDay(pmsLo)}');
+      } else {
+        out.add('PMS days likely now, until her period starts');
+      }
+      out.add('Next period window starts ${fmtDay(next.lo)}');
+    } else {
+      out.add('Period window open until ${fmtDay(next.hi)}');
+    }
+  }
+  if (out.isEmpty) out.add(next == null ? 'She has not shared her cycle dates.' : 'Her period window has passed; she may log it soon.');
   return out;
 }
 

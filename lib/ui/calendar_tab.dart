@@ -10,6 +10,7 @@ import '../engine/dates.dart';
 import '../engine/models.dart';
 import '../engine/rules.dart' show moodWeightLabels;
 import '../state/session.dart';
+import '../state/ui_state.dart';
 import '../theme/laine_theme.dart';
 import 'glyphs.dart';
 import 'logger_sheet.dart';
@@ -32,7 +33,7 @@ List<DayChip> dayChips(DayLog? log, List<IntimacyEntry> sex) {
       out.add(DayChip(Tone.rose, 'drop2', '${f[0].toUpperCase()}${f.substring(1)} flow${log.flooding ? ' · flooding' : ''}'));
     }
     for (final s in log.symptoms) {
-      out.add(DayChip(toneOf(toneOfTile('sym:$s')), iconForSymptom(s), s));
+      out.add(DayChip(toneOf(toneOfTile('sym:$s')), iconForSymptom(s), symptomLabel(s)));
     }
     if (log.pain > 0) out.add(DayChip(Tone.peach, 'zap', 'Pain ${log.pain}/10'));
     final w = log.moodWeight;
@@ -65,14 +66,28 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
   @override
   void initState() {
     super.initState();
-    final t = dateOfDay(ref.read(todayProvider));
-    _month = DateTime.utc(t.year, t.month);
+    _month = _monthOf(ref.read(sessionProvider).selected ?? ref.read(todayProvider));
+  }
+
+  static DateTime _monthOf(int day) {
+    final t = dateOfDay(day);
+    return DateTime.utc(t.year, t.month);
+  }
+
+  /// Shows the month of the selected date, so the grid and the selected-day card always agree.
+  void _syncToSelected() {
+    final m = _monthOf(ref.read(sessionProvider).selected ?? ref.read(todayProvider));
+    if (m != _month) setState(() => _month = m);
   }
 
   void _shift(int months) => setState(() => _month = DateTime.utc(_month.year, _month.month + months));
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(tabProvider, (_, next) {
+      if (next == AppTab.calendar) _syncToSelected();
+    });
+    ref.listen(sessionProvider.select((s) => s.selected), (_, _) => _syncToSelected());
     final c = context.laine;
     final m = ref.watch(todayModelProvider);
     if (m == null) return const SizedBox.shrink();

@@ -208,3 +208,21 @@ class LaineTheme {
     );
   }
 }
+
+/// Active mood tile fill (Dawn / Dusk) and its icon color: contrast 9:1 or better.
+const Color honeyApricotDawn = Color(0xFFF2B880);
+const Color honeyApricotDusk = Color(0xFFEBA77A);
+const Color espressoPlum = Color(0xFF261D22);
+
+/// Silk Rosewood switch colors: borderless pill track, porcelain thumb. Inactive tracks are
+/// soft plum with at least 3:1 contrast against their card (WCAG 2.2 non-text contrast).
+class SilkSwitchColors {
+  const SilkSwitchColors._(this.activeTrack, this.inactiveTrack, this.thumb);
+  final Color activeTrack;
+  final Color inactiveTrack;
+  final Color thumb;
+
+  static SilkSwitchColors of(LaineColors c) => c.bg == LaineColors.dusk.bg
+      ? const SilkSwitchColors._(Color(0xFFE98AA0), Color(0xFF7E6875), Color(0xFFF5EFF2))
+      : const SilkSwitchColors._(Color(0xFFB9475F), Color(0xFFA1838F), Color(0xFFFFFFFF));
+}
