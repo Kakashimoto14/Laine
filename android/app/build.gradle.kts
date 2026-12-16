@@ -1,8 +1,23 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Release signing comes from android/key.properties (local builds) or from CI environment
+// variables (KEYSTORE_PATH, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD). Neither the keystore
+// nor key.properties is ever committed. With neither present, release falls back to debug signing.
+val keyProps = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun signingValue(prop: String, env: String): String? =
+    (keyProps.getProperty(prop) ?: System.getenv(env))?.takeIf { it.isNotBlank() }
+val releaseStore = signingValue("storeFile", "KEYSTORE_PATH")
+val hasReleaseKey = releaseStore != null && file(releaseStore).exists() &&
+    signingValue("storePassword", "KEYSTORE_PASSWORD") != null && signingValue("keyAlias", "KEY_ALIAS") != null
 
 android {
     namespace = "com.laine.app"
@@ -28,12 +43,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(releaseStore!!)
+                storePassword = signingValue("storePassword", "KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "KEY_PASSWORD") ?: signingValue("storePassword", "KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Milestone 1: release builds use the debug key so CI produces an installable test APK.
-            // Production signing (keystore outside the repo) is added before any store release.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
 }
@@ -49,6 +72,8 @@ flutter {
 }
 
 dependencies {
-    // FileProvider for sharing the offline doctor report PDF. No network code.
+    // FileProvider (report PDF, update installer) and NotificationCompat (reminders).
     implementation("androidx.core:core:1.13.1")
+    // BiometricPrompt for optional fingerprint / face unlock of the real vault.
+    implementation("androidx.biometric:biometric:1.1.0")
 }

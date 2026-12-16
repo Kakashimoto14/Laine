@@ -1,16 +1,23 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../backup/backup_codec.dart';
+import '../data/app_prefs.dart';
 import '../data/repository.dart';
 import '../data/vault_service.dart';
 import '../engine/catalog.dart';
-import '../engine/report.dart';
-import 'ui_state.dart';
 import '../engine/dates.dart';
 import '../engine/models.dart';
 import '../engine/predictor.dart';
+import '../engine/reminders.dart';
+import '../engine/report.dart';
 import '../engine/rules.dart';
+import '../ui/native.dart' as native;
+import 'ui_state.dart';
 
 enum SessionPhase { booting, setup, locked, unlocked }
 
@@ -25,6 +32,8 @@ class SessionState {
     this.toastSeq = 0,
     this.hasDecoy = false,
     this.periRatings = const {},
+    this.biometric = false,
+    this.disguised = false,
   });
 
   final SessionPhase phase;
@@ -43,6 +52,12 @@ class SessionState {
   /// Perimenopause score answers for this session (cleared on lock).
   final Map<String, int> periRatings;
 
+  /// Fingerprint / face unlock is set up (app-level; opens the real vault only).
+  final bool biometric;
+
+  /// "Notes" disguise is on (app-level).
+  final bool disguised;
+
   SessionState copyWith({
     SessionPhase? phase,
     VaultKind? kind,
@@ -52,6 +67,8 @@ class SessionState {
     String? toast,
     bool? hasDecoy,
     Map<String, int>? periRatings,
+    bool? biometric,
+    bool? disguised,
     bool clearVault = false,
   }) =>
       SessionState(
@@ -64,11 +81,24 @@ class SessionState {
         toastSeq: toast != null ? toastSeq + 1 : toastSeq,
         hasDecoy: clearVault ? false : hasDecoy ?? this.hasDecoy,
         periRatings: clearVault ? const {} : periRatings ?? this.periRatings,
+        biometric: biometric ?? this.biometric,
+        disguised: disguised ?? this.disguised,
       );
 }
 
 /// Overridable for tests.
 final vaultServiceProvider = Provider<VaultService>((ref) => VaultService());
+
+// The backup KDF is deliberately slow, so it runs on a background isolate. Top-level functions
+// keep the isolate message to just the data it needs.
+Future<Uint8List> _encryptOffThread(Map<String, Object?> snapshot, List<String> phrase) =>
+    Isolate.run(() => encryptBackup(snapshot, phrase));
+
+Future<Map<String, Object?>> _decryptOffThread(Uint8List file, List<String> phrase) =>
+    Isolate.run(() => decryptBackup(file, phrase));
+
+/// App-level settings stored in the platform keystore.
+final appPrefsProvider = Provider<AppPrefs>((ref) => AppPrefs(ref.watch(vaultServiceProvider).keyStore));
 
 /// "Today" as an engine day. Overridable for tests.
 final todayProvider = Provider<int>((ref) => todayDay());
@@ -86,10 +116,14 @@ class SessionNotifier extends Notifier<SessionState> {
     return const SessionState();
   }
 
+  AppPrefs get _prefs => ref.read(appPrefsProvider);
+
   Future<void> _boot() async {
     final ready = await _vault.isSetUp();
+    final bio = ready && await _prefs.biometricEnabled();
+    final disguised = await _prefs.disguised();
     if (state.phase != SessionPhase.booting) return;
-    state = state.copyWith(phase: ready ? SessionPhase.locked : SessionPhase.setup);
+    state = state.copyWith(phase: ready ? SessionPhase.locked : SessionPhase.setup, biometric: bio, disguised: disguised);
   }
 
   Future<void> setUp(String realPin, String? decoyPin) async {
@@ -117,7 +151,116 @@ class SessionNotifier extends Notifier<SessionState> {
       dusk: snap.dusk,
       selected: ref.read(todayProvider),
       hasDecoy: decoy,
+      biometric: state.biometric,
+      disguised: state.disguised,
     );
+    await _syncReminders();
+  }
+
+  // ---- Biometric unlock (real vault only) -----------------------------------
+
+  /// Unlocks the real vault with fingerprint or face. Returns a message on failure, null on
+  /// success or when cancelled (the keypad stays right there).
+  Future<String?> unlockWithBiometric() async {
+    final blob = await _prefs.biometricBlob();
+    if (blob == null) return null;
+    final (key, err) = await native.biometricUnlock(blob.$1, blob.$2);
+    if (err == native.BioUnlockError.invalidated) {
+      await _prefs.setBiometric(null, null);
+      state = state.copyWith(biometric: false);
+      return 'Fingerprint or face unlock was turned off because your biometrics changed. Use your PIN.';
+    }
+    if (key == null) return err == native.BioUnlockError.failed ? 'Use your PIN to unlock.' : null;
+    final v = await _vault.unlockWithRealKey(key);
+    if (v == null) return 'Use your PIN to unlock.';
+    await _enter(v);
+    return null;
+  }
+
+  /// Turns biometric unlock on or off. Only possible inside the real vault.
+  Future<void> setBiometric(bool on) async {
+    if (!on) {
+      await native.biometricClear();
+      await _prefs.setBiometric(null, null);
+      state = state.copyWith(biometric: false, toast: 'Fingerprint and face unlock are off');
+      return;
+    }
+    final key = await _vault.realDbKeyWhileOpen();
+    if (key == null) return;
+    if (!await native.biometricAvailable()) {
+      state = state.copyWith(toast: 'Set up a fingerprint or face in Android settings first');
+      return;
+    }
+    final blob = await native.biometricEnroll(key);
+    if (blob == null) return;
+    await _prefs.setBiometric(blob.$1, blob.$2);
+    state = state.copyWith(biometric: true, toast: 'Fingerprint and face unlock are on');
+  }
+
+  // ---- Disguise -------------------------------------------------------------
+
+  Future<void> setDisguise(bool on) async {
+    await _prefs.setDisguised(on);
+    await native.setLauncherDisguise(on);
+    state = state.copyWith(disguised: on, toast: on ? 'The app now appears as "Notes"' : 'The app now appears as "Laine"');
+  }
+
+  // ---- Reminders ------------------------------------------------------------
+
+  /// Saves one reminder; turning one on first asks for notification permission (Android 13+).
+  Future<void> setReminder(ReminderSetting s) async {
+    if (state.kind != VaultKind.real) return;
+    if (s.enabled && !await native.requestNotificationPermission()) {
+      state = state.copyWith(toast: 'Allow notifications in Android settings to get reminders');
+      return;
+    }
+    await _mutate((r) => r.setReminder(s));
+  }
+
+  /// Hands the current reminders to Android. Only the real vault ever schedules, so a decoy
+  /// session can never change or reveal the real reminders.
+  Future<void> _syncReminders() async {
+    if (state.kind != VaultKind.real) return;
+    final snap = state.snapshot;
+    if (snap == null) return;
+    final m = TodayModel.from(snap, ref.read(todayProvider));
+    final items = reminderPayload(
+      settings: snap.reminders,
+      neutral: snap.neutralNotifications,
+      nextPeriod: m.prediction.live && !m.prediction.paused ? m.prediction.next : null,
+      mode: snap.mode,
+      now: DateTime.now(),
+    );
+    await native.scheduleReminders(jsonEncode(items));
+  }
+
+  // ---- Encrypted backup -------------------------------------------------------
+
+  /// Builds an encrypted backup of the real vault. Returns the phrase and the file bytes.
+  Future<(List<String>, Uint8List)?> createBackup(List<String> wordlist) async {
+    final r = _repo;
+    if (r == null || state.kind != VaultKind.real) return null;
+    final snapshot = await r.exportVault();
+    final phrase = generatePhrase(wordlist);
+    final bytes = await _encryptOffThread(snapshot, phrase);
+    return (phrase, bytes);
+  }
+
+  /// Restores the real vault from a backup. Throws [BackupException]; current data is
+  /// untouched unless the phrase is right and the file is intact.
+  Future<void> restoreBackup(Uint8List file, List<String> phrase, List<String> wordlist) async {
+    final r = _repo;
+    if (r == null || state.kind != VaultKind.real) return;
+    if (!isValidPhrase(phrase, wordlist)) throw const BackupException(BackupFailure.invalidPhrase);
+    final snapshot = await _decryptOffThread(file, phrase);
+    try {
+      await r.importVault(snapshot);
+    } on FormatException {
+      throw const BackupException(BackupFailure.unreadable);
+    }
+    final snap = await r.load();
+    state = state.copyWith(snapshot: snap, dusk: snap.dusk, toast: 'Backup restored · predictions updated');
+    await _syncReminders();
   }
 
   // ---- Auto-lock ---------------------------------------------------------
@@ -158,6 +301,9 @@ class SessionNotifier extends Notifier<SessionState> {
   /// Deletes both vaults and every key. Returns to first-time setup.
   Future<void> deleteEverything() async {
     _repo = null;
+    await native.biometricClear();
+    await native.scheduleReminders('[]');
+    if (state.disguised) await native.setLauncherDisguise(false);
     await _vault.wipe();
     state = const SessionState(phase: SessionPhase.setup);
   }
@@ -209,6 +355,7 @@ class SessionNotifier extends Notifier<SessionState> {
     final snap = await r.load();
     if (_repo != r) return; // locked meanwhile
     state = state.copyWith(snapshot: snap, dusk: snap.dusk, toast: toast);
+    await _syncReminders();
   }
 
   /// "Log period" / "Log bleed": medium flow on the selected day (never in the future).

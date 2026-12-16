@@ -139,6 +139,15 @@ class SyncOps extends Table with SyncColumns {
   TextColumn get deviceId => text()();
 }
 
+/// Local reminders (schema v2). Times are minutes after midnight, local time.
+@DataClassName('ReminderRow')
+class Reminders extends Table with SyncColumns {
+  /// 'pill', 'period' or 'checkin'.
+  TextColumn get kind => text().unique()();
+  BoolColumn get enabled => boolean().withDefault(const Constant(false))();
+  IntColumn get minuteOfDay => integer().withDefault(const Constant(1200))();
+}
+
 @DriftDatabase(tables: [
   Profiles,
   DayLogs,
@@ -149,18 +158,22 @@ class SyncOps extends Table with SyncColumns {
   Cycles,
   Predictions,
   SyncOps,
+  Reminders,
 ])
 class LaineDatabase extends _$LaineDatabase {
   LaineDatabase(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
           await into(profiles).insert(ProfilesCompanion.insert());
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) await m.createTable(reminders);
         },
       );
 }

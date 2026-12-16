@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the private cache folder that holds the current doctor report PDF is shareable. -->
+<!-- Only these private cache folders can be shared: the current report PDF and a verified update. -->
 <paths>
     <cache-path name="reports" path="reports/" />
+    <cache-path name="updates" path="updates/" />
 </paths>

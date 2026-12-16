@@ -96,6 +96,8 @@ void main() {
       expect(tester.widget<Text>(find.byKey(const ValueKey('top-title'))).data, 'Insights');
       await tester.tap(find.byKey(const ValueKey('nav-you')));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('privacy-monitor')), 300,
+          scrollable: find.descendant(of: find.byKey(const PageStorageKey<String>('you-scroll')), matching: find.byType(Scrollable)));
       expect(find.byKey(const ValueKey('privacy-monitor')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../engine/copy.dart';
 import '../engine/dates.dart';
 import '../state/session.dart';
+import '../state/update_state.dart';
 import '../state/ui_state.dart';
 import '../theme/laine_theme.dart';
 import 'calendar_tab.dart';
@@ -16,11 +17,23 @@ import 'you_tab.dart';
 
 /// The unlocked app: 3-slot top bar, life-stage tag, four tabs kept alive in an IndexedStack,
 /// and the Flo-familiar 5-slot bottom bar with the raised Rosewood "+" button.
-class HomeShell extends ConsumerWidget {
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends ConsumerState<HomeShell> {
+  @override
+  void initState() {
+    super.initState();
+    // A quiet update check after unlock (at most every 12 hours). Never blocks the UI.
+    Future.microtask(() => ref.read(updateProvider.notifier).autoCheck());
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final c = context.laine;
     final tab = ref.watch(tabProvider);
     final mode = ref.watch(sessionProvider.select((s) => s.snapshot?.mode));
@@ -92,7 +105,9 @@ class _TopBar extends ConsumerWidget {
                       height: 36,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(color: c.roseTint, shape: BoxShape.circle),
-                      child: LaineMark(color: c.rose, size: 24),
+                      child: ref.watch(sessionProvider.select((s) => s.disguised))
+                          ? Icon(Icons.sticky_note_2_outlined, size: 20, color: c.roseInk)
+                          : LaineMark(color: c.rose, size: 24),
                     ),
                   ),
                 ),
@@ -193,7 +208,7 @@ class _BottomBar extends ConsumerWidget {
       child: SizedBox(
         height: 64,
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          item(AppTab.today, Icons.today_outlined, Icons.today, 'Today'),
+          item(AppTab.today, Icons.wb_sunny_outlined, Icons.wb_sunny_rounded, 'Today'),
           item(AppTab.calendar, Icons.calendar_month_outlined, Icons.calendar_month, 'Calendar'),
           Expanded(
             child: Center(

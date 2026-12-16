@@ -64,3 +64,128 @@ Future<InstalledPermissions?> installedPermissions() async {
     return null;
   }
 }
+
+// ---- Backup files (Storage Access Framework) -------------------------------
+
+/// Opens the system "Save to" screen for any file. Returns false if cancelled, null if unavailable.
+Future<bool?> saveFile(Uint8List bytes, String fileName, String mime) async {
+  try {
+    return await _native.invokeMethod<bool>('saveFile', {'bytes': bytes, 'name': fileName, 'mime': mime});
+  } on MissingPluginException {
+    return null;
+  } on PlatformException {
+    return null;
+  }
+}
+
+/// Opens the system file picker and returns the chosen file's bytes (null if cancelled).
+Future<Uint8List?> openFile() async {
+  try {
+    return await _native.invokeMethod<Uint8List>('openFile');
+  } on MissingPluginException {
+    return null;
+  } on PlatformException {
+    return null;
+  }
+}
+
+// ---- Version, disguise, reminders, biometrics ------------------------------
+
+class AppVersion {
+  const AppVersion(this.name, this.code);
+  final String name;
+  final int code;
+  String get label => 'v$name · Build $code';
+}
+
+Future<AppVersion?> appVersion() async {
+  try {
+    final m = await _native.invokeMapMethod<String, Object?>('appInfo');
+    if (m == null) return null;
+    return AppVersion('${m['versionName']}', (m['versionCode'] as num).toInt());
+  } on MissingPluginException {
+    return null;
+  } on PlatformException {
+    return null;
+  }
+}
+
+/// Swaps the launcher entry between "Laine" and "Notes".
+Future<void> setLauncherDisguise(bool on) async {
+  try {
+    await _native.invokeMethod<void>('setDisguise', on);
+  } on MissingPluginException {
+    // Not on Android.
+  } on PlatformException {
+    // Ignore; the in-app branding still switches.
+  }
+}
+
+/// Asks for notification permission on Android 13+ (true when allowed).
+Future<bool> requestNotificationPermission() async {
+  try {
+    return await _native.invokeMethod<bool>('requestNotifications') ?? false;
+  } on MissingPluginException {
+    return true;
+  } on PlatformException {
+    return false;
+  }
+}
+
+/// Replaces every scheduled reminder with [items] (see engine/reminders.dart).
+Future<void> scheduleReminders(String itemsJson) async {
+  try {
+    await _native.invokeMethod<void>('scheduleReminders', itemsJson);
+  } on MissingPluginException {
+    // Not on Android.
+  } on PlatformException {
+    // Ignore; reminders are best-effort.
+  }
+}
+
+Future<bool> biometricAvailable() async {
+  try {
+    return await _native.invokeMethod<bool>('bioAvailable') ?? false;
+  } on MissingPluginException {
+    return false;
+  } on PlatformException {
+    return false;
+  }
+}
+
+/// Wraps the real vault key behind a biometric check. Returns (iv, ciphertext) or null if cancelled.
+Future<(String, String)?> biometricEnroll(String keyHex) async {
+  try {
+    final m = await _native.invokeMapMethod<String, Object?>('bioEnroll', keyHex);
+    if (m == null) return null;
+    return (m['iv'] as String, m['ct'] as String);
+  } on MissingPluginException {
+    return null;
+  } on PlatformException {
+    return null;
+  }
+}
+
+enum BioUnlockError { cancelled, invalidated, failed }
+
+/// Unwraps the real vault key after a biometric check.
+Future<(String?, BioUnlockError?)> biometricUnlock(String iv, String ct) async {
+  try {
+    final key = await _native.invokeMethod<String>('bioUnlock', {'iv': iv, 'ct': ct});
+    return key == null ? (null, BioUnlockError.cancelled) : (key, null);
+  } on MissingPluginException {
+    return (null, BioUnlockError.failed);
+  } on PlatformException catch (e) {
+    return (null, e.code == 'invalidated' ? BioUnlockError.invalidated : BioUnlockError.failed);
+  }
+}
+
+Future<void> biometricClear() async {
+  try {
+    await _native.invokeMethod<void>('bioClear');
+  } on MissingPluginException {
+    // Not on Android.
+  } on PlatformException {
+    // Nothing to clear.
+  }
+}

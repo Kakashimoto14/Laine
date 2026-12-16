@@ -73,6 +73,9 @@ class VaultService {
         _directory = directory ?? getApplicationSupportDirectory;
 
   final KeyStore _keys;
+
+  /// The same keystore holds app-level settings (see AppPrefs).
+  KeyStore get keyStore => _keys;
   final Future<Directory> Function() _directory;
   final int iterations;
 
@@ -129,6 +132,19 @@ class VaultService {
     if (!real && !decoy) return null;
     await lock();
     return _activate(real ? VaultKind.real : VaultKind.decoy);
+  }
+
+  /// The real vault's database key, only while the real vault is open (for biometric enrolment).
+  Future<String?> realDbKeyWhileOpen() async =>
+      _open?.kind == VaultKind.real ? _keys.read(_k(VaultKind.real, 'dbkey')) : null;
+
+  /// Opens the real vault with a key unwrapped by a successful biometric check. The key must
+  /// match the stored real-vault key exactly; it can never open the decoy.
+  Future<OpenVault?> unlockWithRealKey(String keyHex) async {
+    final stored = await _keys.read(_k(VaultKind.real, 'dbkey'));
+    if (stored == null || !constantTimeEquals(keyHex.codeUnits, stored.codeUnits)) return null;
+    await lock();
+    return _activate(VaultKind.real);
   }
 
   /// Closes the open database. Called when the app goes to the background.

@@ -1,17 +1,23 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../backup/backup_codec.dart';
 import '../data/vault_service.dart';
 import '../engine/copy.dart';
 import '../engine/models.dart';
+import '../engine/reminders.dart';
 import '../state/session.dart';
+import '../state/update_state.dart';
 import '../theme/laine_theme.dart';
 import 'ask_sheet.dart';
+import 'glyphs.dart';
 import 'lock_screen.dart' show PinDots, PinKeypad;
 import 'native.dart';
 import 'painters.dart';
 import 'report_sheet.dart';
 import 'sheets.dart';
+import 'update_card.dart';
 import 'widgets.dart';
 
 /// What the privacy monitor shows: read from Android and from the open database, not assumed.
@@ -54,13 +60,15 @@ class YouTab extends ConsumerWidget {
           height: 56,
           alignment: Alignment.center,
           decoration: BoxDecoration(color: c.roseTint, shape: BoxShape.circle),
-          child: LaineMark(color: c.rose, size: 32),
+          child: session.disguised
+              ? Icon(Icons.sticky_note_2_outlined, size: 28, color: c.roseInk)
+              : LaineMark(color: c.rose, size: 32),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Laine', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c.ink)),
-            Text('Everything stays on this phone', style: TextStyle(fontSize: 13, color: c.mute)),
+            Text(session.disguised ? 'Notes' : 'Laine', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c.ink)),
+            Text('Your health data stays on this phone', style: TextStyle(fontSize: 13, color: c.mute)),
           ]),
         ),
       ]),
@@ -77,7 +85,7 @@ class YouTab extends ConsumerWidget {
             icon: Icons.chat_bubble_outline,
             tone: Tone.sage,
             title: 'Ask Laine offline',
-            sub: 'Built-in library, no internet needed',
+            sub: 'Guided answers from the library on this phone',
             onTap: () => showAskSheet(context),
           ),
         ]),
@@ -116,43 +124,16 @@ class YouTab extends ConsumerWidget {
             ),
         ]),
       ),
+      if (real) const _RemindersCard(),
       LaineCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const CardTitle('Theme', icon: Icons.wb_sunny_outlined),
           ThemeChoice(dusk: session.dusk, onChanged: notifier.setDusk),
         ]),
       ),
-      LaineCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const CardTitle('Discretion', icon: Icons.lock_outline),
-          LaineSwitchRow(
-            label: 'Neutral notifications',
-            hint: 'Preview: “${snap.neutralNotifications ? 'Reminder' : 'Your period may start in 2 days'}”',
-            value: snap.neutralNotifications,
-            onChanged: notifier.setNeutralNotifications,
-          ),
-          if (snap.mode == LifeMode.teen)
-            LaineSwitchRow(
-              label: 'Show sex & intimacy logging',
-              hint: 'Hidden by default in First periods mode',
-              value: snap.teenIntimacy,
-              onChanged: notifier.setTeenIntimacy,
-            ),
-          if (real)
-            LinkRow(
-              icon: Icons.vpn_key_outlined,
-              tone: Tone.mauve,
-              title: session.hasDecoy ? 'Change decoy PIN' : 'Set a decoy PIN',
-              sub: 'Opens a separate, empty space. Your real entries are never opened.',
-              onTap: () => showDecoyPinSheet(context),
-            ),
-          const SizedBox(height: 4),
-          SizedBox(
-            width: double.infinity,
-            child: PillButton(label: 'Lock now', icon: Icons.lock_outline, kind: PillKind.line, onPressed: notifier.lock),
-          ),
-        ]),
-      ),
+      _DiscretionCard(real: real),
+      if (real) const _BackupCard(),
+      const _UpdatesCard(),
       const _PrivacyMonitor(),
       LaineCard(
         child: SizedBox(
@@ -181,6 +162,444 @@ class YouTab extends ConsumerWidget {
       children: [
         for (final w in children) ...[w, const SizedBox(height: 12)],
       ],
+    );
+  }
+}
+
+/// Discretion: neutral notifications, disguise, biometrics, decoy PIN and Lock now, each with
+/// clear vertical space so nothing overlaps at large text sizes.
+class _DiscretionCard extends ConsumerWidget {
+  const _DiscretionCard({required this.real});
+  final bool real;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.laine;
+    final session = ref.watch(sessionProvider);
+    final snap = session.snapshot!;
+    final notifier = ref.read(sessionProvider.notifier);
+    return LaineCard(
+      key: const ValueKey('discretion-card'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const CardTitle('Discretion', icon: Icons.visibility_off_outlined),
+        LaineSwitchRow(
+          label: 'Neutral notifications',
+          hint: 'Lock screen shows: “${snap.neutralNotifications ? '$neutralTitle · $neutralBody' : 'Pill reminder · Time for your pill'}”',
+          value: snap.neutralNotifications,
+          onChanged: notifier.setNeutralNotifications,
+        ),
+        LaineSwitchRow(
+          key: const ValueKey('disguise-switch'),
+          label: 'Disguise the app',
+          hint: 'Shows as “Notes” with a plain notepad icon on your home screen',
+          value: session.disguised,
+          onChanged: notifier.setDisguise,
+        ),
+        if (real)
+          LaineSwitchRow(
+            key: const ValueKey('biometric-switch'),
+            label: 'Fingerprint or face unlock',
+            hint: 'Opens your space only. Your PIN keypad is always one tap away.',
+            value: session.biometric,
+            onChanged: notifier.setBiometric,
+          ),
+        if (snap.mode == LifeMode.teen)
+          LaineSwitchRow(
+            label: 'Show sex & intimacy logging',
+            hint: 'Hidden by default in First periods mode',
+            value: snap.teenIntimacy,
+            onChanged: notifier.setTeenIntimacy,
+          ),
+        if (real) ...[
+          const SizedBox(height: 4),
+          LinkRow(
+            key: const ValueKey('decoy-row'),
+            icon: Icons.vpn_key_outlined,
+            tone: Tone.mauve,
+            title: session.hasDecoy ? 'Change decoy PIN' : 'Set a decoy PIN',
+            sub: 'Opens a separate, empty space. Your real entries are never opened.',
+            onTap: () => showDecoyPinSheet(context),
+          ),
+        ],
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: PillButton(
+            key: const ValueKey('lock-now'),
+            label: 'Lock now',
+            leading: Glyph(GlyphKind.padlock, key: const ValueKey('lock-now-padlock'), size: 18, color: c.ink),
+            kind: PillKind.line,
+            onPressed: notifier.lock,
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Reminders
+// ---------------------------------------------------------------------------
+
+class _RemindersCard extends ConsumerWidget {
+  const _RemindersCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.laine;
+    final snap = ref.watch(sessionProvider.select((s) => s.snapshot))!;
+    final notifier = ref.read(sessionProvider.notifier);
+    Widget row(ReminderKind k, String label, String hint, {bool timed = true}) {
+      final s = snap.reminder(k);
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        LaineSwitchRow(
+          key: ValueKey('reminder-${k.name}'),
+          label: label,
+          hint: hint,
+          value: s.enabled,
+          onChanged: (v) => notifier.setReminder(s.copyWith(enabled: v)),
+        ),
+        if (s.enabled && timed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: PillButton(
+              label: formatMinute(s.minuteOfDay),
+              icon: Icons.schedule,
+              kind: PillKind.line,
+              onPressed: () async {
+                final m = await showTimeSheet(context, s.minuteOfDay);
+                if (m != null) await notifier.setReminder(s.copyWith(minuteOfDay: m));
+              },
+            ),
+          ),
+      ]);
+    }
+
+    return LaineCard(
+      key: const ValueKey('reminders-card'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const CardTitle('Reminders', icon: Icons.notifications_active_outlined, sub: 'Made on this phone. Nothing is sent anywhere.'),
+        row(ReminderKind.pill, 'Daily pill or medicine', 'At the time you pick'),
+        row(ReminderKind.period, 'Period coming soon', '2 days before your predicted window, at 9:00 AM', timed: false),
+        row(ReminderKind.checkin, 'Gentle daily check-in', 'A quiet nudge to log how you feel'),
+        Text(
+          snap.neutralNotifications
+              ? 'Neutral notifications are on: every reminder reads only “$neutralTitle · $neutralBody”.'
+              : 'Neutral notifications are off. Your lock screen still shows only “$neutralTitle”.',
+          style: TextStyle(fontSize: 13, color: c.mute),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Picks a time of day (minutes after midnight) with large, simple chips.
+Future<int?> showTimeSheet(BuildContext context, int initial) =>
+    showLaineSheet<int>(context, title: 'Reminder time', builder: (_) => _TimeView(initial: initial));
+
+class _TimeView extends StatefulWidget {
+  const _TimeView({required this.initial});
+  final int initial;
+
+  @override
+  State<_TimeView> createState() => _TimeViewState();
+}
+
+class _TimeViewState extends State<_TimeView> {
+  late int _h12 = (widget.initial ~/ 60) % 12 == 0 ? 12 : (widget.initial ~/ 60) % 12;
+  late int _min = (widget.initial % 60) - (widget.initial % 60) % 15;
+  late bool _pm = widget.initial ~/ 60 >= 12;
+
+  int get _value => ((_h12 % 12) + (_pm ? 12 : 0)) * 60 + _min;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Center(
+        child: Text(formatMinute(_value), style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: c.ink)),
+      ),
+      const SizedBox(height: 12),
+      SectionLabel('Hour'),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (var h = 1; h <= 12; h++) LaineChip(label: '$h', on: _h12 == h, onTap: () => setState(() => _h12 = h)),
+      ]),
+      const SizedBox(height: 12),
+      SectionLabel('Minutes'),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final m in const [0, 15, 30, 45])
+          LaineChip(label: ':${m.toString().padLeft(2, '0')}', on: _min == m, onTap: () => setState(() => _min = m)),
+      ]),
+      const SizedBox(height: 12),
+      Wrap(spacing: 8, children: [
+        LaineChip(label: 'AM', on: !_pm, onTap: () => setState(() => _pm = false)),
+        LaineChip(label: 'PM', on: _pm, onTap: () => setState(() => _pm = true)),
+      ]),
+      const SizedBox(height: 16),
+      SizedBox(width: double.infinity, child: PillButton(label: 'Save time', onPressed: () => Navigator.of(context).pop(_value))),
+    ]);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Backup & Transfer (real vault only)
+// ---------------------------------------------------------------------------
+
+final wordlistProvider = FutureProvider<List<String>>(
+  (ref) async => parseWordlist(await rootBundle.loadString(backupWordlistAsset)),
+);
+
+class _BackupCard extends ConsumerStatefulWidget {
+  const _BackupCard();
+
+  @override
+  ConsumerState<_BackupCard> createState() => _BackupCardState();
+}
+
+class _BackupCardState extends ConsumerState<_BackupCard> {
+  bool _busy = false;
+  String? _status;
+
+  Future<void> _export() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _status = 'Encrypting on this phone…';
+    });
+    final words = await ref.read(wordlistProvider.future);
+    final made = await ref.read(sessionProvider.notifier).createBackup(words);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _status = null;
+    });
+    if (made == null) return;
+    await showLaineSheet<void>(context, title: 'Your 12-word recovery phrase', full: true, builder: (_) => _PhraseView(phrase: made.$1, bytes: made.$2));
+  }
+
+  Future<void> _restore() async {
+    ref.read(sessionProvider.notifier).pauseAutoLock();
+    final bytes = await openFile();
+    if (!mounted || bytes == null) return;
+    if (backupHeader(bytes) == null) {
+      setState(() => _status = 'That file is not a Laine backup.');
+      return;
+    }
+    await showLaineSheet<void>(context, title: 'Restore from backup', full: true, builder: (_) => _RestoreView(bytes: bytes));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    return LaineCard(
+      key: const ValueKey('backup-card'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const CardTitle('Backup & Transfer',
+            icon: Icons.backup_outlined, sub: 'An encrypted .laine file that only your 12-word phrase can open'),
+        LinkRow(
+          key: const ValueKey('backup-export'),
+          icon: Icons.backup_outlined,
+          tone: Tone.sage,
+          title: 'Export encrypted backup',
+          sub: 'Your real space only. Save it anywhere, even a cloud folder.',
+          onTap: _export,
+        ),
+        LinkRow(
+          key: const ValueKey('backup-restore'),
+          icon: Icons.restore,
+          tone: Tone.sage,
+          title: 'Restore from backup',
+          sub: 'Replaces what is in Laine now, after you enter the phrase',
+          onTap: _restore,
+        ),
+        if (_busy || _status != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Semantics(liveRegion: true, child: Text(_status ?? '', style: TextStyle(fontSize: 13, color: c.mute))),
+          ),
+      ]),
+    );
+  }
+}
+
+class _PhraseView extends ConsumerStatefulWidget {
+  const _PhraseView({required this.phrase, required this.bytes});
+  final List<String> phrase;
+  final Uint8List bytes;
+
+  @override
+  ConsumerState<_PhraseView> createState() => _PhraseViewState();
+}
+
+class _PhraseViewState extends ConsumerState<_PhraseView> {
+  String? _status;
+
+  Future<void> _save() async {
+    ref.read(sessionProvider.notifier).pauseAutoLock();
+    final d = DateTime.now();
+    final name = 'Laine-backup-${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}.laine';
+    final ok = await saveFile(widget.bytes, name, 'application/octet-stream');
+    if (!mounted) return;
+    setState(() => _status = ok == null ? 'Saving is available on Android.' : (ok ? 'Backup saved.' : 'Not saved.'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(
+        'Write these words down, in order, and keep them somewhere safe. They are the only way to open this backup. '
+        'Laine does not keep a copy.',
+        style: TextStyle(fontSize: 15, height: 1.45, color: c.ink),
+      ),
+      const SizedBox(height: 14),
+      LaineCard(
+        key: const ValueKey('phrase-grid'),
+        child: Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final (i, w) in widget.phrase.indexed)
+            Container(
+              width: 140,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.line)),
+              child: Text('${i + 1}. $w', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.ink)),
+            ),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      Text('Anyone with the file and these words can read your data. Never share the words.',
+          style: TextStyle(fontSize: 13, color: c.roseInk)),
+      const SizedBox(height: 16),
+      SizedBox(
+        width: double.infinity,
+        child: PillButton(key: const ValueKey('backup-save'), label: "I've written them down · Save backup file", onPressed: _save),
+      ),
+      if (_status != null) ...[
+        const SizedBox(height: 8),
+        Semantics(liveRegion: true, child: Text(_status!, style: TextStyle(fontSize: 13, color: c.mute))),
+      ],
+    ]);
+  }
+}
+
+class _RestoreView extends ConsumerStatefulWidget {
+  const _RestoreView({required this.bytes});
+  final Uint8List bytes;
+
+  @override
+  ConsumerState<_RestoreView> createState() => _RestoreViewState();
+}
+
+class _RestoreViewState extends ConsumerState<_RestoreView> {
+  final _words = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _words.dispose();
+    super.dispose();
+  }
+
+  Future<void> _go() async {
+    if (_busy) return;
+    final nav = Navigator.of(context);
+    final words = await ref.read(wordlistProvider.future);
+    if (!mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(sessionProvider.notifier).restoreBackup(widget.bytes, normalizePhrase(_words.text), words);
+      nav.pop();
+    } on BackupException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = e.message;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    final created = backupHeader(widget.bytes)?['created'];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(created == null ? 'Enter your 12-word recovery phrase.' : 'Backup made $created. Enter its 12-word recovery phrase.',
+          style: TextStyle(fontSize: 15, color: c.ink)),
+      const SizedBox(height: 12),
+      Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.line)),
+        child: TextField(
+          key: const ValueKey('restore-words'),
+          controller: _words,
+          minLines: 3,
+          maxLines: 5,
+          autocorrect: false,
+          enableSuggestions: false,
+          cursorOpacityAnimates: false,
+          style: TextStyle(fontSize: 16, color: c.ink),
+          decoration: InputDecoration.collapsed(hintText: 'word1 word2 word3 …', hintStyle: TextStyle(color: c.mute)),
+        ),
+      ),
+      const SizedBox(height: 10),
+      Text('Restoring replaces everything in your space with the backup. Your decoy space is not affected.',
+          style: TextStyle(fontSize: 13, color: c.mute)),
+      const SizedBox(height: 16),
+      SizedBox(
+        width: double.infinity,
+        child: PillButton(key: const ValueKey('restore-go'), label: _busy ? 'Restoring…' : 'Restore backup', onPressed: _go),
+      ),
+      if (_error != null) ...[
+        const SizedBox(height: 10),
+        Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(fontSize: 14, color: c.roseInk))),
+      ],
+    ]);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// App & Updates
+// ---------------------------------------------------------------------------
+
+class _UpdatesCard extends ConsumerWidget {
+  const _UpdatesCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.laine;
+    final u = ref.watch(updateProvider);
+    final n = ref.read(updateProvider.notifier);
+    return LaineCard(
+      key: const ValueKey('updates-card'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        CardTitle('App & Updates', icon: Icons.system_update_alt_outlined, sub: u.version?.label ?? 'Version shown on Android'),
+        LaineSwitchRow(
+          label: 'Auto-check for updates',
+          hint: 'At most every 12 hours, from GitHub Releases. Sends no health data.',
+          value: u.autoCheck,
+          onChanged: n.setAutoCheck,
+        ),
+        const SizedBox(height: 6),
+        SizedBox(
+          width: double.infinity,
+          child: PillButton(
+            key: const ValueKey('check-updates'),
+            label: u.status == UpdateStatus.checking ? 'Checking…' : 'Check for updates',
+            icon: Icons.refresh,
+            kind: PillKind.line,
+            onPressed: u.status == UpdateStatus.checking ? null : () => n.check(),
+          ),
+        ),
+        if (u.message != null && !u.hasUpdate)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Semantics(liveRegion: true, child: Text(u.message!, style: TextStyle(fontSize: 13.5, color: c.mute))),
+          ),
+        if (u.hasUpdate) ...[const SizedBox(height: 12), const UpdateCard(dismissible: false)],
+      ]),
     );
   }
 }
@@ -233,21 +652,10 @@ class _PrivacyMonitor extends ConsumerWidget {
     final c = context.laine;
     final status = ref.watch(privacyStatusProvider).value;
     final perms = status?.permissions;
-    final String internet;
-    if (status == null) {
-      internet = 'Checking…';
-    } else if (perms == null) {
-      internet = 'Checked on Android only';
-    } else if (!perms.internet) {
-      internet = 'Not requested ✓';
-    } else if (perms.debuggable) {
-      internet = 'Debug build only (developer tools)';
-    } else {
-      internet = 'Requested';
-    }
     final cipher = status?.cipher;
     final rows = <(String, String)>[
-      ('Internet permission (checked by Android)', internet),
+      ('Health data sent online', 'Never (0 bytes)'),
+      ('Network scope', perms == null || perms.internet ? 'GitHub Releases updater only' : 'None'),
       ('Encrypted database', status == null ? 'Checking…' : (cipher == null ? 'Unavailable' : 'On · $cipher')),
       ('Trackers, ads or analytics', 'None'),
       ('Cloud backup of app data', 'Off'),
@@ -270,8 +678,9 @@ class _PrivacyMonitor extends ConsumerWidget {
           ),
         const SizedBox(height: 6),
         Text(
-          'Your entries are stored in an encrypted SQLite database on this phone (SQLite3 Multiple Ciphers). The key '
-          'lives in the Android Keystore. Laine has no account and cannot reach the internet.',
+          'Your entries live in an encrypted SQLite database on this phone, with the key in the Android Keystore. '
+          'The only network code is the updater, which talks to GitHub Releases to fetch Laine updates and checks '
+          'each download against its SHA-256. No account, no tracking.',
           style: TextStyle(fontSize: 13, height: 1.4, color: c.ink),
         ),
       ]),

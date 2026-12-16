@@ -11,7 +11,7 @@ import '../engine/predictor.dart';
 import '../engine/rules.dart';
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
-import 'icons.dart';
+import 'glyphs.dart';
 import 'report_sheet.dart';
 import 'widgets.dart';
 
@@ -273,7 +273,7 @@ class _PatternCard extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(color: c.tintFor(tone), borderRadius: BorderRadius.circular(16)),
-            child: Icon(iconFor(iconForSymptom(pattern.symptom)), size: 24, color: c.inkFor(tone)),
+            child: Center(child: CatalogIcon(iconForSymptom(pattern.symptom), size: 24, color: c.inkFor(tone))),
           ),
           const SizedBox(width: 12),
           Expanded(

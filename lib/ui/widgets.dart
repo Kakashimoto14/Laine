@@ -78,6 +78,7 @@ class PillButton extends StatefulWidget {
     this.kind = PillKind.solid,
     this.big = false,
     this.icon,
+    this.leading,
     this.semanticsLabel,
   });
 
@@ -86,6 +87,9 @@ class PillButton extends StatefulWidget {
   final PillKind kind;
   final bool big;
   final IconData? icon;
+
+  /// A custom leading widget (for example a vector glyph), used instead of [icon].
+  final Widget? leading;
   final String? semanticsLabel;
 
   @override
@@ -139,7 +143,10 @@ class _PillButtonState extends State<PillButton> {
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (widget.icon != null) ...[Icon(widget.icon, size: 18, color: fg), const SizedBox(width: 6)],
+                  if (widget.leading != null)
+                    ...[widget.leading!, const SizedBox(width: 6)]
+                  else if (widget.icon != null)
+                    ...[Icon(widget.icon, size: 18, color: fg), const SizedBox(width: 6)],
                   if (box.hasBoundedWidth) Flexible(child: text) else text,
                 ],
               );

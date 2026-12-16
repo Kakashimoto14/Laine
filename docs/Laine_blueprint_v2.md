@@ -1,8 +1,10 @@
 # Laine: technical, clinical and QA blueprint (v2)
 
-Version 2.4 · 16 Dec 2026 · **Design locked for native Flutter build** (renamed from Sinag in v2.1; v2.2 performance and palette overhaul; v2.3 audit polish; v2.4 final polish; engine unchanged) · Builds on "Period tracker app: full build plan" (v1)
+Version 2.5 · 16 Dec 2026 · **Native Flutter app, Milestone 3** (renamed from Sinag in v2.1; v2.2 performance and palette overhaul; v2.3 audit polish; v2.4 design lock; v2.5 Milestone 3: guided offline chat, reminders, biometrics, disguise, encrypted backup, isolated in-app updater; engine unchanged) · Builds on "Period tracker app: full build plan" (v1)
 
 **Bottom line.** v2 matches every paid feature of Flo Premium, Clue Plus, Stardust's social layer and Natural Cycles' symptothermal tracking, and runs all of it offline on the phone. It keeps every v1 guardrail unchanged: no ad or analytics SDKs, Philippine Data Privacy Act (RA 10173) compliance, General Wellness positioning (not software as a medical device), and the "not a method of birth control" and "does not diagnose" rules. A working prototype ("Laine prototype", published as an artifact) shows the core experience. It makes zero network requests and passes the QA gate in Section 6.
+
+> **v2.5 (Milestone 3)** adds the Flo-style guided Ask Laine chat over a 47-article offline library, local reminders, biometric unlock, the "Notes" disguise, 12-word encrypted backups and an isolated, SHA-256-verified in-app updater that talks only to GitHub Releases (Section 7). Health data still never leaves the phone.
 
 > Brand name: **Laine**. v2.1 rebuilt the UI layer. v2.2 removes all blur and idle animation for smooth Android scrolling, adopts the warm "Silk Rosewood & Champagne" palette, declutters Today, and adds a transparent "How Laine calculated this" view. v2.3 fixes 10 audit findings: clinical relevance in pregnancy and teen modes, report sync, Ask relevance, header and contrast polish (Section 5.10). v2.4 is the final surgical pass that locks the design for Flutter (Section 5.12). The prediction engine is unchanged from v2.0.
 
@@ -452,6 +454,38 @@ Re-run on 16 Dec 2026 after the v2.2 overhaul: 16 engine unit tests (Node), plus
 | 5d | Logger and hero behaviour | Unprotected tile + Save log → EC card; Self-harm tile + Save log → crisis card first; Calendar "Edit period dates" toggles a day; pill mode shows "Bleed around…" with the fertile-off note | **Pass** |
 | 5e | Wrong PIN feedback | PIN 1111 | **Pass:** shake plus calm retry message |
 | — | Under 2 s cold start and 60 fps on a 3 GB Android phone; under 40 MB binary | Needs the native build on a device lab | **Not yet testable.** Gate for the MVP build |
+
+---
+
+## 7. Milestone 3 (v2.5)
+
+### 7.1 Ask Laine: guided offline chat
+- Opens with a context-aware greeting ("Hi — you're on Cycle Day 13. Everything here stays on your phone.") and 11 quick-start chips: late period, missed pill, today's body, pain or bleeding with sex, PMS vs PMDD, heavy bleeding or clots, emergency contraception (PH), irregular cycles and PCOS, first periods, pregnancy and postpartum, perimenopause.
+- Six multi-step decision trees (late period, missed pill, heavy bleeding/clots, pain or bleeding with sex, mood/PMS vs PMDD, first periods) end in calm guidance plus action chips ("Open Doctor Report", "Ask another topic", "Log flow now").
+- Emergency contraception copy states that dedicated levonorgestrel EC pills are not registered in the Philippines and never gives dosing.
+- Free text in English or Taglish: crisis phrases (English and Filipino, including "magpakamatay" and "saktan ang sarili") always return the NCMH crisis card first (1553, 0919 057 1553, 0917 899 8727, 911) with dialer buttons. Other questions use whole-word, stopword-filtered retrieval weighted by word rarity, and offer the matching guided flow.
+- Library: 47 Grade-6 articles across all 13 branches (cycle basics, puberty, bleeding and flow, pain, mood and PMDD, sex and intimacy, contraception, STIs and vaginal health, fertility, pregnancy, postpartum, conditions, perimenopause and menopause), tagged with English and Filipino keywords (regla, mens, delay, buntis, pills, masakit, puson, discharge). Every article shows "Draft · Pending OB-GYN review" and "Does not diagnose".
+
+### 7.2 Reminders, biometrics, disguise, backup
+- **Reminders:** daily pill or medicine (chosen time), period coming soon (09:00, 2 days before the predicted window, only while forecasting), and an optional daily check-in. Stored in Drift (schema v2), scheduled with AlarmManager, rescheduled after reboot. POST_NOTIFICATIONS is requested only when a reminder is turned on. With neutral notifications on (default) every reminder reads "Reminder / Check your notes"; the lock screen always shows that neutral version.
+- **Biometric unlock (real vault only):** the real database key is wrapped by an Android Keystore AES-GCM key that requires a strong biometric and is invalidated when new biometrics are enrolled. The PIN keypad stays on screen, so the decoy PIN is always one tap away and nothing reveals whether a decoy exists.
+- **Disguise:** two permanent launcher aliases, `.MainActivityDefault` ("Laine") and `.MainActivityDisguised` ("Notes"), swapped with PackageManager; in-app lock and header branding switch to "Notes".
+- **Encrypted backup (.laine):** a 12-word phrase (128-bit entropy plus 4-bit checksum, BIP-39 English word list) generated on the phone; key from PBKDF2-HMAC-SHA256 with 210,000 iterations; AES-256-GCM with the magic, length and header bound as associated data. Header (format version 1) records the KDF, iterations, salt, cipher and nonce. A wrong phrase or any changed byte fails before any data is touched; a valid restore replaces the real vault in one transaction and recalculates predictions. Decoy data is never included.
+
+### 7.3 Isolated in-app updater and honest privacy monitor
+- `AppUpdater.kt` is the only networking code (CI fails the build if network APIs or non-GitHub URLs appear anywhere else). It may only reach `github.com`, `objects.githubusercontent.com` and `release-assets.githubusercontent.com` over HTTPS, checking every redirect hop.
+- It fetches `releases/latest/download/update-manifest.json` (versionName, versionCode, apkUrl, sha256, sizeBytes, notes), offers the update only when the remote versionCode is higher, streams the APK to `cacheDir/updates/` with live progress and Cancel, rejects and deletes it on any SHA-256 or size mismatch, and hands it to Android's installer through a FileProvider. Auto-check is optional, at most every 12 hours after unlock, and silent offline.
+- Live privacy monitor: Health data sent online: Never (0 bytes) · Network scope: GitHub Releases updater only · Encrypted database: On · chacha20 · Trackers, ads or analytics: None · Cloud backup of app data: Off.
+- Permissions are allowlisted in CI: INTERNET and REQUEST_INSTALL_PACKAGES (updater only), POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED (reminders), and USE_BIOMETRIC / USE_FINGERPRINT (from androidx.biometric).
+
+### 7.4 Releases
+- Release APKs are signed with the project's upload key from CI secrets (falling back to debug signing only when no key is configured; debug-signed builds are never published). Each push to main builds with `--build-number` set to the run number, then updates the live "latest" GitHub Release with `Laine-arm64-v8a.apk`, `update-manifest.json` and `SHA256SUMS.txt`, and verifies the live download against the manifest checksum.
+
+### 7.5 M2 real-device QA fixes
+- You → Discretion: clear 12 px separation, full-width outlined "Lock now" pill with a drawn padlock; tested at 360, 390 and 412 px with 1.2x text.
+- Logger icons: Light, Medium and Heavy are outlined, half-filled and solid drops; Flooding is a drop over waves; calmer Cramps and Bloating glyphs.
+- Bottom bar: Today uses a sun icon, distinct from Calendar.
+- No hearts anywhere: "Intimacy & Connection" and the "Connected" tile use interlocking rings.
 
 ---
 

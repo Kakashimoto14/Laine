@@ -5,8 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# contents: write lets the release job publish the live "latest" GitHub Release.
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -17,8 +18,14 @@ jobs:
     name: Analyze, test and build release APKs
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
     env:
       MAX_ARM64_APK_MB: 40
+    outputs:
+      signed: ${{ steps.signing_check.outputs.signed }}
+      version_name: ${{ steps.release_assets.outputs.version_name }}
+      version_code: ${{ steps.release_assets.outputs.version_code }}
 
     steps:
       - name: Check out
@@ -43,22 +50,42 @@ jobs:
           java -version
 
       # ---- Privacy and performance guards (fail fast, before any build) ----
-      - name: Guard - no INTERNET permission in the main manifest
+      - name: Guard - main manifest permissions are only the allowlisted ones
         run: |
-          if grep -n 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml; then
-            echo "::error file=android/app/src/main/AndroidManifest.xml::INTERNET permission must not be in the main manifest"
+          ALLOWED='android.permission.INTERNET|android.permission.REQUEST_INSTALL_PACKAGES|android.permission.POST_NOTIFICATIONS|android.permission.RECEIVE_BOOT_COMPLETED'
+          BAD=$(grep -oE '<uses-permission[^>]*android:name="[^"]+"' android/app/src/main/AndroidManifest.xml | sed 's/.*android:name="//; s/"$//' | grep -vE "^($ALLOWED)$" || true)
+          if [ -n "$BAD" ]; then
+            echo "::error file=android/app/src/main/AndroidManifest.xml::Unexpected permissions: $BAD"
             exit 1
           fi
-          echo "OK: main manifest has no INTERNET permission"
+          echo "OK: main manifest permissions are allowlisted"
 
       - name: Guard - no ad, analytics, telemetry or networking packages
         run: |
-          BANNED='^\s+(http|dio|chopper|retrofit|graphql\w*|web_socket_channel|socket_io\w*|grpc|firebase\w*|cloud_\w+|google_mobile_ads|google_analytics\w*|sentry\w*|amplitude\w*|mixpanel\w*|segment\w*|appsflyer\w*|adjust_sdk|facebook\w*|onesignal\w*|posthog\w*|datadog\w*|bugsnag\w*|newrelic\w*|url_launcher\w*|webview_flutter\w*|flutter_inappwebview\w*|connectivity_plus|sqlcipher_flutter_libs|sqflite_sqlcipher)\s*:'
+          BANNED='^\s+(http|dio|chopper|retrofit|graphql\w*|web_socket_channel|socket_io\w*|grpc|firebase\w*|cloud_\w+|google_mobile_ads|google_analytics\w*|sentry\w*|amplitude\w*|mixpanel\w*|segment\w*|appsflyer\w*|adjust_sdk|facebook\w*|onesignal\w*|posthog\w*|datadog\w*|bugsnag\w*|newrelic\w*|url_launcher\w*|webview_flutter\w*|flutter_inappwebview\w*|connectivity_plus|network_info\w*|sqlcipher_flutter_libs|sqflite_sqlcipher|in_app_update|ota_update|printing)\s*:'
           if grep -nE "$BANNED" pubspec.yaml; then
             echo "::error file=pubspec.yaml::Banned dependency found"
             exit 1
           fi
-          echo "OK: dependency list is offline-only"
+          echo "OK: dependency list has no network, ad or analytics packages"
+
+      - name: Guard - network code only in AppUpdater.kt, and only GitHub URLs
+        run: |
+          UPDATER=android/app/src/main/kotlin/com/laine/app/AppUpdater.kt
+          NET='HttpURLConnection|HttpsURLConnection|HttpClient|OkHttp|okhttp3|WebView|WebSocket|RawSocket|java\.net\.Socket|\bSocket\(|URLConnection|openConnection|SecureSocket'
+          HITS=$(grep -rnE "$NET" lib android/app/src --include='*.dart' --include='*.kt' --include='*.java' | grep -v "^$UPDATER:" || true)
+          if [ -n "$HITS" ]; then
+            echo "$HITS"
+            echo "::error::Network client APIs found outside AppUpdater.kt"
+            exit 1
+          fi
+          URLS=$(grep -rnoE 'https?://[A-Za-z0-9.-]+' lib android/app/src/main/kotlin | grep -vE '://(github\.com|objects\.githubusercontent\.com|release-assets\.githubusercontent\.com)$' || true)
+          if [ -n "$URLS" ]; then
+            echo "$URLS"
+            echo "::error::Non-GitHub URLs found in app code"
+            exit 1
+          fi
+          echo "OK: networking is isolated to the GitHub Releases updater"
 
       - name: Guard - no blur, BackdropFilter or infinite animations
         run: |
@@ -73,7 +100,7 @@ jobs:
         run: tool/ci_step.sh "pub get" 10 flutter pub get
 
       - name: Show resolved code-generation packages
-        run: flutter pub deps --style=compact | grep -E '^- (analyzer|build|build_runner|drift|drift_dev|source_gen|sqlite3|flutter_riverpod|flutter_secure_storage|material_ui) ' || true
+        run: flutter pub deps --style=compact | grep -E '^- (analyzer|build|build_runner|drift|drift_dev|source_gen|sqlite3|flutter_riverpod|flutter_secure_storage|material_ui|pdf|pointycastle) ' || true
 
       - name: Generate Drift code
         run: tool/ci_step.sh "build_runner" 15 dart run build_runner build --delete-conflicting-outputs
@@ -87,8 +114,33 @@ jobs:
           tool/ci_step.sh "flutter test" 15 flutter test --reporter expanded | tee test.log
           echo "::notice title=Tests::$(grep -E 'All tests passed|tests? passed|Some tests failed' test.log | tail -1 | sed 's/\x1b\[[0-9;]*m//g')"
 
+      - name: Set up release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/upload.jks"
+            {
+              echo "KEYSTORE_PATH=$RUNNER_TEMP/upload.jks"
+              echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "KEY_ALIAS=$KEY_ALIAS"
+              echo "KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            } >> "$GITHUB_ENV"
+            echo "Release keystore decoded"
+          else
+            missing=""
+            [ -n "$KEYSTORE_BASE64" ] || missing="$missing KEYSTORE_BASE64"
+            [ -n "$KEYSTORE_PASSWORD" ] || missing="$missing KEYSTORE_PASSWORD"
+            [ -n "$KEY_ALIAS" ] || missing="$missing KEY_ALIAS"
+            [ -n "$KEY_PASSWORD" ] || missing="$missing KEY_PASSWORD"
+            echo "::warning::Signing secrets not available to this run (missing or empty:$missing); release APKs will be debug-signed and not published"
+          fi
+
       - name: Build release APKs (split per ABI)
-        run: tool/ci_step.sh "flutter build apk" 25 flutter build apk --release --split-per-abi
+        run: tool/ci_step.sh "flutter build apk" 25 flutter build apk --release --split-per-abi --build-number=${{ github.run_number }}
 
       - name: Check arm64 APK size
         run: |
@@ -104,28 +156,134 @@ jobs:
             exit 1
           fi
 
-      - name: Guard - release APK requests no INTERNET permission
+      - name: Guard - release APK permissions are only the allowlisted ones
         run: |
           AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)
-          if [ -z "$AAPT2" ]; then
-            echo "::warning::aapt2 not found; skipped merged-manifest permission check"
-            exit 0
-          fi
+          test -n "$AAPT2" || { echo "::error::aapt2 not found"; exit 1; }
+          ALLOWED='android.permission.INTERNET|android.permission.REQUEST_INSTALL_PACKAGES|android.permission.POST_NOTIFICATIONS|android.permission.RECEIVE_BOOT_COMPLETED|android.permission.USE_BIOMETRIC|android.permission.USE_FINGERPRINT|com.laine.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
           for APK in build/app/outputs/flutter-apk/*-release.apk; do
             echo "== $APK"
             "$AAPT2" dump permissions "$APK" | tee perms.txt
-            if grep -q 'android.permission.INTERNET' perms.txt; then
-              echo "::error::$APK requests INTERNET (merged from a dependency?)"
+            BAD=$(grep -E '^(uses-permission|permission)' perms.txt | grep -oE "name='[^']+'" | sed "s/name='//; s/'$//" | grep -vE "^($ALLOWED)$" || true)
+            if [ -n "$BAD" ]; then
+              echo "::error::$APK requests unexpected permissions: $BAD"
               exit 1
             fi
           done
-          echo "OK: release APKs request no INTERNET permission"
-          echo "::notice title=Permissions::No release APK requests INTERNET (checked with aapt2)"
+          echo "::notice title=Permissions::Release APKs request only allowlisted permissions (INTERNET is used by the GitHub updater only)"
 
-      - name: Upload APKs
+      - name: Check signing
+        id: signing_check
+        run: |
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+          CERTS=$("$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-arm64-v8a-release.apk)
+          if echo "$CERTS" | grep -q 'CN=Android Debug'; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Signing::arm64-v8a APK is debug-signed"
+          else
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Signing::arm64-v8a APK is release-signed"
+          fi
+
+      - name: Prepare release assets
+        id: release_assets
+        run: |
+          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)
+          mkdir -p release
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk release/Laine-arm64-v8a.apk
+          BADGING=$("$AAPT2" dump badging release/Laine-arm64-v8a.apk | head -1)
+          VERSION_CODE=$(echo "$BADGING" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+          VERSION_NAME=$(echo "$BADGING" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          NOTES=$(git log -1 --pretty=%s)
+          cd release
+          SHA=$(sha256sum Laine-arm64-v8a.apk | cut -d' ' -f1)
+          SIZE=$(stat -c%s Laine-arm64-v8a.apk)
+          export VERSION_NAME VERSION_CODE SHA SIZE NOTES
+          python3 -c '
+          import json, os
+          m = {
+              "versionName": os.environ["VERSION_NAME"],
+              "versionCode": int(os.environ["VERSION_CODE"]),
+              "apkUrl": "https://github.com/Kakashimoto14/Laine/releases/latest/download/Laine-arm64-v8a.apk",
+              "sha256": os.environ["SHA"],
+              "sizeBytes": int(os.environ["SIZE"]),
+              "notes": os.environ["NOTES"][:400],
+          }
+          json.dump(m, open("update-manifest.json", "w"), indent=2)
+          '
+          sha256sum Laine-arm64-v8a.apk update-manifest.json > SHA256SUMS.txt
+          cat update-manifest.json
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Release assets::v$VERSION_NAME build $VERSION_CODE · sha256 $SHA · $SIZE bytes"
+
+      - name: Upload APKs and release assets
         uses: actions/upload-artifact@v4
         with:
-          name: laine-release-apks-${{ github.sha }}
-          path: build/app/outputs/flutter-apk/*-release.apk
+          name: laine-release-${{ github.sha }}
+          path: |
+            build/app/outputs/flutter-apk/*-release.apk
+            release/
           if-no-files-found: error
           retention-days: 14
+
+  release:
+    name: Publish live GitHub Release
+    needs: build
+    # Every push to main publishes; "Run workflow" on main republishes (for example after adding secrets).
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Require release signing
+        if: needs.build.outputs.signed != 'true'
+        run: |
+          echo "::error title=Release::The APK is debug-signed because a signing secret is missing (see the Set up release signing warning). Add it under Settings > Secrets and variables > Actions > Repository secrets, then use Run workflow on main."
+          exit 1
+
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Download release assets
+        uses: actions/download-artifact@v4
+        with:
+          name: laine-release-${{ github.sha }}
+          path: artifact
+
+      - name: Move the "latest" tag to this commit
+        run: |
+          git tag -f latest "$GITHUB_SHA"
+          git push -f origin refs/tags/latest
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Laine v${{ needs.build.outputs.version_name }} (build ${{ needs.build.outputs.version_code }})
+          body: |
+            ${{ github.event.head_commit.message }}
+
+            Direct download: https://github.com/Kakashimoto14/Laine/releases/latest/download/Laine-arm64-v8a.apk
+            Check it against SHA256SUMS.txt. Laine's in-app updater verifies the same SHA-256 before installing.
+          make_latest: "true"
+          prerelease: false
+          draft: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: |
+            artifact/release/Laine-arm64-v8a.apk
+            artifact/release/update-manifest.json
+            artifact/release/SHA256SUMS.txt
+
+      - name: Verify the live download
+        run: |
+          sleep 5
+          curl -fsSL -o manifest.json https://github.com/Kakashimoto14/Laine/releases/latest/download/update-manifest.json
+          cat manifest.json
+          curl -fsSL -o Laine-arm64-v8a.apk https://github.com/Kakashimoto14/Laine/releases/latest/download/Laine-arm64-v8a.apk
+          EXPECTED=$(python3 -c "import json;print(json.load(open('manifest.json'))['sha256'])")
+          ACTUAL=$(sha256sum Laine-arm64-v8a.apk | cut -d' ' -f1)
+          test "$EXPECTED" = "$ACTUAL" || { echo "::error::Live APK checksum does not match the manifest"; exit 1; }
+          echo "::notice title=Live release::Laine-arm64-v8a.apk is live and matches its manifest ($ACTUAL)"

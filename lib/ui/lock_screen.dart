@@ -129,10 +129,22 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     }
   }
 
+  Future<void> _biometric() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final msg = await ref.read(sessionProvider.notifier).unlockWithBiometric();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = msg;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
     final asking = _step == _Step.askDecoy;
+    final disguised = ref.watch(sessionProvider.select((s) => s.disguised));
     return Scaffold(
       backgroundColor: c.bg,
       body: DecoratedBox(
@@ -150,9 +162,12 @@ class _LockScreenState extends ConsumerState<LockScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  LaineMark(color: c.rose, size: 46),
+                  if (disguised)
+                    Icon(Icons.sticky_note_2_outlined, size: 46, color: c.mute)
+                  else
+                    LaineMark(color: c.rose, size: 46),
                   const SizedBox(height: 12),
-                  Text('Laine',
+                  Text(disguised ? 'Notes' : 'Laine',
                       style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.9, color: c.ink)),
                   Semantics(
                     liveRegion: true,
@@ -201,7 +216,11 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.sageInk)),
           ]),
         ),
-        PinKeypad(onDigit: _press, onBackspace: _backspace),
+        PinKeypad(
+          onDigit: _press,
+          onBackspace: _backspace,
+          onBiometric: !widget.setup && ref.watch(sessionProvider.select((s) => s.biometric)) ? _biometric : null,
+        ),
         const SizedBox(height: 14),
         Semantics(
           liveRegion: true,
@@ -294,9 +313,12 @@ class PinDots extends StatelessWidget {
 }
 
 class PinKeypad extends StatelessWidget {
-  const PinKeypad({super.key, required this.onDigit, required this.onBackspace});
+  const PinKeypad({super.key, required this.onDigit, required this.onBackspace, this.onBiometric});
   final ValueChanged<String> onDigit;
   final VoidCallback onBackspace;
+
+  /// When set, the empty bottom-left slot becomes a fingerprint / face key.
+  final VoidCallback? onBiometric;
 
   @override
   Widget build(BuildContext context) {
@@ -308,8 +330,15 @@ class PinKeypad extends StatelessWidget {
         runSpacing: 16,
         children: [
           for (final k in keys)
-            if (k.isEmpty)
+            if (k.isEmpty && onBiometric == null)
               const SizedBox(width: 72, height: 72)
+            else if (k.isEmpty)
+              _Key(
+                key: const ValueKey('key-biometric'),
+                label: 'Unlock with fingerprint or face',
+                onTap: onBiometric!,
+                child: Icon(Icons.fingerprint, size: 30, color: context.laine.roseInk),
+              )
             else
               _Key(
                 label: k == 'del' ? 'Delete digit' : k,
@@ -334,7 +363,7 @@ class PinKeypad extends StatelessWidget {
 }
 
 class _Key extends StatefulWidget {
-  const _Key({required this.label, required this.onTap, required this.child});
+  const _Key({super.key, required this.label, required this.onTap, required this.child});
   final String label;
   final VoidCallback onTap;
   final Widget child;

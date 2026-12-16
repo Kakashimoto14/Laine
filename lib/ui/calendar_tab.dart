@@ -10,7 +10,7 @@ import '../engine/models.dart';
 import '../engine/rules.dart' show moodWeightLabels;
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
-import 'icons.dart';
+import 'glyphs.dart';
 import 'logger_sheet.dart';
 import 'widgets.dart';
 
@@ -453,7 +453,7 @@ class _DayChips extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(color: c.tintFor(ch.tone), borderRadius: BorderRadius.circular(999)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(iconFor(ch.icon), size: 16, color: c.inkFor(ch.tone)),
+            CatalogIcon(ch.icon, size: 16, color: c.inkFor(ch.tone)),
             const SizedBox(width: 6),
             Flexible(
               child: Text(ch.label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.inkFor(ch.tone))),
