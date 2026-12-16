@@ -5,25 +5,39 @@ import '../theme/laine_theme.dart';
 
 /// Flat rounded card. Optional tone tint and ring.
 class LaineCard extends StatelessWidget {
-  const LaineCard({super.key, required this.child, this.tone, this.ring = false, this.padding = const EdgeInsets.all(16)});
+  const LaineCard(
+      {super.key, required this.child, this.tone, this.ring = false, this.padding = const EdgeInsets.all(16), this.onTap, this.ringColor});
   final Widget child;
   final Tone? tone;
   final bool ring;
   final EdgeInsets padding;
 
+  /// Makes the whole card one tap target (with an ink ripple).
+  final VoidCallback? onTap;
+
+  /// Ring color when [ring] is on (Rosewood by default).
+  final Color? ringColor;
+
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
     final t = tone;
-    return Container(
-      width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: t == null ? c.card : c.tintFor(t),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: ring ? c.rose : c.line, width: ring ? 2 : 1),
+    final radius = BorderRadius.circular(24);
+    final decoration = BoxDecoration(
+      color: t == null ? c.card : c.tintFor(t),
+      borderRadius: radius,
+      border: Border.all(color: ring ? (ringColor ?? c.rose) : c.line, width: ring ? 2 : 1),
+    );
+    if (onTap == null) {
+      return Container(width: double.infinity, padding: padding, decoration: decoration, child: child);
+    }
+    return Ink(
+      decoration: decoration,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: Container(width: double.infinity, padding: padding, child: child),
       ),
-      child: child,
     );
   }
 }

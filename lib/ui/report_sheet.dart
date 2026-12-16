@@ -99,30 +99,41 @@ class _ReportViewState extends ConsumerState<ReportView> {
                 ]),
               ),
           const SizedBox(height: 14),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            PillButton(key: const ValueKey('report-copy'), label: 'Copy report', icon: Icons.content_copy, onPressed: () => _copy(r)),
-            PillButton(
-              key: const ValueKey('report-pdf'),
-              label: 'Save / Share PDF',
-              icon: Icons.ios_share,
-              kind: PillKind.line,
-              onPressed: _busy ? null : () => _pdf(r, save: false),
+          Row(children: [
+            Expanded(
+              child: PillButton(
+                key: const ValueKey('report-pdf'),
+                label: 'Share PDF',
+                icon: Icons.ios_share,
+                onPressed: _busy ? null : () => _pdf(r, save: false),
+              ),
             ),
-            PillButton(
-              key: const ValueKey('report-save'),
-              label: 'Save to Files',
-              icon: Icons.save_alt_outlined,
-              kind: PillKind.line,
-              onPressed: _busy ? null : () => _pdf(r, save: true),
+            const SizedBox(width: 8),
+            Expanded(
+              child: PillButton(
+                key: const ValueKey('report-save'),
+                label: 'Save PDF',
+                icon: Icons.save_alt_outlined,
+                kind: PillKind.line,
+                onPressed: _busy ? null : () => _pdf(r, save: true),
+              ),
             ),
           ]),
+          Center(
+            child: TextButton.icon(
+              key: const ValueKey('report-copy'),
+              onPressed: () => _copy(r),
+              icon: Icon(Icons.content_copy, size: 18, color: c.roseInk),
+              label: Text('Copy text', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.roseInk)),
+            ),
+          ),
           if (_status.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Semantics(liveRegion: true, child: Text(_status, style: TextStyle(fontSize: 13, color: c.mute))),
             ),
           const SizedBox(height: 6),
-          Text('The PDF is made on this phone. Nothing is uploaded.', style: TextStyle(fontSize: 13, color: c.mute)),
+          Text('Created privately on your phone.', key: const ValueKey('report-footer'), style: TextStyle(fontSize: 13, color: c.mute)),
         ]),
       ),
       const SizedBox(height: 12),

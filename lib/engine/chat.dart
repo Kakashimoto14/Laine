@@ -21,9 +21,18 @@ class ChatOption {
 }
 
 class ChatNode {
-  const ChatNode(this.id, this.text, {this.options = const [], this.articles = const [], this.crisis = false, this.urgent = false});
+  const ChatNode(this.id, this.text,
+      {this.points = const [], this.options = const [], this.articles = const [], this.crisis = false, this.urgent = false});
   final String id;
+
+  /// The bottom line first, in 1–2 sentences.
   final String text;
+
+  /// 2–3 short next steps under it.
+  final List<String> points;
+
+  /// Words in the whole reply (answer plus bullets).
+  int get words => [text, ...points].join(' ').split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
   final List<ChatOption> options;
 
   /// Library articles shown under the message, by id.
@@ -38,8 +47,24 @@ class ChatNode {
 
 /// Context for the greeting and the "today" answer.
 class ChatContext {
-  const ChatContext({required this.mode, this.cycleDay, this.pregnancyWeek, this.needsData = false, this.bodyText});
+  const ChatContext({
+    required this.mode,
+    this.cycleDay,
+    this.pregnancyWeek,
+    this.needsData = false,
+    this.bodyText,
+    this.bleedDay,
+    this.phase,
+    this.late = false,
+  });
   final LifeMode mode;
+
+  /// Consecutive bleeding days today (null when not bleeding).
+  final int? bleedDay;
+  final UiPhase? phase;
+
+  /// Past the predicted window with no period yet.
+  final bool late;
   final int? cycleDay;
   final int? pregnancyWeek;
   final bool needsData;
@@ -67,8 +92,16 @@ const List<ChatOption> quickTopics = [
 
 const String _ecPhilippines =
     'Emergency contraception works best the sooner it is used, within 3 to 5 days depending on the method. '
-    'Dedicated emergency contraceptive pills are not registered in the Philippines, so please contact a doctor, '
-    'midwife or family planning clinic today to ask about your options.';
+    'Dedicated emergency contraceptive pills are not registered in the Philippines.';
+
+const List<String> _ecPoints = [
+  'Contact a doctor, midwife or family planning clinic today.',
+  'Ask whether a copper IUD is an option.',
+  'A pregnancy test is most accurate 3 weeks after sex.',
+];
+
+/// Shown first when bleeding has run past 7 days.
+const ChatOption longBleedTopic = ChatOption('Period lasting over 7 days', next: 'heavy_long');
 
 const Map<String, ChatNode> chatNodes = {
   // ---- Late period -------------------------------------------------------
@@ -78,21 +111,25 @@ const Map<String, ChatNode> chatNodes = {
     ChatOption("I've missed 3 or more", next: 'late_three'),
   ]),
   'late_few': ChatNode('late_few',
-      'A few days late is very common. Stress, travel, illness or sleep changes can shift ovulation, which moves your period. Have you had sex since your last period?',
+      'A few days late is very common, because stress, travel or illness can shift ovulation. Have you had sex since your last period?',
       options: [ChatOption('Yes', next: 'late_test'), ChatOption('No', next: 'late_wait')]),
   'late_week': ChatNode('late_week', 'A week or more is worth checking. Have you had sex since your last period?',
       options: [ChatOption('Yes', next: 'late_test'), ChatOption('No', next: 'late_nosex')]),
   'late_three': ChatNode('late_three',
-      'Missing 3 periods in a row is a reason to see a doctor, even if a pregnancy test is negative. Thyroid changes, PCOS, weight change and stress can all cause it, and they are treatable.',
+      'Missing 3 periods in a row is a reason to see a doctor, even with a negative pregnancy test. The usual causes are treatable.',
+      points: ['Thyroid changes, PCOS, weight change and stress are common causes.', 'Bring your Laine doctor report.', 'Keep logging any bleeding.'],
       options: _close, articles: ['irregular']),
   'late_test': ChatNode('late_test',
-      'A home pregnancy test is most accurate from the day your period was due, or about 3 weeks after sex. If it is negative and your period still has not come in a week, test again or see a doctor. If it is positive, book a prenatal check-up.',
+      'Take a home pregnancy test: it is most accurate from the day your period was due, or about 3 weeks after sex.',
+      points: ['Use first-morning urine.', 'Negative but still no period in a week? Test again or see a doctor.', 'Positive? Book a prenatal check-up.'],
       options: [ChatOption('Emergency contraception (PH)', next: 'ec'), _report, _another], articles: ['test']),
   'late_wait': ChatNode('late_wait',
-      'Without sex, pregnancy is not the reason. Give it a week or two and keep logging. If you go 3 months without a period, or you have pain, see a doctor.',
+      'Without sex, pregnancy is not the reason. Stress, sleep or travel are more likely, and your period often arrives within a week or two.',
+      points: ['Keep logging.', 'See a doctor after 3 months without a period.', 'Get checked sooner if you have pain.'],
       options: _close),
   'late_nosex': ChatNode('late_nosex',
-      'If there is no chance of pregnancy, stress, weight change, hard exercise or illness are common reasons. If you go 3 months without a period, or this keeps happening, see a doctor.',
+      'If pregnancy is not possible, stress, weight change, hard exercise or illness are the usual reasons for a late period.',
+      points: ['Give it a week or two and keep logging.', 'See a doctor after 3 months without a period.', 'See one sooner if this keeps happening.'],
       options: _close, articles: ['irregular']),
 
   // ---- Missed pill -------------------------------------------------------
@@ -102,14 +139,16 @@ const Map<String, ChatNode> chatNodes = {
     ChatOption('Missed pill + unprotected sex', next: 'pill_sex'),
   ]),
   'pill_one': ChatNode('pill_one',
-      'For most combined pills, one missed pill is low risk, but progestin-only pills have a shorter window. Your pack leaflet explains exactly what to do for your pill type, and a pharmacist can check it with you.',
+      'One missed combined pill is usually low risk: take it as soon as you remember. Progestin-only pills have a shorter window.',
+      points: ['Check your pack leaflet for your pill type.', 'A pharmacist can confirm what to do.', 'Keep taking the rest of the pack on time.'],
       options: [ChatOption('I also had unprotected sex', next: 'pill_sex'), _report, _another], articles: ['pill']),
   'pill_two': ChatNode('pill_two',
-      'Missing 2 or more pills can lower protection. Check your leaflet or ask a pharmacist today about what to do next, and use condoms or avoid sex until they say you are protected again.',
+      'Missing 2 or more pills can lower your protection, so act today.',
+      points: ['Check your leaflet or ask a pharmacist what to do next.', 'Use condoms or avoid sex until you are protected again.', 'Had unprotected sex? Ask about emergency options.'],
       options: [ChatOption('I also had unprotected sex', next: 'pill_sex'), _report, _another], articles: ['pill']),
   'pill_sex': ChatNode('pill_sex',
-      'Missed pills plus unprotected sex in the last 5 days can carry a chance of pregnancy. $_ecPhilippines A pregnancy test is most accurate 3 weeks after sex.',
-      options: _close, articles: ['ec']),
+      'Missed pills plus unprotected sex in the last 5 days can carry a chance of pregnancy. $_ecPhilippines',
+      points: _ecPoints, options: _close, articles: ['ec']),
 
   // ---- Heavy bleeding / clots --------------------------------------------
   'heavy': ChatNode('heavy', 'Heavy bleeding can feel scary. Which fits best?', options: [
@@ -122,13 +161,16 @@ const Map<String, ChatNode> chatNodes = {
       'Please get urgent care now: go to the nearest emergency room or call 911. Feeling faint with heavy bleeding needs to be checked right away.',
       options: [_another], urgent: true),
   'heavy_soak': ChatNode('heavy_soak',
-      'Soaking through a pad or tampon every 1 to 2 hours is heavier than usual and can lower your iron. Please see a doctor soon. Log "Flooding" so it appears in your doctor report.',
+      'Soaking a pad or tampon every 1 to 2 hours is heavier than usual and can lower your iron. Please see a doctor soon.',
+      points: ['Log "Flooding" so it appears in your doctor report.', 'Eat iron-rich foods like malunggay and monggo.', 'Feel faint or dizzy? Go to an emergency room.'],
       options: [ChatOption('Log flow now', action: ChatAction.logger), _report, _another], articles: ['heavy']),
   'heavy_clots': ChatNode('heavy_clots',
-      'Small clots on heavy days are common. Clots bigger than a coin, or many clots with heavy flow, are worth a doctor visit soon. Logging "Clots" adds them to your report.',
+      'Small clots on heavy days are common. Clots bigger than a ₱5 coin, or many clots with heavy flow, are worth a doctor visit soon.',
+      points: ['Log "Clots" to add them to your report.', 'Note how big and how often.', 'Very heavy flow with clots needs care sooner.'],
       options: [ChatOption('Log flow now', action: ChatAction.logger), _report, _another], articles: ['clots']),
   'heavy_long': ChatNode('heavy_long',
-      'Bleeding for more than 7 days is worth checking with a doctor. They can look for treatable causes like fibroids or hormone changes.',
+      'Bleeding for more than 7 days is longer than usual and worth a check-in with a doctor. Most causes, like fibroids or hormone changes, are treatable.',
+      points: ['Rest and drink plenty of water.', 'Note how often pads or tampons fill up.', 'Get care today if you soak a pad every hour or feel dizzy.'],
       options: _close, articles: ['fibroids']),
 
   // ---- Pain or bleeding with sex -----------------------------------------
@@ -144,13 +186,16 @@ const Map<String, ChatNode> chatNodes = {
       'Bleeding after sex can come from dryness, an infection, or changes on the cervix. Has it happened more than once?',
       options: [ChatOption('Just once', next: 'sex_once'), ChatOption('It keeps happening', next: 'sex_repeat')]),
   'sex_both': ChatNode('sex_both',
-      'Pain and bleeding together are worth checking with an OB-GYN soon. Most causes are treatable. Logging them adds them to your doctor report.',
+      'Pain and bleeding together are worth checking with an OB-GYN soon. Most causes are treatable.',
+      points: ['Log both so they appear in your doctor report.', 'Stop if anything hurts.', 'Fever or unusual discharge? Get checked sooner.'],
       options: _close, articles: ['dysp', 'postcoital']),
   'sex_once': ChatNode('sex_once',
-      'Once can happen with dryness or friction. Lubricant and going slower can help, and it is okay to stop if it hurts. If it happens again, or you have fever or unusual discharge, see a doctor.',
+      'Once can happen with dryness or friction, and it is always okay to stop if it hurts.',
+      points: ['Try a water-based lubricant and going slower.', 'See a doctor if it happens again.', 'Get checked for fever or unusual discharge.'],
       options: _close),
   'sex_repeat': ChatNode('sex_repeat',
-      'When it keeps happening, an OB-GYN can find the cause, and most causes are treatable. Logging "Pain during sex" or "Bleeding after sex" adds it to your doctor report.',
+      'When it keeps happening, an OB-GYN can find the cause, and most causes are treatable.',
+      points: ['Log "Pain during sex" or "Bleeding after sex" each time.', 'It is added to your doctor report.', 'You never have to keep going if it hurts.'],
       options: _close, articles: ['dysp']),
 
   // ---- Mood / PMS vs PMDD ------------------------------------------------
@@ -160,10 +205,12 @@ const Map<String, ChatNode> chatNodes = {
     ChatOption("I've had thoughts of harming myself", next: 'crisis'),
   ]),
   'mood_cycle': ChatNode('mood_cycle',
-      'Mood that drops in the week or two before your period and lifts once bleeding starts is common with PMS. If it is strong enough to affect school, work or relationships, it may be PMDD, which is treatable. Rate your mood daily for 2 cycles; Laine compares before and after your period and adds it to your report.',
+      'A mood dip in the 1 to 2 weeks before your period that lifts once bleeding starts is common with PMS. If it affects school, work or relationships, it may be PMDD, which is treatable.',
+      points: ['Rate your mood daily for 2 cycles.', 'Laine compares before and after your period.', 'Share the result in your report.'],
       options: [ChatOption("Rate today's mood", action: ChatAction.logger), _report, _another], articles: ['pmdd']),
   'mood_all': ChatNode('mood_all',
-      'If you feel low, anxious or hopeless most days for more than two weeks, it may not be your cycle. A doctor or counselor can help, and you deserve support.',
+      'Feeling low, anxious or hopeless most days for more than two weeks may not be your cycle, and you deserve support.',
+      points: ['Tell someone you trust today.', 'A doctor or counselor can help.', 'NCMH crisis line: 1553, free and 24/7.'],
       options: [ChatOption('Talk to someone now', next: 'crisis'), _another], articles: ['lowmood']),
   'crisis': ChatNode('crisis', 'You do not have to go through this alone. Please reach out now. Talking to someone can help.',
       options: [_another], crisis: true),
@@ -185,7 +232,7 @@ const Map<String, ChatNode> chatNodes = {
       options: [_another], articles: ['schoolpain', 'cramps']),
 
   // ---- Single-answer topics ----------------------------------------------
-  'ec': ChatNode('ec', _ecPhilippines, options: _close, articles: ['ec', 'methods']),
+  'ec': ChatNode('ec', _ecPhilippines, points: _ecPoints, options: _close, articles: ['ec', 'methods']),
   'pcos': ChatNode('pcos', 'Cycles that vary a lot have many causes. Only a doctor can diagnose PCOS.',
       options: _close, articles: ['irregular', 'pcos']),
   'preg': ChatNode('preg', 'What would you like to know?', options: [
@@ -199,6 +246,45 @@ const Map<String, ChatNode> chatNodes = {
       options: [ChatOption('Talk to someone now', next: 'crisis'), _another], articles: ['ppmood']),
   'peri': ChatNode('peri', 'Perimenopause brings real, treatable symptoms.', options: _close, articles: ['peri', 'menopause']),
 };
+
+/// 4–5 starter chips picked for today's state; the rest of [quickTopics] go in "More topics".
+List<ChatOption> starterTopics(ChatContext c) {
+  ChatOption q(String next) => quickTopics.firstWhere((o) => o.next == next);
+  final out = <ChatOption>[];
+  void add(ChatOption o) {
+    if (!out.any((x) => x.next == o.next)) out.add(o);
+  }
+
+  if ((c.bleedDay ?? 0) > prolongedBleedDays) add(longBleedTopic);
+  if (c.late) add(q('late'));
+  switch (c.mode) {
+    case LifeMode.pregnant || LifeMode.postpartum:
+      add(q('preg'));
+    case LifeMode.teen:
+      add(q('teen'));
+    case LifeMode.pill:
+      add(q('pill'));
+    case LifeMode.peri:
+      add(q('peri'));
+    default:
+      break;
+  }
+  if ((c.bleedDay ?? 0) > 0) add(q('heavy'));
+  if (c.phase == UiPhase.premenstrual || c.phase == UiPhase.luteal) add(q('mood'));
+  add(q('body'));
+  for (final next in ['late', 'mood', 'heavy', 'pill', 'sex']) {
+    if (out.length >= 5) break;
+    if (c.mode == LifeMode.teen && next == 'sex') continue;
+    add(q(next));
+  }
+  return out.take(5).toList();
+}
+
+/// Every other quick topic, for the compact "More topics" strip.
+List<ChatOption> moreTopics(ChatContext c) {
+  final shown = starterTopics(c).map((o) => o.next).toSet();
+  return [for (final o in quickTopics) if (!shown.contains(o.next)) o];
+}
 
 /// Context-aware greeting.
 String chatGreeting(ChatContext c) {

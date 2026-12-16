@@ -71,6 +71,11 @@ class MainActivity : FlutterFragmentActivity() {
                         Reminders.replaceAll(this, call.arguments as? String ?: "[]")
                         result.success(null)
                     }
+                    "schedulePartnerReminder" -> {
+                        Reminders.replacePartner(this, call.arguments as? String ?: "[]")
+                        result.success(null)
+                    }
+                    "shareText" -> shareText(call.arguments as? String, result)
                     "bioAvailable" -> result.success(biometrics.available())
                     "bioEnroll" -> biometrics.enroll(call.arguments as String, result)
                     "bioUnlock" -> biometrics.unlock(call.argument<String>("iv")!!, call.argument<String>("ct")!!, result)
@@ -89,6 +94,25 @@ class MainActivity : FlutterFragmentActivity() {
             updater.handle(call, result)
         }
         EventChannel(messenger, "com.laine.app/update_progress").setStreamHandler(updater)
+
+        val relay = PartnerRelay()
+        MethodChannel(messenger, "com.laine.app/partner_relay").setMethodCallHandler { call, result ->
+            relay.handle(call, result)
+        }
+    }
+
+    /** Android share sheet for a plain-text message (the partner invite). */
+    private fun shareText(text: String?, result: MethodChannel.Result) {
+        if (text.isNullOrBlank()) {
+            result.error("bad_args", "Nothing to share", null)
+            return
+        }
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        startActivity(Intent.createChooser(send, null))
+        result.success(true)
     }
 
     override fun onResume() {

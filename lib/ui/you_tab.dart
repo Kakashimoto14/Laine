@@ -7,14 +7,17 @@ import '../data/vault_service.dart';
 import '../engine/copy.dart';
 import '../engine/models.dart';
 import '../engine/reminders.dart';
+import '../state/partner_state.dart';
 import '../state/session.dart';
 import '../state/update_state.dart';
 import '../theme/laine_theme.dart';
 import 'ask_sheet.dart';
+import 'flo_wizard.dart';
 import 'glyphs.dart';
 import 'lock_screen.dart' show PinDots, PinKeypad;
 import 'native.dart';
 import 'painters.dart';
+import 'partner_screens.dart';
 import 'report_sheet.dart';
 import 'sheets.dart';
 import 'update_card.dart';
@@ -50,7 +53,6 @@ class YouTab extends ConsumerWidget {
     final session = ref.watch(sessionProvider);
     final snap = session.snapshot;
     if (snap == null) return const SizedBox.shrink();
-    final notifier = ref.read(sessionProvider.notifier);
     final real = session.kind == VaultKind.real;
 
     final children = <Widget>[
@@ -77,78 +79,50 @@ class YouTab extends ConsumerWidget {
         child: Column(children: [
           LinkRow(
             icon: Icons.description_outlined,
-            title: 'One-page OB-GYN report',
-            sub: 'Copy or save a clean summary for your doctor',
+            title: 'OB-GYN Report',
+            sub: 'A clean one-page summary for your doctor',
             onTap: () => showReportSheet(context),
           ),
           LinkRow(
             icon: Icons.chat_bubble_outline,
             tone: Tone.sage,
-            title: 'Ask Laine offline',
-            sub: 'Guided answers from the library on this phone',
+            title: 'Ask Laine',
+            sub: 'Private · Stays on this phone',
             onTap: () => showAskSheet(context),
           ),
         ]),
       ),
-      LaineCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const CardTitle('Life stage', icon: Icons.layers_outlined, sub: 'Changes predictions and content'),
-          for (final st in lifeStages) ...[
-            _StageRow(info: st, on: st.mode == snap.mode, onTap: () => notifier.setLifeStage(st.mode)),
-            const SizedBox(height: 8),
-          ],
-        ]),
+      _GroupRow(
+        key: const ValueKey('you-group-health'),
+        icon: Icons.layers_outlined,
+        tone: Tone.rose,
+        title: 'My Health & Life Stage',
+        sub: '${lifeStageName(snap.mode)} · Condition diaries',
+        onTap: () => openYouSection(context, YouSection.health),
       ),
-      LaineCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const CardTitle('Tracking for my doctor',
-              icon: Icons.monitor_heart_outlined, sub: 'Turns on condition diaries. Laine never labels you with a condition.'),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final MapEntry(key: label, value: code) in _conditions.entries)
-              LaineChip(
-                key: ValueKey('condition-$code'),
-                label: label,
-                on: snap.conditions.contains(code),
-                onTap: () {
-                  final next = {...snap.conditions};
-                  if (!next.remove(code)) next.add(code);
-                  notifier.setConditions(next);
-                },
-              ),
-          ]),
-          if (snap.conditions.contains('pcos'))
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Text('With PCOS on, predictions use a wider range, because cycles can vary more.',
-                  style: TextStyle(fontSize: 13, color: c.mute)),
-            ),
-        ]),
+      _GroupRow(
+        key: const ValueKey('you-group-partner'),
+        icon: Icons.people_outline,
+        tone: Tone.mauve,
+        title: 'Partner Mode & Reminders',
+        sub: real ? 'Partner link, reminders and theme' : 'Reminders and theme',
+        onTap: () => openYouSection(context, YouSection.partner),
       ),
-      if (real) const _RemindersCard(),
-      LaineCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const CardTitle('Theme', icon: Icons.wb_sunny_outlined),
-          ThemeChoice(dusk: session.dusk, onChanged: notifier.setDusk),
-        ]),
+      _GroupRow(
+        key: const ValueKey('you-group-privacy'),
+        icon: Icons.shield_outlined,
+        tone: Tone.sage,
+        title: 'Privacy, Vault & Disguise',
+        sub: 'PIN, decoy, fingerprint, privacy monitor',
+        onTap: () => openYouSection(context, YouSection.privacy),
       ),
-      _DiscretionCard(real: real),
-      if (real) const _BackupCard(),
-      const _UpdatesCard(),
-      const _PrivacyMonitor(),
-      LaineCard(
-        child: SizedBox(
-          width: double.infinity,
-          child: PillButton(
-            key: const ValueKey('delete-everything'),
-            label: 'Delete everything',
-            icon: Icons.delete_outline,
-            kind: PillKind.line,
-            onPressed: () async {
-              final ok = await confirmDeleteEverything(context);
-              if (ok == true) await notifier.deleteEverything();
-            },
-          ),
-        ),
+      _GroupRow(
+        key: const ValueKey('you-group-data'),
+        icon: Icons.sync_alt,
+        tone: Tone.peach,
+        title: 'Switch from Flo, Backup & Updates',
+        sub: real ? 'Import history, 12-word backup, app updates' : 'App updates',
+        onTap: () => openYouSection(context, YouSection.data),
       ),
       Text(
         'Laine is not a method of birth control and does not diagnose any condition. Talk to a doctor about anything that worries you.',
@@ -162,6 +136,178 @@ class YouTab extends ConsumerWidget {
       children: [
         for (final w in children) ...[w, const SizedBox(height: 12)],
       ],
+    );
+  }
+}
+
+/// One of the four grouped rows on You.
+class _GroupRow extends StatelessWidget {
+  const _GroupRow({super.key, required this.icon, required this.tone, required this.title, required this.sub, required this.onTap});
+  final IconData icon;
+  final Tone tone;
+  final String title;
+  final String sub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    return Semantics(
+      button: true,
+      child: LaineCard(
+        onTap: onTap,
+        child: Row(children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: c.tintFor(tone), shape: BoxShape.circle),
+            child: Icon(icon, size: 22, color: c.inkFor(tone)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
+              const SizedBox(height: 2),
+              Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, color: c.mute)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Icon(Icons.chevron_right, color: c.mute),
+        ]),
+      ),
+    );
+  }
+}
+
+enum YouSection { health, partner, privacy, data }
+
+String _sectionTitle(YouSection s) => switch (s) {
+      YouSection.health => 'My Health & Life Stage',
+      YouSection.partner => 'Partner Mode & Reminders',
+      YouSection.privacy => 'Privacy, Vault & Disguise',
+      YouSection.data => 'Switch from Flo, Backup & Updates',
+    };
+
+/// Opens a You sub-screen. It closes itself when the vault locks.
+Future<void> openYouSection(BuildContext context, YouSection section) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => YouSectionScreen(section: section)));
+
+class YouSectionScreen extends ConsumerWidget {
+  const YouSectionScreen({super.key, required this.section});
+  final YouSection section;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.laine;
+    final session = ref.watch(sessionProvider);
+    final snap = session.snapshot;
+    final notifier = ref.read(sessionProvider.notifier);
+    final real = session.kind == VaultKind.real;
+    final children = snap == null
+        ? const <Widget>[]
+        : switch (section) {
+            YouSection.health => <Widget>[
+                LaineCard(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const CardTitle('Life stage', icon: Icons.layers_outlined, sub: 'Changes predictions and content'),
+                    for (final st in lifeStages) ...[
+                      _StageRow(info: st, on: st.mode == snap.mode, onTap: () => notifier.setLifeStage(st.mode)),
+                      const SizedBox(height: 8),
+                    ],
+                  ]),
+                ),
+                LaineCard(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const CardTitle('Tracking for my doctor',
+                        icon: Icons.monitor_heart_outlined, sub: 'Turns on condition diaries. Laine never labels you with a condition.'),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final MapEntry(key: label, value: code) in _conditions.entries)
+                        LaineChip(
+                          key: ValueKey('condition-$code'),
+                          label: label,
+                          on: snap.conditions.contains(code),
+                          onTap: () {
+                            final next = {...snap.conditions};
+                            if (!next.remove(code)) next.add(code);
+                            notifier.setConditions(next);
+                          },
+                        ),
+                    ]),
+                    if (snap.conditions.contains('pcos'))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Text('With PCOS on, predictions use a wider range, because cycles can vary more.',
+                            style: TextStyle(fontSize: 13, color: c.mute)),
+                      ),
+                  ]),
+                ),
+              ],
+            YouSection.partner => <Widget>[
+                if (real) const PartnerModeCard(),
+                if (real) const _RemindersCard(),
+                LaineCard(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const CardTitle('Theme', icon: Icons.wb_sunny_outlined),
+                    ThemeChoice(dusk: session.dusk, onChanged: notifier.setDusk),
+                  ]),
+                ),
+              ],
+            YouSection.privacy => <Widget>[
+                _DiscretionCard(real: real),
+                const _PrivacyMonitor(),
+                LaineCard(
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: PillButton(
+                      key: const ValueKey('delete-everything'),
+                      label: 'Delete everything',
+                      icon: Icons.delete_outline,
+                      kind: PillKind.line,
+                      onPressed: () async {
+                        final ok = await confirmDeleteEverything(context);
+                        if (ok != true) return;
+                        if (real) await ref.read(partnerOwnerProvider.notifier).disconnect();
+                        await notifier.deleteEverything();
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            YouSection.data => <Widget>[
+                if (real)
+                  LaineCard(
+                    key: const ValueKey('switch-from-flo-card'),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const CardTitle('Switch from Flo',
+                          icon: Icons.sync_alt, tone: Tone.peach, sub: 'Bring your past periods. Everything stays on this phone.'),
+                      PillButton(
+                        key: const ValueKey('open-flo-wizard'),
+                        label: 'Import past periods',
+                        kind: PillKind.line,
+                        onPressed: () => showSwitchFromFlo(context),
+                      ),
+                    ]),
+                  ),
+                if (real) const _BackupCard(),
+                const _UpdatesCard(),
+              ],
+          };
+    return Scaffold(
+      backgroundColor: c.bg,
+      appBar: AppBar(
+        backgroundColor: c.bg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: c.ink,
+        title: Text(_sectionTitle(section), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c.ink)),
+      ),
+      body: ListView(
+        key: const PageStorageKey('you-sub-scroll'),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 48),
+        children: [
+          for (final w in children) ...[w, const SizedBox(height: 12)],
+        ],
+      ),
     );
   }
 }
@@ -653,9 +799,19 @@ class _PrivacyMonitor extends ConsumerWidget {
     final status = ref.watch(privacyStatusProvider).value;
     final perms = status?.permissions;
     final cipher = status?.cipher;
+    final linked = ref.watch(partnerOwnerProvider.select((p) => p.linked)) &&
+        ref.watch(sessionProvider.select((s) => s.kind)) == VaultKind.real;
     final rows = <(String, String)>[
-      ('Health data sent online', 'Never (0 bytes)'),
-      ('Network scope', perms == null || perms.internet ? 'GitHub Releases updater only' : 'None'),
+      ('Health data sent online', linked ? 'E2EE Partner Sync only (unreadable by server)' : 'Never (0 bytes)'),
+      ('Partner sync', linked ? 'On · end-to-end encrypted' : 'Off'),
+      (
+        'Network scope',
+        perms != null && !perms.internet
+            ? 'None'
+            : linked
+                ? 'GitHub Releases updater + encrypted partner relay'
+                : 'GitHub Releases updater only'
+      ),
       ('Encrypted database', status == null ? 'Checking…' : (cipher == null ? 'Unavailable' : 'On · $cipher')),
       ('Trackers, ads or analytics', 'None'),
       ('Cloud backup of app data', 'Off'),
@@ -678,9 +834,12 @@ class _PrivacyMonitor extends ConsumerWidget {
           ),
         const SizedBox(height: 6),
         Text(
-          'Your entries live in an encrypted SQLite database on this phone, with the key in the Android Keystore. '
-          'The only network code is the updater, which talks to GitHub Releases to fetch Laine updates and checks '
-          'each download against its SHA-256. No account, no tracking.',
+          linked
+              ? 'Your entries live in an encrypted database on this phone. Partner sync sends only what you chose to share, '
+                  'encrypted on this phone with a key the relay never sees. The updater talks only to GitHub Releases. No tracking.'
+              : 'Your entries live in an encrypted SQLite database on this phone, with the key in the Android Keystore. '
+                  'The only network code in use is the updater, which talks to GitHub Releases and checks each download '
+                  'against its SHA-256. Partner sync stays off until you link a partner. No account, no tracking.',
           style: TextStyle(fontSize: 13, height: 1.4, color: c.ink),
         ),
       ]),

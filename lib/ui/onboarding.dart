@@ -1,0 +1,165 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../engine/copy.dart';
+import '../state/onboarding_state.dart';
+import '../theme/laine_theme.dart';
+import 'flo_wizard.dart';
+import 'painters.dart';
+import 'widgets.dart';
+
+/// Warm 60-second first run: welcome and privacy promise, then life stage and history.
+/// The PIN step (LockScreen setup) comes last and creates the vault.
+class OnboardingScreen extends ConsumerWidget {
+  const OnboardingScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.laine;
+    final o = ref.watch(onboardingProvider);
+    final n = ref.read(onboardingProvider.notifier);
+    final body = switch (o.step) {
+      OnboardingStep.welcome => _welcome(context, c, n),
+      OnboardingStep.lifeStage => _lifeStage(context, c, o, n),
+      _ => _history(context, c, o, n),
+    };
+    final index = o.step.index + 1;
+    return Scaffold(
+      backgroundColor: c.bg,
+      body: SafeArea(
+        child: Column(children: [
+          if (o.step != OnboardingStep.welcome)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 16, 0),
+              child: Row(children: [
+                IconButton(
+                  key: const ValueKey('onboarding-back'),
+                  tooltip: 'Back',
+                  onPressed: n.back,
+                  icon: Icon(Icons.arrow_back, color: c.ink),
+                ),
+                const Spacer(),
+                Text('Step $index of 4', style: TextStyle(fontSize: 13, color: c.mute)),
+              ]),
+            ),
+          Expanded(
+            child: ListView(
+              key: ValueKey('onboarding-${o.step.name}'),
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+              children: [body],
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _welcome(BuildContext context, LaineColors c, OnboardingNotifier n) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 24),
+          Center(child: LaineMark(color: c.rose, size: 56)),
+          const SizedBox(height: 16),
+          Text('Welcome to Laine',
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.9, color: c.ink)),
+          const SizedBox(height: 8),
+          Text('Private by design. Stored only on this phone.',
+              key: const ValueKey('privacy-promise'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16, color: c.mute)),
+          const SizedBox(height: 28),
+          PillButton(
+            key: const ValueKey('onboarding-track'),
+            label: 'Track my cycle / health',
+            big: true,
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              n.go(OnboardingStep.lifeStage);
+            },
+          ),
+          const SizedBox(height: 12),
+          PillButton(
+            key: const ValueKey('onboarding-partner'),
+            label: "I'm a partner (enter 6-digit code)",
+            kind: PillKind.line,
+            big: true,
+            onPressed: () => n.choosePartner(true),
+          ),
+          const SizedBox(height: 20),
+          Text('No account. No ads. No tracking.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: c.mute)),
+        ],
+      );
+
+  Widget _lifeStage(BuildContext context, LaineColors c, OnboardingState o, OnboardingNotifier n) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('What are you tracking?', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: c.ink)),
+          const SizedBox(height: 4),
+          Text('You can change this any time.', style: TextStyle(fontSize: 15, color: c.mute)),
+          const SizedBox(height: 16),
+          for (final st in lifeStages) ...[
+            LaineCard(
+              key: ValueKey('onboarding-stage-${st.mode.name}'),
+              ring: st.mode == o.mode,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                n.setMode(st.mode);
+              },
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(st.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
+                    Text(st.note, style: TextStyle(fontSize: 13.5, color: c.mute)),
+                  ]),
+                ),
+                if (st.mode == o.mode) Icon(Icons.check_circle, color: c.rose),
+              ]),
+            ),
+            const SizedBox(height: 8),
+          ],
+          const SizedBox(height: 12),
+          PillButton(key: const ValueKey('onboarding-next'), label: 'Continue', big: true, onPressed: () => n.go(OnboardingStep.history)),
+        ],
+      );
+
+  Widget _history(BuildContext context, LaineColors c, OnboardingState o, OnboardingNotifier n) {
+    final h = o.history;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Add your history', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: c.ink)),
+        const SizedBox(height: 4),
+        Text('Past periods make your first predictions sharper.', style: TextStyle(fontSize: 15, color: c.mute)),
+        const SizedBox(height: 16),
+        LaineCard(
+          key: const ValueKey('onboarding-flo'),
+          tone: h == null ? null : Tone.sage,
+          onTap: () => showSwitchFromFlo(context, onPlan: n.setHistory),
+          child: Row(children: [
+            Icon(h == null ? Icons.sync_alt : Icons.check_circle, color: h == null ? c.peachInk : c.sageInk),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(h == null ? 'Switch from Flo' : 'History ready', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
+                Text(h == null ? '30-second quick-tap or import your Flo file' : h.summary,
+                    style: TextStyle(fontSize: 13.5, color: c.mute)),
+              ]),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        PillButton(
+          key: const ValueKey('onboarding-continue'),
+          label: h == null ? 'Start fresh' : 'Continue',
+          big: true,
+          kind: h == null ? PillKind.line : PillKind.solid,
+          onPressed: () => n.go(OnboardingStep.pin),
+        ),
+        const SizedBox(height: 12),
+        Text('Next: create your PIN. Your history is saved only after your vault is created.',
+            textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.mute)),
+      ],
+    );
+  }
+}

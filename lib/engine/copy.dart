@@ -90,15 +90,15 @@ class HeroCopy {
       };
 }
 
-/// Trust-pill label under the hero.
+/// Bleeding past this many days in a row is "prolonged": Today and the check-in switch from
+/// normal tapering copy to calm check-in guidance.
+const int prolongedBleedDays = 7;
+
+/// Trust-pill label under the hero (the pill adds "See how").
 String trustLabel(Prediction p, int cyclesUsed) {
-  if (p.pill) return 'Pill pack schedule · Active';
-  final t = switch (p.confidence) {
-    Confidence.high => 'High-trust model',
-    Confidence.medium => 'Steady model',
-    Confidence.low => 'Still learning',
-  };
-  return '$t · $cyclesUsed ${cyclesUsed == 1 ? 'cycle' : 'cycles'}';
+  if (p.pill) return 'Pill pack schedule';
+  if (cyclesUsed < 2 || p.confidence == Confidence.low) return 'Learning your rhythm';
+  return 'Based on $cyclesUsed cycles';
 }
 
 HeroCopy heroFor({
@@ -161,13 +161,15 @@ HeroCopy heroFor({
   final teenMid = mode == LifeMode.teen && u.phase == UiPhase.fertile;
   final eyebrow = teenMid
       ? 'Mid-cycle · Body adjusting${u.cycleDay != null ? ' · Day ${u.cycleDay}' : ''}'
-      : '${_phaseName[u.phase]}${u.cycleDay != null ? ' · Cycle Day ${u.cycleDay}' : ''}';
+      : '${_phaseName[u.phase]}${u.cycleDay != null ? ' · Day ${u.cycleDay}' : ''}';
   if (isBleeding(day)) {
+    // Say the day once: in the eyebrow ("Day 3 of bleeding"), never again in the headline.
+    final long = (u.bleedDay ?? 0) > prolongedBleedDays;
     return HeroCopy(
       tone: Tone.rose,
-      eyebrow: eyebrow,
-      head: 'Period · Day ${u.bleedDay}',
-      sub: 'Log flow and symptoms to sharpen your next window',
+      eyebrow: 'Day ${u.bleedDay} of bleeding',
+      head: long ? 'A longer period' : 'On your period',
+      sub: long ? 'Worth a check-in · See below' : 'Log how you feel for sharper dates',
       cta: HeroCta.editPeriod,
       phase: u,
     );
@@ -186,6 +188,10 @@ HeroCopy heroFor({
     phase: u,
   );
 }
+
+/// Shown instead of tapering copy once bleeding runs past [prolongedBleedDays] days.
+const String prolongedBleedCopy =
+    'Bleeding for more than 7 days is longer than usual, and it is worth a check-in. Rest, drink plenty of water, and note how often your pads or tampons fill up. Share your doctor report with an OB-GYN. Get care today if you soak a pad every hour or feel dizzy.';
 
 /// "Your body today" (teen mode: "Your body is learning").
 String bodyCardTitle(LifeMode mode) => mode == LifeMode.teen ? 'Your body is learning' : 'Your body today';
@@ -212,6 +218,8 @@ String bodyToday({required LifeMode mode, required bool needsData, UiPhase? phas
   }
   if (mode == LifeMode.teen) {
     return switch (phase) {
+      UiPhase.period when (bleedDay ?? 1) > prolongedBleedDays =>
+        'A period that lasts more than 7 days is longer than usual. Rest, drink water, and keep track of how often you change pads. Tell a trusted adult and see a doctor, today if you soak a pad every hour or feel dizzy.',
       UiPhase.period =>
         'Your period is your body’s monthly reset. Cramps and tiredness are common, and warmth, water and rest can help. If pain stops you doing everyday things, tell a trusted adult.',
       UiPhase.fertile =>
@@ -228,9 +236,11 @@ String bodyToday({required LifeMode mode, required bool needsData, UiPhase? phas
       ? ' In perimenopause, hormone levels can rise and fall unpredictably, so this can vary more than it used to.'
       : '';
   final text = switch (phase) {
-    UiPhase.period => (bleedDay ?? 1) <= 2
-        ? 'Your uterus is shedding its lining, helped by prostaglandins, which is what causes cramps. Warmth, rest and gentle movement can help. Low energy today is completely okay.'
-        : 'Bleeding usually eases over the next few days as estrogen starts to rise again. Many people notice their energy slowly coming back.',
+    UiPhase.period => (bleedDay ?? 1) > prolongedBleedDays
+        ? prolongedBleedCopy
+        : (bleedDay ?? 1) <= 2
+            ? 'Your uterus is shedding its lining, helped by prostaglandins, which is what causes cramps. Warmth, rest and gentle movement can help. Low energy today is completely okay.'
+            : 'Bleeding usually eases over the next few days as estrogen starts to rise again. Many people notice their energy slowly coming back.',
     UiPhase.follicular =>
       'Estrogen is gently rising as your body prepares for ovulation. Many people feel clearer energy and lighter moods right now.',
     UiPhase.fertile =>

@@ -11,6 +11,7 @@ import '../engine/predictor.dart';
 import '../engine/rules.dart';
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
+import 'flo_wizard.dart';
 import 'glyphs.dart';
 import 'report_sheet.dart';
 import 'widgets.dart';
@@ -62,6 +63,10 @@ class InsightsTab extends ConsumerWidget {
       final inRange = lens.length >= 2 && lens.every((l) => l >= 24 && l <= 38);
       final pats = patterns(s.logs.values.toList(), s.starts, p.typical);
       final pm = m.pmdd;
+      // Until two full cycles exist, one warm progress card replaces the separate empty boxes,
+      // and the summary never shows population defaults as if they were personal history.
+      final learning = lens.length < 2;
+      final avgC = lens.isEmpty ? null : (lens.reduce((a, b) => a + b) / lens.length).round();
 
       children.addAll([
         LaineCard(
@@ -69,9 +74,11 @@ class InsightsTab extends ConsumerWidget {
             CardTitle('Cycle health summary',
                 icon: Icons.insights_outlined, sub: 'From ${lens.length} ${lens.length == 1 ? 'cycle' : 'cycles'} on this phone'),
             Row(children: [
-              Expanded(child: _Metric(label: 'Avg cycle', value: '${p.typical}d', tone: Tone.rose)),
+              Expanded(
+                  child: _Metric(
+                      key: const ValueKey('avg-cycle'), label: 'Avg cycle', value: avgC == null ? '—' : '${avgC}d', tone: Tone.rose)),
               const SizedBox(width: 8),
-              Expanded(child: _Metric(label: 'Avg period', value: avgP == null ? '–' : '${avgP}d', tone: Tone.rose)),
+              Expanded(child: _Metric(label: 'Avg period', value: avgP == null ? '—' : '${avgP}d', tone: Tone.rose)),
               const SizedBox(width: 8),
               Expanded(
                 child: _Metric(
@@ -88,18 +95,19 @@ class InsightsTab extends ConsumerWidget {
                 ),
               ),
             ]),
-            const SizedBox(height: 10),
-            Text(
-              inRange
-                  ? 'Every logged cycle sits within the usual 24–38 day adult range.'
-                  : lens.length < 2
-                      ? 'Log two full cycles to see your regularity.'
-                      : 'Some cycles fall outside 24–38 days. That is common, and the doctor report notes it if it keeps happening.',
-              style: TextStyle(fontSize: 13.5, color: c.mute),
-            ),
+            if (!learning) ...[
+              const SizedBox(height: 10),
+              Text(
+                inRange
+                    ? 'Every logged cycle sits within the usual 24–38 day adult range.'
+                    : 'Some cycles fall outside 24–38 days. That is common, and the doctor report notes it if it keeps happening.',
+                style: TextStyle(fontSize: 13.5, color: c.mute),
+              ),
+            ],
           ]),
         ),
-        LaineCard(
+        if (learning) _RhythmProgress(cycles: lens.length),
+        if (!learning) LaineCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const CardTitle('Cycle history', icon: Icons.calendar_month_outlined, sub: 'Shaded zone: usual adult range, 24–38 days'),
             if (gaps.isEmpty)
@@ -114,15 +122,16 @@ class InsightsTab extends ConsumerWidget {
               ),
           ]),
         ),
-        Semantics(
-          header: true,
-          child: Text('Patterns found on this phone', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink)),
-        ),
-        if (pats.isEmpty)
+        if (!learning || pats.isNotEmpty)
+          Semantics(
+            header: true,
+            child: Text('Patterns found on this phone', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink)),
+          ),
+        if (pats.isEmpty && !learning)
           LaineCard(child: Text('Keep logging. Patterns appear after a few cycles.', style: TextStyle(fontSize: 15, color: c.mute)))
         else
           for (final (i, x) in pats.indexed) _PatternCard(pattern: x, index: i),
-        _MoodDiary(pm: pm),
+        if (!learning || pm.ready) _MoodDiary(pm: pm),
         if (s.mode == LifeMode.peri) const _PeriScore(),
       ]);
     }
@@ -139,7 +148,7 @@ class InsightsTab extends ConsumerWidget {
 }
 
 class _Metric extends StatelessWidget {
-  const _Metric({required this.label, required this.tone, this.value, this.child});
+  const _Metric({super.key, required this.label, required this.tone, this.value, this.child});
   final String label;
   final Tone tone;
   final String? value;
@@ -293,6 +302,44 @@ class _PatternCard extends StatelessWidget {
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// The single "Getting to know your rhythm" card shown until two full cycles are logged.
+class _RhythmProgress extends StatelessWidget {
+  const _RhythmProgress({required this.cycles});
+  final int cycles;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    return LaineCard(
+      key: const ValueKey('rhythm-progress'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        CardTitle('Getting to know your rhythm', icon: Icons.spa_outlined, sub: '$cycles of 2 cycles logged'),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: LinearProgressIndicator(
+            value: cycles / 2,
+            minHeight: 8,
+            backgroundColor: c.roseTint,
+            valueColor: AlwaysStoppedAnimation(c.rose),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Your cycle history, patterns and mood comparison appear here after two full cycles. Keep logging, or bring your past periods with you.',
+          style: TextStyle(fontSize: 15, height: 1.45, color: c.ink),
+        ),
+        const SizedBox(height: 12),
+        PillButton(
+          key: const ValueKey('insights-flo'),
+          label: 'Coming from Flo? Import past periods',
+          kind: PillKind.line,
+          onPressed: () => showSwitchFromFlo(context),
+        ),
+      ]),
     );
   }
 }

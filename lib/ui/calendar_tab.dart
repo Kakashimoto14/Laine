@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -134,6 +135,7 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
               intimacyDays: s.showIntimacy ? s.intimacy.map((x) => x.day).toSet() : const {},
               symptomDays: s.logs.values.where((l) => l.symptoms.isNotEmpty).map((l) => l.day).toSet(),
               onTap: (d) {
+                HapticFeedback.selectionClick();
                 if (_edit) {
                   notifier.togglePeriodDay(d);
                 } else {
@@ -272,7 +274,8 @@ class _MonthGrid extends StatelessWidget {
                   edit: edit,
                   logged: logged,
                   predicted: predicted != null && predicted!.contains(d) && !logged && d >= today,
-                  fertile: fertile?.contains(d) ?? false,
+                  // Logged bleeding days stay clean: no fertile underline on top of a period.
+                  fertile: !logged && (fertile?.contains(d) ?? false),
                   intimacy: intimacyDays.contains(d),
                   symptoms: symptomDays.contains(d),
                   onTap: () => onTap(d),

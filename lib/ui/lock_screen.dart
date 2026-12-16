@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/vault_service.dart';
+import '../state/onboarding_state.dart';
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
 import 'painters.dart';
+import 'widgets.dart';
 
 enum _Step { enterPin, createPin, confirmPin, askDecoy, createDecoy, confirmDecoy }
 
@@ -118,7 +120,8 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   Future<void> _finishSetup(String? decoy) async {
     setState(() => _busy = true);
     try {
-      await ref.read(sessionProvider.notifier).setUp(_realPin!, decoy);
+      final o = ref.read(onboardingProvider);
+      await ref.read(sessionProvider.notifier).setUp(_realPin!, decoy, mode: o.mode, history: o.history, biometric: o.biometric);
     } on PinSetupError catch (e) {
       if (!mounted) return;
       setState(() {
@@ -174,6 +177,12 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                     child: Text(_busy ? 'Opening your vault…' : _prompt, style: TextStyle(fontSize: 15, color: c.mute)),
                   ),
                   if (asking) ..._decoyChoice(c) else ..._keypadArea(c),
+                  if (widget.setup && _step == _Step.createPin && !_busy)
+                    TextButton(
+                      key: const ValueKey('setup-back'),
+                      onPressed: () => ref.read(onboardingProvider.notifier).back(),
+                      child: Text('Back', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.roseInk)),
+                    ),
                 ],
               ),
             ),
@@ -197,6 +206,17 @@ class _LockScreenState extends ConsumerState<LockScreen> {
         _ChoiceButton(label: 'Set a decoy PIN', solid: true, onTap: () => setState(() => _step = _Step.createDecoy)),
         const SizedBox(height: 10),
         _ChoiceButton(label: 'Not now', solid: false, onTap: _busy ? null : () => _finishSetup(null)),
+        const SizedBox(height: 16),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: LaineSwitchRow(
+            key: const ValueKey('setup-biometric'),
+            label: 'Unlock with fingerprint or face',
+            hint: 'Opens your real vault only. Your PIN always works too.',
+            value: ref.watch(onboardingProvider).biometric,
+            onChanged: (v) => ref.read(onboardingProvider.notifier).setBiometric(v),
+          ),
+        ),
       ];
 
   List<Widget> _keypadArea(LaineColors c) => [

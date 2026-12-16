@@ -12,6 +12,8 @@ const Map<String, IconData> _icons = {
   'shieldOff': Icons.remove_moderator,
   'question': Icons.help_outline,
   'flame': Icons.local_fire_department,
+  'desireUp': Icons.trending_up_rounded,
+  'desireDown': Icons.trending_down_rounded,
   'ember': Icons.whatshot_outlined,
   'link': Icons.link,
   'leaf': Icons.spa_outlined,

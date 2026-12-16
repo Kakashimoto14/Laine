@@ -148,6 +148,23 @@ class Reminders extends Table with SyncColumns {
   IntColumn get minuteOfDay => integer().withDefault(const Constant(1200))();
 }
 
+/// Her Partner Mode link (schema v3, real vault only; at most one row). The room key and write
+/// token are not stored here: they live in Keystore-backed secure storage. [dirty] queues an
+/// update made offline so it is pushed when the connection returns.
+@DataClassName('PartnerLinkRow')
+class PartnerLinks extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get roomId => text()();
+  IntColumn get linkedAt => integer()();
+  IntColumn get lastSyncAt => integer().nullable()();
+  BoolColumn get dirty => boolean().withDefault(const Constant(true))();
+
+  /// JSON of PartnerScopes.
+  TextColumn get scopes => text().withDefault(const Constant('{}'))();
+  TextColumn get careSignal => text().nullable()();
+  IntColumn get careDay => integer().nullable()();
+}
+
 @DriftDatabase(tables: [
   Profiles,
   DayLogs,
@@ -159,12 +176,13 @@ class Reminders extends Table with SyncColumns {
   Predictions,
   SyncOps,
   Reminders,
+  PartnerLinks,
 ])
 class LaineDatabase extends _$LaineDatabase {
   LaineDatabase(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -174,6 +192,7 @@ class LaineDatabase extends _$LaineDatabase {
         },
         onUpgrade: (m, from, to) async {
           if (from < 2) await m.createTable(reminders);
+          if (from < 3) await m.createTable(partnerLinks);
         },
       );
 }

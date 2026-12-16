@@ -7,11 +7,20 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 class LibraryArticle {
-  const LibraryArticle(this.id, this.title, this.tags, this.body);
+  const LibraryArticle(this.id, this.title, this.tags, this.body, {this.answer, this.points = const []});
   final String id;
   final String title;
   final String tags;
+
+  /// The whole answer as one paragraph (used for search, the PDF and screen readers).
   final String body;
+
+  /// Bottom line first (1–2 sentences), then 2–3 short bullets: built for 5-second scanning.
+  final String? answer;
+  final List<String> points;
+
+  /// Words in the full answer (target 35–65).
+  int get words => body.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
 }
 
 class AskLibrary {
@@ -26,7 +35,14 @@ class AskLibrary {
       m['status'] as String? ?? libraryReviewStatus,
       [
         for (final a in list)
-          LibraryArticle(a['id'] as String, a['title'] as String, a['tags'] as String, a['body'] as String),
+          LibraryArticle(
+            a['id'] as String,
+            a['title'] as String,
+            a['tags'] as String,
+            a['body'] as String,
+            answer: a['answer'] as String?,
+            points: [for (final x in (a['points'] as List<dynamic>? ?? const [])) x as String],
+          ),
       ],
     );
   }
