@@ -436,9 +436,9 @@ class PartnerViewerNotifier extends Notifier<PartnerViewerState> {
     final old = await prefs.partnerViewer() ?? {};
     await prefs.setPartnerViewer({
       ...old,
-      if (room != null) 'roomId': room.roomId,
-      if (room != null) 'roomKey': room.roomKeyHex,
-      if (payload != null) 'payload': payload,
+      'roomId': ?room?.roomId,
+      'roomKey': ?room?.roomKeyHex,
+      'payload': ?payload,
       'syncedAt': state.syncedAt?.millisecondsSinceEpoch,
       'ended': state.ended,
       'checked': state.checked.toList(),
