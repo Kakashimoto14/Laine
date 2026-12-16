@@ -1,8 +1,11 @@
 // Engine and clinical-rule checks. The first 16 mirror the verified v2.4 prototype suite;
 // the rest cover the Milestone 1 rules (pill schedule, teen copy, pregnancy gating, PMDD
 // report sync, mood-weight counting, crisis copy and spelling).
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:laine/data/repository.dart';
+import 'package:laine/engine/ask.dart';
 import 'package:laine/engine/copy.dart';
 import 'package:laine/engine/dates.dart';
 import 'package:laine/engine/models.dart';
@@ -36,6 +39,8 @@ Prediction run(List<int> starts, {LifeMode mode = LifeMode.cycling, Set<String> 
     ));
 
 int width(DayRange r) => r.hi - r.lo;
+
+final List<LibraryArticle> askArticles = AskLibrary.fromJson(File(libraryAssetPath).readAsStringSync()).articles;
 
 void main() {
   final reg = run(startsFrom([28, 29, 27, 30, 28, 29]));
@@ -142,9 +147,9 @@ void main() {
     });
 
     test('14. Assistant routes crisis words to help', () {
-      expect(ask('I want to end my life').crisis, isTrue);
-      expect(ask('gusto kong magpakamatay').crisis, isTrue);
-      expect(ask('How heavy is too heavy?').results.first.id, 'heavy');
+      expect(ask('I want to end my life', askArticles).crisis, isTrue);
+      expect(ask('gusto kong magpakamatay', askArticles).crisis, isTrue);
+      expect(ask('How heavy is too heavy?', askArticles).results.first.id, 'heavy');
     });
 
     test('15. Missed pill + unprotected sex gives calm, Philippines-specific EC guidance', () {
@@ -271,7 +276,7 @@ void main() {
         for (final m in LifeMode.values)
           for (final ph in [...UiPhase.values, null]) bodyToday(mode: m, needsData: false, phase: ph, week: 20),
         noSignalCallout,
-        ...healthLibrary.map((a) => a.body),
+        ...askArticles.map((a) => a.body),
       ].join(' ').toLowerCase();
       for (final uk in ['practise', 'colour', 'personalis', 'behaviour', 'favourite', 'programme', 'centre']) {
         expect(all, isNot(contains(uk)), reason: uk);

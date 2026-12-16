@@ -128,20 +128,22 @@ class _PillButtonState extends State<PillButton> {
                   ? [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 4))]
                   : null,
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (widget.icon != null) ...[Icon(widget.icon, size: 18, color: fg), const SizedBox(width: 6)],
-                Flexible(
-                  child: Text(
-                    widget.label,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: fg, fontSize: widget.big ? 17 : 15, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
+            // Works both in bounded parents (the label wraps) and in a Row's unbounded slot.
+            child: LayoutBuilder(builder: (context, box) {
+              final text = Text(
+                widget.label,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: fg, fontSize: widget.big ? 17 : 15, fontWeight: FontWeight.w700),
+              );
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (widget.icon != null) ...[Icon(widget.icon, size: 18, color: fg), const SizedBox(width: 6)],
+                  if (box.hasBoundedWidth) Flexible(child: text) else text,
+                ],
+              );
+            }),
           ),
         ),
       ),
@@ -170,35 +172,215 @@ class RoundIconButton extends StatelessWidget {
       );
 }
 
-/// Opens a Laine bottom sheet whose enter/exit respects reduced motion.
-Future<T?> showLaineSheet<T>(BuildContext context, {required String title, required WidgetBuilder builder}) {
+/// Circular close button for sheet headers (48 × 48 tap target).
+class SheetCloseButton extends StatelessWidget {
+  const SheetCloseButton({super.key, this.onPressed});
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    return Semantics(
+      button: true,
+      label: 'Close',
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: const ValueKey('sheet-close'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed ?? () => Navigator.of(context).maybePop(),
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Center(
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(color: c.card, shape: BoxShape.circle, border: Border.all(color: c.line)),
+              child: Icon(Icons.close, size: 20, color: c.ink),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Solid sheet header: grab handle, title and a close button. Never translucent.
+class SheetHeader extends StatelessWidget {
+  const SheetHeader({super.key, required this.title, this.leading, this.bottom});
+  final String title;
+  final Widget? leading;
+  final Widget? bottom;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    return Container(
+      color: c.bg,
+      padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          width: 40,
+          height: 5,
+          decoration: BoxDecoration(color: c.line, borderRadius: BorderRadius.circular(999)),
+        ),
+        const SizedBox(height: 6),
+        Row(children: [
+          if (leading != null) Expanded(child: leading!) else
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: c.ink)),
+              ),
+            ),
+          const SheetCloseButton(),
+        ]),
+        if (bottom != null) ...[const SizedBox(height: 8), bottom!],
+      ]),
+    );
+  }
+}
+
+/// Opens a Laine bottom sheet: fully opaque canvas surface (alpha 1.0), solid header with a
+/// close button, and enter/exit motion that respects reduced motion.
+Future<T?> showLaineSheet<T>(
+  BuildContext context, {
+  required String title,
+  required WidgetBuilder builder,
+  bool full = false,
+}) =>
+    showLaineRawSheet<T>(
+      context,
+      full: full,
+      builder: (ctx) => Column(
+        mainAxisSize: full ? MainAxisSize.max : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SheetHeader(title: title),
+          Divider(height: 1, thickness: 1, color: ctx.laine.line),
+          Flexible(
+            fit: full ? FlexFit.tight : FlexFit.loose,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + MediaQuery.viewPaddingOf(ctx).bottom),
+              child: builder(ctx),
+            ),
+          ),
+        ],
+      ),
+    );
+
+/// Lower-level sheet: the builder supplies the whole layout (used by the logger).
+Future<T?> showLaineRawSheet<T>(BuildContext context, {required WidgetBuilder builder, bool full = false}) {
   final reduce = MediaQuery.disableAnimationsOf(context);
+  final c = context.laine;
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    backgroundColor: c.bg,
+    showDragHandle: false,
+    clipBehavior: Clip.antiAlias,
     sheetAnimationStyle: reduce
         ? AnimationStyle.noAnimation
         : const AnimationStyle(duration: Duration(milliseconds: 240), reverseDuration: Duration(milliseconds: 200)),
     builder: (ctx) {
-      final c = ctx.laine;
-      return ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.88),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.viewPaddingOf(ctx).bottom),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: c.ink)),
-              ),
-              const SizedBox(height: 14),
-              builder(ctx),
-            ],
-          ),
-        ),
+      final h = MediaQuery.sizeOf(ctx).height;
+      final body = Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+        child: builder(ctx),
       );
+      return full
+          ? SizedBox(height: h * 0.94, child: body)
+          : ConstrainedBox(constraints: BoxConstraints(maxHeight: h * 0.9), child: body);
     },
   );
+}
+
+/// Pill-shaped toggle chip (44 px minimum height).
+class LaineChip extends StatelessWidget {
+  const LaineChip({super.key, required this.label, required this.on, required this.onTap, this.tone});
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+  final Tone? tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    final t = tone ?? Tone.rose;
+    final solid = switch (t) {
+      Tone.rose => c.roseSolid,
+      Tone.sage => c.sageSolid,
+      Tone.peach => c.peachInk,
+      Tone.mauve => c.mauveInk,
+    };
+    final onColor = switch (t) {
+      Tone.rose => c.onRose,
+      Tone.sage => c.onSage,
+      _ => c.bg,
+    };
+    return Semantics(
+      button: true,
+      selected: on,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: context.motion(180),
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: on ? solid : c.card,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: on ? solid : c.line),
+          ),
+          child: Text(label,
+              maxLines: 2,
+              softWrap: true,
+              style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: on ? onColor : c.ink)),
+        ),
+      ),
+    );
+  }
+}
+
+/// A labeled switch row with an optional hint (48 px minimum height).
+class LaineSwitchRow extends StatelessWidget {
+  const LaineSwitchRow({super.key, required this.label, this.hint, required this.value, this.onChanged});
+  final String label;
+  final String? hint;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.ink)),
+              if (hint != null) Text(hint!, style: TextStyle(fontSize: 13, color: c.mute, height: 1.35)),
+            ]),
+          ),
+          const SizedBox(width: 12),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeThumbColor: c.onSage,
+            activeTrackColor: c.sageSolid,
+            inactiveThumbColor: c.mute,
+            inactiveTrackColor: c.line,
+          ),
+        ]),
+      ),
+    );
+  }
 }

@@ -1,44 +1,28 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../engine/catalog.dart';
 import '../engine/copy.dart';
 import '../engine/dates.dart';
 import '../engine/models.dart';
 import '../engine/predictor.dart';
 import '../engine/rules.dart';
 import '../state/session.dart';
+import '../state/ui_state.dart';
 import '../theme/laine_theme.dart';
+import 'ask_sheet.dart';
+import 'logger_sheet.dart';
+import 'native.dart';
 import 'painters.dart';
 import 'sheets.dart';
 import 'widgets.dart';
 
-const Map<LifeMode, String> _modePill = {
-  LifeMode.pill: 'Pill mode',
-  LifeMode.pregnant: 'Pregnancy',
-  LifeMode.teen: 'First periods',
-  LifeMode.postpartum: 'After birth',
-  LifeMode.peri: 'Perimenopause',
-  LifeMode.ttc: 'Trying to conceive',
-};
-
-const MethodChannel _dialer = MethodChannel('com.laine.app/dial');
-
-/// Opens the phone's dialer with the number filled in. Needs no permission and no network.
-Future<void> dial(String number) async {
-  try {
-    await _dialer.invokeMethod<void>('dial', number.replaceAll(' ', ''));
-  } on PlatformException {
-    // No dialer on this device; the number stays visible on screen.
-  } on MissingPluginException {
-    // Not on Android (tests, desktop).
-  }
-}
-
-class TodayScreen extends ConsumerWidget {
-  const TodayScreen({super.key});
+/// The Today tab: week strip, hero, alerts (crisis help first), body card, life-stage cards,
+/// "My daily insights" and the footer disclaimer.
+class TodayTab extends ConsumerWidget {
+  const TodayTab({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,64 +31,32 @@ class TodayScreen extends ConsumerWidget {
     final int? selected = ref.watch(sessionProvider.select((s) => s.selected));
     final int sel = selected ?? todayDayNum;
     final c = context.laine;
-    ref.listen(sessionProvider.select((s) => s.toastSeq), (_, _) {
-      final msg = ref.read(sessionProvider).toast;
-      if (msg == null) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(msg), duration: const Duration(milliseconds: 2400)));
-    });
-    if (model == null) return Scaffold(backgroundColor: c.bg);
+    if (model == null) return const SizedBox.shrink();
 
     final s = model.snapshot;
-    final today = model.today;
-    final pill = _modePill[s.mode];
-    final week = s.lmpDay != null ? pregnancyWeek(s.lmpDay!, sel) : null;
+    final p = model.prediction;
+    final week = s.mode == LifeMode.pregnant && s.lmpDay != null ? pregnancyWeek(s.lmpDay!, todayDayNum) : null;
 
-    return Scaffold(
-      backgroundColor: c.bg,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _Header(sel: sel, today: today),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(16, 12, 16, 32 + MediaQuery.viewPaddingOf(context).bottom),
-                children: [
-                  if (pill != null)
-                    Center(
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                        decoration: BoxDecoration(color: c.roseTint, borderRadius: BorderRadius.circular(999)),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(Icons.layers_outlined, size: 15, color: c.roseInk),
-                          const SizedBox(width: 6),
-                          Text(pill, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.roseInk)),
-                        ]),
-                      ),
-                    ),
-                  _WeekStrip(model: model, sel: sel),
-                  const SizedBox(height: 8),
-                  _Hero(model: model, sel: sel),
-                  const SizedBox(height: 8),
-                  ..._alerts(context, ref, model),
-                  if (s.mode == LifeMode.pregnant && week != null) ..._pregnancyCards(context, week),
-                  if (s.mode == LifeMode.postpartum) _warnings(context, postpartumWarnings),
-                  _BodyToday(model: model, sel: sel, week: week),
-                  const SizedBox(height: 16),
-                  Text(
-                    disclaimer(s.mode),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12.5, color: c.mute),
-                  ),
-                ].expand((w) => [w, const SizedBox(height: 12)]).toList(),
-              ),
-            ),
-          ],
-        ),
+    final children = <Widget>[
+      if (p.live) _WeekStrip(model: model, sel: sel),
+      _Hero(model: model, sel: sel),
+      ..._alerts(context, ref, model),
+      _BodyToday(model: model, sel: sel, week: week),
+      if (s.mode == LifeMode.pregnant && week != null) ..._pregnancyCards(context, week),
+      if (s.mode == LifeMode.postpartum) _warnings(context, postpartumWarnings),
+      _DailyInsights(model: model, week: week),
+      Text(
+        disclaimer(s.mode),
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 12.5, color: c.mute),
       ),
+    ];
+    return ListView(
+      key: const PageStorageKey('today-scroll'),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+      children: [
+        for (final w in children) ...[w, const SizedBox(height: 12)],
+      ],
     );
   }
 
@@ -216,68 +168,6 @@ class _Bullet extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Header: identity (left) · title (center) · lock and ⋯ More (right)
-// ---------------------------------------------------------------------------
-
-class _Header extends ConsumerWidget {
-  const _Header({required this.sel, required this.today});
-  final int sel;
-  final int today;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.laine;
-    final title = sel == today ? 'Today · ${fmtDay(today)}' : '${weekdayShort(sel)} · ${fmtDay(sel)}';
-    return Container(
-      decoration: BoxDecoration(color: c.bg, border: Border(bottom: BorderSide(color: c.line))),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: Row(children: [
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Semantics(
-              button: true,
-              label: 'More options',
-              excludeSemantics: true,
-              child: GestureDetector(
-                onTap: () => showMoreSheet(context),
-                child: SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: Center(
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(color: c.roseTint, shape: BoxShape.circle),
-                      alignment: Alignment.center,
-                      child: LaineMark(color: c.rose, size: 24),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        Semantics(
-          header: true,
-          child: Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
-        ),
-        Expanded(
-          child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            RoundIconButton(
-              icon: Icons.lock_outline,
-              label: 'Hide and lock the app',
-              onPressed: () => ref.read(sessionProvider.notifier).lock(),
-            ),
-            RoundIconButton(icon: Icons.more_horiz, label: 'More options', onPressed: () => showMoreSheet(context)),
-          ]),
-        ),
-      ]),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Week strip
 // ---------------------------------------------------------------------------
 
@@ -288,7 +178,6 @@ class _WeekStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.laine;
     final s = model.snapshot;
     final p = model.prediction;
     final monday = mondayOf(sel);
@@ -299,44 +188,60 @@ class _WeekStrip extends ConsumerWidget {
     final ovPeak = p.ovulation?.hi;
     void select(int d) => ref.read(sessionProvider.notifier).select(d);
 
+    // Chevrons are fixed 36 × 48 targets; the 7 days share the remaining width equally,
+    // so nothing overlaps even on 360–412 px screens.
     return Row(children: [
-      SizedBox(
-        width: 32,
-        child: RoundIconButton(icon: Icons.chevron_left, label: 'Previous week', onPressed: () => select(sel - 7), color: c.mute),
-      ),
-      Expanded(
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            for (var i = 0; i < 7; i++)
-              _DayCell(
+      _Chevron(key: const ValueKey('week-prev'), icon: Icons.chevron_left, label: 'Previous week', onTap: () => select(sel - 7)),
+      const SizedBox(width: 2),
+      for (var i = 0; i < 7; i++)
+        Expanded(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 44),
+              child: _DayCell(
+                key: ValueKey('week-day-$i'),
                 day: monday + i,
                 selected: monday + i == sel,
                 isToday: monday + i == model.today,
                 logged: s.isBleeding(monday + i),
-                predicted: p.next != null &&
-                    p.next!.contains(monday + i) &&
-                    monday + i >= model.today &&
-                    !s.isBleeding(monday + i),
+                predicted: p.next != null && p.next!.contains(monday + i) && monday + i >= model.today && !s.isBleeding(monday + i),
                 fertile: fertile?.contains(monday + i) ?? false,
                 peak: monday + i == ovPeak,
                 intimacy: sex.contains(monday + i),
                 symptoms: sym.contains(monday + i),
                 onTap: () => select(monday + i),
               ),
-          ],
+            ),
+          ),
         ),
-      ),
-      SizedBox(
-        width: 32,
-        child: RoundIconButton(icon: Icons.chevron_right, label: 'Next week', onPressed: () => select(sel + 7), color: c.mute),
-      ),
+      const SizedBox(width: 2),
+      _Chevron(key: const ValueKey('week-next'), icon: Icons.chevron_right, label: 'Next week', onTap: () => select(sel + 7)),
     ]);
   }
 }
 
+class _Chevron extends StatelessWidget {
+  const _Chevron({super.key, required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: SizedBox(width: 36, height: 48, child: Icon(icon, size: 22, color: context.laine.mute)),
+        ),
+      );
+}
+
 class _DayCell extends StatelessWidget {
   const _DayCell({
+    super.key,
     required this.day,
     required this.selected,
     required this.isToday,
@@ -392,7 +297,7 @@ class _DayCell extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: context.motion(200),
-          width: 44,
+          width: double.infinity,
           constraints: const BoxConstraints(minHeight: 84),
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
@@ -497,19 +402,16 @@ class _Hero extends ConsumerWidget {
         case HeroCta.logBleed:
           ref.read(sessionProvider.notifier).logPeriod();
         case HeroCta.editPeriod:
+          showLogger(context, day: sel > model.today ? model.today : sel, focus: LogCategory.flow);
         case HeroCta.logSymptoms:
-          showDaySheet(context, sel > model.today ? model.today : sel);
+          showLogger(context, day: sel > model.today ? model.today : sel);
       }
     }
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: RadialGradient(
-          center: const Alignment(0, -0.4),
-          radius: 0.85,
-          colors: [c.tintFor(h.tone), c.bg],
-        ),
-      ),
+    // The phase glow is an ellipse that fades to fully transparent inside the hero's bounds,
+    // so no rectangular edge ever shows against the canvas.
+    return CustomPaint(
+      painter: HeroGlowPainter(c.tintFor(h.tone)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(0, 8, 0, 20),
         child: Column(children: [
@@ -668,10 +570,12 @@ class _TrustPill extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.shield_outlined, size: 15, color: c.sageInk),
             const SizedBox(width: 8),
-            Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Flexible(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.ink)),
               Text('Why this window?', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: c.roseInk)),
-            ]),
+              ]),
+            ),
             const SizedBox(width: 6),
             Icon(Icons.chevron_right, size: 16, color: c.mute),
           ]),
@@ -824,7 +728,9 @@ class _BodyToday extends StatelessWidget {
             child: Icon(Icons.eco_outlined, size: 17, color: c.inkFor(tone)),
           ),
           const SizedBox(width: 8),
-          Text(bodyCardTitle(s.mode), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink)),
+          Expanded(
+            child: Text(bodyCardTitle(s.mode), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink)),
+          ),
         ]),
         const SizedBox(height: 8),
         Text(
@@ -839,6 +745,159 @@ class _BodyToday extends StatelessWidget {
               style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.sageInk)),
         ),
       ]),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// "My daily insights": horizontal, snap-scrolling cards
+// ---------------------------------------------------------------------------
+
+class _InsightCardData {
+  const _InsightCardData(this.key, this.tone, this.icon, this.title, this.text, this.onTap);
+  final String key;
+  final Tone tone;
+  final IconData icon;
+  final String title;
+  final String text;
+  final VoidCallback onTap;
+}
+
+class _DailyInsights extends ConsumerStatefulWidget {
+  const _DailyInsights({required this.model, required this.week});
+  final TodayModel model;
+  final int? week;
+
+  @override
+  ConsumerState<_DailyInsights> createState() => _DailyInsightsState();
+}
+
+class _DailyInsightsState extends ConsumerState<_DailyInsights> {
+  static const double _cardWidth = 158;
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    final m = widget.model;
+    final s = m.snapshot;
+    final todayLog = s.logs[m.today];
+    final n = todayLog == null ? 0 : loggedItemsCount(todayLog);
+    final lens = m.prediction.live ? m.cycleLengths : const <int>[];
+    final lo = lens.isEmpty ? 0 : lens.reduce(math.min);
+    final hi = lens.isEmpty ? 0 : lens.reduce(math.max);
+    final regular = lens.length >= 3 && lo >= 24 && hi <= 38 && hi - lo <= 7;
+    final reg = lens.length < 2 ? 'Log 2 cycles to see' : '${regular ? 'Normal' : 'Varies'} · $lo–${hi}d';
+    final cards = <_InsightCardData>[
+      _InsightCardData('log', Tone.peach, Icons.add, "Log today's symptoms", n > 0 ? '$n logged today' : 'Takes 5 seconds',
+          () => showLogger(context, day: m.today)),
+      if (s.showIntimacy)
+        _InsightCardData('sex', Tone.mauve, Icons.favorite_border, 'Intimacy & Connection', 'Private and locked',
+            () => showLogger(context, day: m.today, focus: LogCategory.sex)),
+      if (s.mode == LifeMode.pregnant)
+        _InsightCardData('pre', Tone.sage, Icons.checklist, 'Prenatal checklist', 'Visits, tests and this week',
+            () => showPrenatalSheet(context, widget.week ?? 0))
+      else
+        _InsightCardData('reg', Tone.sage, Icons.insights_outlined, 'Cycle regularity', reg,
+            () => ref.read(tabProvider.notifier).go(AppTab.insights)),
+      _InsightCardData('ask', Tone.rose, Icons.chat_bubble_outline, 'Ask Laine offline', 'Built-in health library',
+          () => showAskSheet(context)),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Semantics(
+        header: true,
+        child: Text('My daily insights', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink)),
+      ),
+      const SizedBox(height: 8),
+      SizedBox(
+        height: 164,
+        child: ListView.separated(
+          key: const PageStorageKey('daily-insights'),
+          controller: _scroll,
+          scrollDirection: Axis.horizontal,
+          physics: const _SnapPhysics(_cardWidth + 12),
+          itemCount: cards.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 12),
+          itemBuilder: (context, i) => _InsightCard(data: cards[i], width: _cardWidth),
+        ),
+      ),
+    ]);
+  }
+}
+
+/// Snaps horizontal scrolling to whole cards.
+class _SnapPhysics extends ScrollPhysics {
+  const _SnapPhysics(this.extent, {super.parent});
+  final double extent;
+
+  @override
+  _SnapPhysics applyTo(ScrollPhysics? ancestor) => _SnapPhysics(extent, parent: buildParent(ancestor));
+
+  @override
+  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
+    if ((velocity <= 0 && position.pixels <= position.minScrollExtent) ||
+        (velocity >= 0 && position.pixels >= position.maxScrollExtent)) {
+      return super.createBallisticSimulation(position, velocity);
+    }
+    final page = position.pixels / extent + (velocity.abs() > 300 ? velocity.sign * 0.5 : 0);
+    final target = (page.round() * extent).clamp(position.minScrollExtent, position.maxScrollExtent).toDouble();
+    if ((target - position.pixels).abs() < 0.5) return null;
+    return ScrollSpringSimulation(spring, position.pixels, target, velocity, tolerance: toleranceFor(position));
+  }
+
+  @override
+  bool get allowImplicitScrolling => false;
+}
+
+class _InsightCard extends StatelessWidget {
+  const _InsightCard({required this.data, required this.width});
+  final _InsightCardData data;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    return Semantics(
+      button: true,
+      label: '${data.title}. ${data.text}',
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: ValueKey('insight-${data.key}'),
+        onTap: data.onTap,
+        child: Container(
+          width: width,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: c.tintFor(data.tone),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: c.line),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16)),
+              child: Icon(data.icon, size: 21, color: c.inkFor(data.tone)),
+            ),
+            const Spacer(),
+            Text(data.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, height: 1.2, color: c.ink)),
+            const SizedBox(height: 4),
+            Text(data.text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkFor(data.tone))),
+          ]),
+        ),
+      ),
     );
   }
 }

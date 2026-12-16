@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "status": "Draft · Pending OB-GYN review",
+  "language": "en-PH",
+  "articles": [
+    {
+      "id": "cycle",
+      "title": "What is a normal cycle?",
+      "tags": "cycle normal length regular irregular days 28",
+      "body": "Only a small share of cycles are exactly 28 days. For adults, anything from about 24 to 38 days is common, and it is normal for your cycle to change by a few days from month to month."
+    },
+    {
+      "id": "late",
+      "title": "My period is late. What now?",
+      "tags": "late missed period delay pregnant pregnancy test",
+      "body": "Stress, travel, illness, weight change and breastfeeding can all delay a period. If you have had unprotected sex, take a pregnancy test. If your period is more than a few weeks late, or you miss three in a row, see a doctor."
+    },
+    {
+      "id": "heavy",
+      "title": "How heavy is too heavy?",
+      "tags": "heavy flow bleeding clots soaking pad tampon anemia iron",
+      "body": "Soaking through a pad or tampon every 1 to 2 hours, passing clots bigger than a coin, or bleeding longer than 7 days is worth a doctor visit. Heavy periods can lower your iron and leave you tired."
+    },
+    {
+      "id": "cramps",
+      "title": "Easing period cramps",
+      "tags": "cramps pain dysmenorrhea relief heat painkiller",
+      "body": "A warm compress, gentle movement and rest can help. Many people use over-the-counter pain relievers, following the label. Pain that stops your daily life is worth checking with a doctor."
+    },
+    {
+      "id": "pmdd",
+      "title": "PMS or PMDD?",
+      "tags": "pms pmdd mood sad angry anxious before period depression",
+      "body": "PMS is common and mild. PMDD is a severe pattern of mood changes in the week or two before a period that eases once bleeding starts. Doctors often ask for a daily diary over two cycles, which you can keep here."
+    },
+    {
+      "id": "ec",
+      "title": "Emergency contraception in the Philippines",
+      "tags": "emergency contraception morning after pill unprotected condom broke missed pill",
+      "body": "Emergency contraception works best the sooner it is used, within 3 to 5 days depending on the method. Dedicated emergency pills are not registered in the Philippines, so talk to a doctor or family planning clinic quickly about your options."
+    },
+    {
+      "id": "pill",
+      "title": "I missed a pill",
+      "tags": "missed pill forgot contraceptive birth control",
+      "body": "What to do depends on your pill type and how many you missed. Check your pack leaflet or ask a pharmacist. If you had unprotected sex in the past 5 days, ask about emergency contraception."
+    },
+    {
+      "id": "dysp",
+      "title": "Pain during sex",
+      "tags": "pain sex intercourse dyspareunia hurts bleeding after sex",
+      "body": "Pain or bleeding during or after sex is common and often treatable, from dryness to infections to conditions like endometriosis. It is worth mentioning to an OB-GYN, and you can add it to your doctor report."
+    },
+    {
+      "id": "pcos",
+      "title": "Signs worth asking about PCOS",
+      "tags": "pcos irregular acne hair weight polycystic",
+      "body": "Very irregular or missing periods, acne and extra hair growth together can be signs worth discussing with a doctor. Only a doctor can diagnose PCOS, using your history, an exam and sometimes tests."
+    },
+    {
+      "id": "endo",
+      "title": "Signs worth asking about endometriosis",
+      "tags": "endometriosis endo pain bowel sex severe cramps",
+      "body": "Severe period pain, pain during sex, or pain when using the toilet during your period can be signs worth discussing. Diagnosis often takes years, so bringing a symptom record helps."
+    },
+    {
+      "id": "peri",
+      "title": "Perimenopause basics",
+      "tags": "perimenopause menopause hot flashes night sweats 40s",
+      "body": "Perimenopause usually starts in your 40s and lasts a few years. Cycles change and symptoms like hot flashes and poor sleep are common. Treatments exist, so talk to a doctor if symptoms bother you."
+    },
+    {
+      "id": "first",
+      "title": "Your first period",
+      "tags": "first period teen puberty menarche pads",
+      "body": "First periods often start between ages 9 and 15. Early cycles are often irregular, and that is normal. If you have no period by 15, or bleeding is very heavy, talk to a trusted adult and a doctor."
+    },
+    {
+      "id": "discharge",
+      "title": "What discharge is normal?",
+      "tags": "discharge mucus white clear sticky creamy egg itchy smell odor color",
+      "body": "Discharge changes through your cycle: often sticky or creamy after a period, then clear and stretchy like egg white near ovulation. See a doctor if it itches, burns, smells strong, or turns green, gray or yellow, or if you have pelvic pain or fever."
+    },
+    {
+      "id": "test",
+      "title": "When to take a pregnancy test",
+      "tags": "pregnancy test pregnant positive negative when early",
+      "body": "A home pregnancy test is most accurate from the day your period is due, or about 3 weeks after sex. Testing too early can give a false negative, so test again in a few days if your period still has not come."
+    },
+    {
+      "id": "spotting",
+      "title": "Spotting between periods",
+      "tags": "spotting bleeding between periods brown light",
+      "body": "Light spotting can happen around ovulation, with hormonal birth control, or early in pregnancy. Spotting that keeps happening, bleeding after sex, or any bleeding after menopause is worth checking with a doctor."
+    }
+  ]
+}

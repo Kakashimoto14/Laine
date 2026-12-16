@@ -20,6 +20,8 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   crypto: ^3.0.6
   intl: ">=0.19.0 <1.0.0"
+  # Pure-Dart PDF writer for the offline doctor report (no network code).
+  pdf: ^3.11.0
 
 dev_dependencies:
   flutter_test:
@@ -34,6 +36,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/ask/library.json
 
 # Bundle SQLite3MultipleCiphers (encryption) through the sqlite3 package's build hooks.
 # Replaces the deprecated sqlcipher_flutter_libs / android-database-sqlcipher route and is 16 KB page-size safe.

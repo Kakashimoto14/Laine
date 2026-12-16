@@ -5,9 +5,12 @@ import '../engine/copy.dart';
 import '../engine/dates.dart';
 import '../engine/models.dart';
 import '../engine/predictor.dart';
+import '../engine/rules.dart' show pregnancyWeek;
 import '../engine/stats.dart';
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
+import 'ask_sheet.dart';
+import 'report_sheet.dart';
 import 'widgets.dart';
 
 // ---------------------------------------------------------------------------
@@ -40,7 +43,13 @@ class _WhyView extends ConsumerWidget {
     final skipped = p.skipped.map((g) => g.key).toSet();
     final gaps = gapsFrom(m.snapshot.starts).gaps;
     final shown = gaps.length > 8 ? gaps.sublist(gaps.length - 8) : gaps;
-    final showCallout = p.signal == null && !p.pill && m.snapshot.mode != LifeMode.teen;
+    final showCallout = !p.pill && m.snapshot.mode != LifeMode.teen;
+    final signalText = switch (p.signal) {
+      'bbt' => 'Your temperature rise confirmed ovulation, which tightened both windows.',
+      'lh' => 'A positive LH test narrowed your fertile window.',
+      'mucus' => 'Egg-white discharge narrowed your fertile window.',
+      _ => noSignalCallout,
+    };
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       LaineCard(
@@ -117,10 +126,17 @@ class _WhyView extends ConsumerWidget {
             Icon(Icons.thermostat_outlined, size: 20, color: c.sageInk),
             const SizedBox(width: 10),
             Expanded(
-                child: Text(noSignalCallout, style: TextStyle(fontSize: 14.5, height: 1.45, color: c.ink))),
+                child: Text(signalText, style: TextStyle(fontSize: 14.5, height: 1.45, color: c.ink))),
           ]),
         ),
       ],
+      const SizedBox(height: 12),
+      Text(
+        'Laine uses a Bayesian model of your cycle lengths that learns from your own history, starting from a '
+        'population average. It runs only on this phone. Confidence is High when the window is 5 days or less, '
+        'Medium up to 9 days, otherwise Low.',
+        style: TextStyle(fontSize: 13, height: 1.45, color: c.mute),
+      ),
       const SizedBox(height: 12),
       LaineCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -239,16 +255,6 @@ class _RangeBar extends StatelessWidget {
 Future<void> showMoreSheet(BuildContext context) =>
     showLaineSheet<void>(context, title: 'More', builder: (_) => const _MoreView());
 
-const List<(LifeMode, String, String)> _stages = [
-  (LifeMode.cycling, 'Tracking my cycle', 'Periods, symptoms and fertile days'),
-  (LifeMode.teen, 'First periods', 'Wider ranges, no late alerts'),
-  (LifeMode.pill, 'On the pill', 'Withdrawal bleeds, no fertile window'),
-  (LifeMode.ttc, 'Trying to conceive', 'Fertile window first'),
-  (LifeMode.pregnant, 'Pregnant', 'Week by week, forecasting paused'),
-  (LifeMode.postpartum, 'After birth', 'Recovery, predictions paused'),
-  (LifeMode.peri, 'Perimenopause', 'Changing cycles, no late alerts'),
-];
-
 class _MoreView extends ConsumerWidget {
   const _MoreView();
 
@@ -257,45 +263,53 @@ class _MoreView extends ConsumerWidget {
     final c = context.laine;
     final session = ref.watch(sessionProvider);
     final notifier = ref.read(sessionProvider.notifier);
-    final mode = session.snapshot?.mode ?? LifeMode.cycling;
-
-    Widget sectionLabel(String t) => Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink)),
-        );
+    final pregnant = session.snapshot?.mode == LifeMode.pregnant;
+    final lmp = session.snapshot?.lmpDay;
+    final today = ref.watch(todayProvider);
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      sectionLabel('Theme'),
-      Row(children: [
-        Expanded(
-            child: _Choice(
-                label: 'Dawn', icon: Icons.wb_sunny_outlined, on: !session.dusk, onTap: () => notifier.setDusk(false))),
-        const SizedBox(width: 8),
-        Expanded(
-            child: _Choice(
-                label: 'Dusk', icon: Icons.nightlight_outlined, on: session.dusk, onTap: () => notifier.setDusk(true))),
-      ]),
+      SectionLabel('Theme'),
+      ThemeChoice(dusk: session.dusk, onChanged: notifier.setDusk),
       const SizedBox(height: 20),
-      sectionLabel('Life stage'),
-      for (final (m, title, sub) in _stages)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: _Row(
-            title: title,
-            sub: sub,
-            on: m == mode,
-            onTap: () {
-              notifier.setLifeStage(m);
-              Navigator.of(context).pop();
-            },
-          ),
+      SectionLabel('Quick links'),
+      LinkRow(
+        icon: Icons.description_outlined,
+        title: 'One-page OB-GYN report',
+        sub: 'Copy or save a clean summary for your doctor',
+        onTap: () {
+          Navigator.of(context).pop();
+          showReportSheet(context);
+        },
+      ),
+      LinkRow(
+        icon: Icons.chat_bubble_outline,
+        tone: Tone.sage,
+        title: 'Ask Laine offline',
+        sub: 'Built-in library, no internet needed',
+        onTap: () {
+          Navigator.of(context).pop();
+          showAskSheet(context);
+        },
+      ),
+      if (pregnant && lmp != null)
+        LinkRow(
+          icon: Icons.checklist,
+          tone: Tone.mauve,
+          title: 'Prenatal checklist',
+          sub: 'Visits, tests and this week',
+          onTap: () {
+            Navigator.of(context).pop();
+            showPrenatalSheet(context, pregnancyWeek(lmp, today));
+          },
         ),
-      const SizedBox(height: 12),
-      sectionLabel('Sample history'),
+      const SizedBox(height: 20),
+      SectionLabel('Sample history'),
       Text('Replaces cycle data in this space with six steady sample cycles, to see predictions in action.',
           style: TextStyle(fontSize: 13, color: c.mute)),
       const SizedBox(height: 8),
-      _Row(
+      LinkRow(
+        icon: Icons.insights_outlined,
+        tone: Tone.peach,
         title: 'Load sample history',
         sub: 'Six cycles from 27 to 31 days',
         onTap: () {
@@ -303,22 +317,9 @@ class _MoreView extends ConsumerWidget {
           Navigator.of(context).pop();
         },
       ),
-      const SizedBox(height: 20),
-      LaineCard(
-        tone: Tone.sage,
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.lock_outline, size: 20, color: c.sageInk),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Everything stays on this phone in an encrypted vault. Laine has no internet permission, no account, no ads and no analytics. It locks whenever you leave the app.',
-              style: TextStyle(fontSize: 14, height: 1.45, color: c.ink),
-            ),
-          ),
-        ]),
-      ),
-      const SizedBox(height: 16),
-      _Row(
+      const SizedBox(height: 12),
+      LinkRow(
+        icon: Icons.lock_outline,
         title: 'Lock now',
         sub: 'Hide everything until you enter your PIN',
         onTap: () {
@@ -326,25 +327,12 @@ class _MoreView extends ConsumerWidget {
           notifier.lock();
         },
       ),
-      const SizedBox(height: 8),
-      _Row(
-        title: 'Delete everything',
-        sub: 'Erases both vaults, your PINs and keys',
-        danger: true,
-        onTap: () async {
-          final nav = Navigator.of(context);
-          final ok = await _confirmDelete(context);
-          if (ok == true) {
-            nav.pop();
-            await notifier.deleteEverything();
-          }
-        },
-      ),
     ]);
   }
 }
 
-Future<bool?> _confirmDelete(BuildContext context) => showLaineSheet<bool>(
+/// Asks before erasing everything. Returns true when confirmed.
+Future<bool?> confirmDeleteEverything(BuildContext context) => showLaineSheet<bool>(
       context,
       title: 'Delete everything?',
       builder: (ctx) {
@@ -357,7 +345,11 @@ Future<bool?> _confirmDelete(BuildContext context) => showLaineSheet<bool>(
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
-            child: PillButton(label: 'Delete everything', onPressed: () => Navigator.of(ctx).pop(true)),
+            child: PillButton(
+              key: const ValueKey('confirm-delete'),
+              label: 'Delete everything',
+              onPressed: () => Navigator.of(ctx).pop(true),
+            ),
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -367,6 +359,31 @@ Future<bool?> _confirmDelete(BuildContext context) => showLaineSheet<bool>(
         ]);
       },
     );
+
+class SectionLabel extends StatelessWidget {
+  const SectionLabel(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(text, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.laine.ink)),
+      );
+}
+
+/// Dawn / Dusk switch.
+class ThemeChoice extends StatelessWidget {
+  const ThemeChoice({super.key, required this.dusk, required this.onChanged});
+  final bool dusk;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Expanded(child: _Choice(label: 'Dawn', icon: Icons.wb_sunny_outlined, on: !dusk, onTap: () => onChanged(false))),
+        const SizedBox(width: 8),
+        Expanded(child: _Choice(label: 'Dusk', icon: Icons.nightlight_outlined, on: dusk, onTap: () => onChanged(true))),
+      ]);
+}
 
 class _Choice extends StatelessWidget {
   const _Choice({required this.label, required this.icon, required this.on, required this.onTap});
@@ -384,6 +401,7 @@ class _Choice extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: GestureDetector(
+        key: ValueKey('theme-$label'),
         onTap: onTap,
         child: Container(
           height: 48,
@@ -395,8 +413,7 @@ class _Choice extends StatelessWidget {
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(icon, size: 18, color: on ? c.roseInk : c.ink),
             const SizedBox(width: 8),
-            Text(label,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: on ? c.roseInk : c.ink)),
+            Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: on ? c.roseInk : c.ink)),
           ]),
         ),
       ),
@@ -404,12 +421,22 @@ class _Choice extends StatelessWidget {
   }
 }
 
-class _Row extends StatelessWidget {
-  const _Row({required this.title, required this.sub, required this.onTap, this.on = false, this.danger = false});
+/// A row with a tinted icon, title, subtitle and chevron (56 px minimum height).
+class LinkRow extends StatelessWidget {
+  const LinkRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.sub,
+    required this.onTap,
+    this.tone = Tone.rose,
+    this.danger = false,
+  });
+  final IconData icon;
   final String title;
   final String sub;
   final VoidCallback onTap;
-  final bool on;
+  final Tone tone;
   final bool danger;
 
   @override
@@ -417,29 +444,33 @@ class _Row extends StatelessWidget {
     final c = context.laine;
     return Semantics(
       button: true,
-      selected: on,
       label: '$title. $sub',
       excludeSemantics: true,
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Container(
+        child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: on ? c.roseTint : c.card,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: on ? c.rose : c.line),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: c.tintFor(tone), shape: BoxShape.circle),
+                child: Icon(icon, size: 20, color: c.inkFor(tone)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(title,
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: danger ? c.roseInk : c.ink)),
+                  Text(sub, style: TextStyle(fontSize: 13, color: c.mute)),
+                ]),
+              ),
+              Icon(Icons.chevron_right, size: 18, color: c.mute),
+            ]),
           ),
-          child: Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(title,
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: danger ? c.roseInk : c.ink)),
-                Text(sub, style: TextStyle(fontSize: 13, color: c.mute)),
-              ]),
-            ),
-            if (on) Icon(Icons.check, size: 20, color: c.roseInk),
-          ]),
         ),
       ),
     );
@@ -447,79 +478,83 @@ class _Row extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Day sheet: bleeding for one day
+// Prenatal checklist
 // ---------------------------------------------------------------------------
 
-Future<void> showDaySheet(BuildContext context, int day) =>
-    showLaineSheet<void>(context, title: 'Bleeding on ${fmtDay(day)}', builder: (_) => _DayView(day: day));
+const List<(String, List<String>)> prenatalChecklist = [
+  ('First trimester', [
+    'First prenatal visit and blood tests',
+    'Start or continue folic acid as advised',
+    'Dating ultrasound',
+    'Ask about vaccines recommended in pregnancy',
+  ]),
+  ('Second trimester', [
+    'Anomaly (detailed) ultrasound, around weeks 18–22',
+    'Glucose screening test if advised',
+    'Regular blood pressure and weight checks',
+  ]),
+  ('Third trimester', [
+    'Notice your baby’s usual movement pattern from about week 28',
+    'Plan where you will give birth and how to get there',
+    'Pack a hospital bag',
+    'Learn the signs of labor',
+  ]),
+];
 
-class _DayView extends ConsumerWidget {
-  const _DayView({required this.day});
-  final int day;
+Future<void> showPrenatalSheet(BuildContext context, int week) =>
+    showLaineSheet<void>(context, title: 'Prenatal checklist', full: true, builder: (_) => _PrenatalView(week: week));
 
-  static const _labels = {
-    FlowLevel.none: 'None',
-    FlowLevel.spotting: 'Spotting',
-    FlowLevel.light: 'Light',
-    FlowLevel.medium: 'Medium',
-    FlowLevel.heavy: 'Heavy',
-  };
+class _PrenatalView extends StatefulWidget {
+  const _PrenatalView({required this.week});
+  final int week;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.laine;
-    final snap = ref.watch(sessionProvider.select((s) => s.snapshot));
-    final current = snap?.logs[day]?.flow ?? FlowLevel.none;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final f in FlowLevel.values)
-          _FlowChip(
-            label: _labels[f]!,
-            on: f == current,
-            onTap: () {
-              ref.read(sessionProvider.notifier).setFlow(day, f);
-              Navigator.of(context).pop();
-            },
-          ),
-      ]),
-      const SizedBox(height: 14),
-      Text(
-        'Spotting is logged but does not start a new cycle. Predictions update as soon as you save.',
-        style: TextStyle(fontSize: 13.5, color: c.mute),
-      ),
-    ]);
-  }
+  State<_PrenatalView> createState() => _PrenatalViewState();
 }
 
-class _FlowChip extends StatelessWidget {
-  const _FlowChip({required this.label, required this.on, required this.onTap});
-  final String label;
-  final bool on;
-  final VoidCallback onTap;
+class _PrenatalViewState extends State<_PrenatalView> {
+  final Set<String> _done = {};
 
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
-    return Semantics(
-      button: true,
-      selected: on,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48, minWidth: 64),
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: on ? c.roseSolid : c.card,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: on ? c.roseSolid : c.line),
-          ),
-          child: Text(label,
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: on ? c.onRose : c.ink)),
+    final w = widget.week;
+    final current = w <= 13 ? 0 : (w <= 27 ? 1 : 2);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('You are in week $w. A general checklist; your OB-GYN or midwife may plan things differently.',
+          style: TextStyle(fontSize: 14, color: c.mute)),
+      const SizedBox(height: 12),
+      for (final (i, (title, items)) in prenatalChecklist.indexed) ...[
+        LaineCard(
+          tone: i == current ? Tone.mauve : null,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
+            const SizedBox(height: 4),
+            for (final it in items)
+              Semantics(
+                checked: _done.contains(it),
+                label: it,
+                excludeSemantics: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() {
+                    if (!_done.remove(it)) _done.add(it);
+                  }),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Row(children: [
+                      Icon(_done.contains(it) ? Icons.check_box : Icons.check_box_outline_blank, size: 24, color: c.mauveInk),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(it, style: TextStyle(fontSize: 15, color: c.ink))),
+                    ]),
+                  ),
+                ),
+              ),
+          ]),
         ),
-      ),
-    );
+        const SizedBox(height: 12),
+      ],
+      Text(disclaimer(LifeMode.pregnant), style: TextStyle(fontSize: 13, color: c.mute)),
+    ]);
   }
 }

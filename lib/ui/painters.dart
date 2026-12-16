@@ -173,3 +173,33 @@ class HeroArcPainter extends CustomPainter {
     return true;
   }
 }
+
+/// Soft radial glow behind the Today hero. The ellipse is inset from every edge and its gradient
+/// reaches 0% opacity at the ellipse boundary, so it blends into the canvas with no visible box.
+class HeroGlowPainter extends CustomPainter {
+  const HeroGlowPainter(this.tint);
+  final Color tint;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final center = Offset(size.width / 2, size.height * 0.42);
+    final ry = math.min(center.dy, size.height - center.dy) * 0.92;
+    final rx = size.width / 2 * 0.96;
+    if (ry <= 0 || rx <= 0) return;
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(rx / ry, 1);
+    final rect = Rect.fromCircle(center: Offset.zero, radius: ry);
+    final paint = Paint()
+      ..shader = RadialGradient(
+        colors: [tint, tint.withValues(alpha: tint.a * 0.55), tint.withValues(alpha: 0)],
+        stops: const [0, 0.45, 1],
+      ).createShader(rect);
+    canvas.drawCircle(Offset.zero, ry, paint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(HeroGlowPainter oldDelegate) => oldDelegate.tint != tint;
+}

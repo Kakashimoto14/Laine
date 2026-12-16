@@ -25,11 +25,14 @@ Laine is a private, offline-first menstrual and reproductive health tracker for 
 
 ```
 lib/
-  engine/    Pure Dart prediction engine and clinical rules (no Flutter imports)
+  engine/    Pure Dart engine: predictions, clinical rules, logger catalogue, Ask Laine, doctor report
   data/      Drift schema, encrypted vault, PIN hashing, repository
+  report/    Offline PDF of the doctor report (package:pdf)
+  state/     Riverpod session and tab state
   theme/     LaineTheme tokens (Dawn and Dusk)
-  ui/        Lock screen, Today screen, sheets and painters
-test/        Engine and rules, PIN hashing, and encrypted-vault tests
+  ui/        Lock screen, 5-slot shell, Today, Calendar, Insights, You, logger and sheets
+assets/ask/  Bundled Ask Laine library (JSON, draft pending OB-GYN review)
+test/        Engine, rules, vault, end-to-end flow and widget tests
 android/     Android app (com.laine.app), no INTERNET permission in release
 ios/         iOS Runner project (com.laine.app), generated from the Flutter 3.50 template
 docs/        Locked v2.4 design documents
@@ -67,6 +70,15 @@ The arm64 release APK is written to `build/app/outputs/flutter-apk/app-arm64-v8a
   - Dawn and Dusk design tokens.
   - Lock screen to Today screen vertical slice.
   - APK CI.
-- **Next:** full logger, calendar, insights, doctor report screen, Ask Laine screen, E2EE sync, and iOS builds in CI (on a macOS runner).
+- **M2:**
+  - Hardware smoke-test fixes: week strip spacing, fully opaque sheets with close buttons, seamless hero glow, softer keypad shadows.
+  - 5-slot navigation with the "+" logger, and complete Today, Calendar (with Edit period dates), Insights and You tabs.
+  - 72-symptom logger saved to the encrypted vault, with predictions recalculated on save.
+  - Ask Laine offline from a bundled library, English and Filipino crisis routing.
+  - One-page doctor report with copy, and an offline PDF saved or shared through Android's FileProvider and system save screen.
+  - Live privacy monitor that reads the installed app's permissions from Android and the active cipher from the database.
+- **Next:** reminders, E2EE sync, and iOS builds in CI (on a macOS runner).
+
+The only native code is one Android method channel in `MainActivity.kt` (dialer, PDF share and save, permission check). It adds no permissions.
 
 Release builds are currently signed with the debug key so CI can produce an installable test APK. Production signing comes later, with the keystore kept out of the repository.

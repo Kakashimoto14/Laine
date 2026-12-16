@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'state/session.dart';
 import 'theme/laine_theme.dart';
 import 'ui/lock_screen.dart';
-import 'ui/today_screen.dart';
+import 'ui/shell.dart';
 
 class LaineApp extends ConsumerStatefulWidget {
   const LaineApp({super.key});
@@ -21,7 +21,8 @@ class _LaineAppState extends ConsumerState<LaineApp> {
     super.initState();
     // Lock the moment Laine leaves the screen: the database closes and app state is cleared.
     _lifecycle = AppLifecycleListener(
-      onHide: () => ref.read(sessionProvider.notifier).lock(),
+      onHide: () => ref.read(sessionProvider.notifier).onAppHidden(),
+      onShow: () => ref.read(sessionProvider.notifier).onAppShown(),
     );
   }
 
@@ -56,7 +57,7 @@ class _Root extends StatelessWidget {
       SessionPhase.booting => ColoredBox(key: const ValueKey('boot'), color: context.laine.bg),
       SessionPhase.setup => const LockScreen(key: ValueKey('setup'), setup: true),
       SessionPhase.locked => const LockScreen(key: ValueKey('lock'), setup: false),
-      SessionPhase.unlocked => const TodayScreen(key: ValueKey('today')),
+      SessionPhase.unlocked => const HomeShell(key: ValueKey('home')),
     };
     // One 220 ms cross-fade (Opacity only); instant under reduced motion.
     return AnimatedSwitcher(

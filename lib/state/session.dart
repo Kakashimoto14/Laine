@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/repository.dart';
 import '../data/vault_service.dart';
+import '../engine/catalog.dart';
+import '../engine/report.dart';
+import 'ui_state.dart';
 import '../engine/dates.dart';
 import '../engine/models.dart';
 import '../engine/predictor.dart';
@@ -18,6 +23,8 @@ class SessionState {
     this.selected,
     this.toast,
     this.toastSeq = 0,
+    this.hasDecoy = false,
+    this.periRatings = const {},
   });
 
   final SessionPhase phase;
@@ -30,6 +37,12 @@ class SessionState {
   /// Bumped for every toast, so the same message twice still shows twice.
   final int toastSeq;
 
+  /// Whether a decoy PIN exists. Only ever true inside the real vault.
+  final bool hasDecoy;
+
+  /// Perimenopause score answers for this session (cleared on lock).
+  final Map<String, int> periRatings;
+
   SessionState copyWith({
     SessionPhase? phase,
     VaultKind? kind,
@@ -37,6 +50,8 @@ class SessionState {
     bool? dusk,
     int? selected,
     String? toast,
+    bool? hasDecoy,
+    Map<String, int>? periRatings,
     bool clearVault = false,
   }) =>
       SessionState(
@@ -47,6 +62,8 @@ class SessionState {
         selected: clearVault ? null : selected ?? this.selected,
         toast: toast ?? this.toast,
         toastSeq: toast != null ? toastSeq + 1 : toastSeq,
+        hasDecoy: clearVault ? false : hasDecoy ?? this.hasDecoy,
+        periRatings: clearVault ? const {} : periRatings ?? this.periRatings,
       );
 }
 
@@ -71,6 +88,7 @@ class SessionNotifier extends Notifier<SessionState> {
 
   Future<void> _boot() async {
     final ready = await _vault.isSetUp();
+    if (state.phase != SessionPhase.booting) return;
     state = state.copyWith(phase: ready ? SessionPhase.locked : SessionPhase.setup);
   }
 
@@ -90,17 +108,47 @@ class SessionNotifier extends Notifier<SessionState> {
   Future<void> _enter(OpenVault v) async {
     _repo = LaineRepository(v.db);
     final snap = await _repo!.load();
+    final decoy = v.kind == VaultKind.real && await _vault.hasDecoy();
+    ref.read(tabProvider.notifier).go(AppTab.today);
     state = SessionState(
       phase: SessionPhase.unlocked,
       kind: v.kind,
       snapshot: snap,
       dusk: snap.dusk,
       selected: ref.read(todayProvider),
+      hasDecoy: decoy,
     );
+  }
+
+  // ---- Auto-lock ---------------------------------------------------------
+
+  DateTime? _pauseUntil;
+  Timer? _graceLock;
+
+  /// Called just before Laine opens the system share or save screen, which briefly hides the
+  /// app. If Laine stays hidden for more than a minute after that, it locks anyway.
+  void pauseAutoLock() => _pauseUntil = DateTime.now().add(const Duration(minutes: 2));
+
+  void onAppHidden() {
+    final pause = _pauseUntil;
+    if (pause != null && DateTime.now().isBefore(pause)) {
+      _graceLock?.cancel();
+      _graceLock = Timer(const Duration(seconds: 60), lock);
+      return;
+    }
+    lock();
+  }
+
+  void onAppShown() {
+    _graceLock?.cancel();
+    _graceLock = null;
+    _pauseUntil = null;
   }
 
   /// Locks immediately: the database is closed and nothing from it stays in app state.
   Future<void> lock() async {
+    _graceLock?.cancel();
+    _pauseUntil = null;
     if (state.phase != SessionPhase.unlocked) return;
     _repo = null;
     state = state.copyWith(phase: SessionPhase.locked, clearVault: true);
@@ -115,6 +163,44 @@ class SessionNotifier extends Notifier<SessionState> {
   }
 
   void select(int day) => state = state.copyWith(selected: day);
+
+  /// Logger "Save log": persists the day, recomputes predictions, shows a calm toast.
+  Future<void> saveDay(DayEntry entry) {
+    final selfHarm = entry.log.selfHarm;
+    if (selfHarm) {
+      state = state.copyWith(selected: ref.read(todayProvider));
+      ref.read(tabProvider.notifier).go(AppTab.today);
+    }
+    return _mutate(
+      (r) => r.saveDay(entry),
+      toast: selfHarm ? 'Saved. Support is at the top of Today.' : 'Saved on this phone · predictions updated',
+    );
+  }
+
+  /// Calendar "Edit period dates": mark or unmark one day; predictions update live.
+  Future<void> togglePeriodDay(int day) {
+    if (day > ref.read(todayProvider)) return Future.value();
+    return _mutate((r) => r.togglePeriodDay(day));
+  }
+
+  Future<void> setConditions(Set<String> conditions) => _mutate((r) => r.setConditions(conditions));
+
+  Future<void> setTeenIntimacy(bool on) => _mutate((r) => r.setTeenIntimacy(on));
+
+  Future<void> setNeutralNotifications(bool on) => _mutate((r) => r.setNeutralNotifications(on));
+
+  void setPeriRating(String item, int value) => state = state.copyWith(periRatings: {...state.periRatings, item: value});
+
+  /// Sets or replaces the decoy PIN. Only possible inside the real vault.
+  Future<void> setDecoyPin(String pin) async {
+    await _vault.setDecoyPin(pin);
+    state = state.copyWith(hasDecoy: true, toast: 'Decoy PIN saved');
+  }
+
+  /// Active cipher of the open vault, for the privacy monitor.
+  Future<String?> cipherName() async => _repo?.cipherName();
+
+  void showToast(String message) => state = state.copyWith(toast: message);
 
   Future<void> _mutate(Future<void> Function(LaineRepository r) fn, {String? toast}) async {
     final r = _repo;
@@ -205,6 +291,18 @@ class TodayModel {
 
   /// The doctor report's "Things to ask about" (includes the PMDD bullet when notable).
   List<String> get doctorAsks => reportAsks(flags, pmdd);
+
+  DoctorReport get report => buildDoctorReport(
+        today: today,
+        mode: snapshot.mode,
+        starts: snapshot.starts,
+        logs: snapshot.logs.values,
+        intimacy: snapshot.intimacy,
+        prediction: prediction,
+        flags: flags,
+        cycleLengths: cycleLengths,
+        pmdd: pmdd,
+      );
 }
 
 /// Derived model for the open vault (null while locked).

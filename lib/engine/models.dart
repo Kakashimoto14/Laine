@@ -38,6 +38,9 @@ class DayLog {
     this.lh,
     this.mucus,
     this.pill,
+    this.discharge,
+    this.sleep,
+    this.note,
   });
 
   final int day;
@@ -53,11 +56,35 @@ class DayLog {
   /// 'positive' or 'negative'.
   final String? lh;
 
-  /// 'dry', 'sticky', 'creamy' or 'eggwhite'.
+  /// 'dry', 'sticky', 'creamy', 'watery' or 'egg-white' (egg-white refines ovulation).
   final String? mucus;
 
-  /// 'taken', 'late' or 'missed'.
+  /// 'taken' or 'missed'.
   final String? pill;
+
+  /// Discharge as the user picked it, e.g. "Egg-white" or "Unusual or itchy".
+  final String? discharge;
+
+  /// "Under 6 h", "6 to 8 h" or "Over 8 h".
+  final String? sleep;
+  final String? note;
+
+  /// True when nothing at all is recorded for the day.
+  bool get isEmpty =>
+      flow == FlowLevel.none &&
+      !flooding &&
+      pain == 0 &&
+      !missedActivity &&
+      moodWeight == null &&
+      !selfHarm &&
+      symptoms.isEmpty &&
+      bbt == null &&
+      lh == null &&
+      mucus == null &&
+      pill == null &&
+      discharge == null &&
+      sleep == null &&
+      (note == null || note!.trim().isEmpty);
 
   /// Light, medium or heavy flow counts as a period day; spotting does not.
   bool get bleeding => flow == FlowLevel.light || flow == FlowLevel.medium || flow == FlowLevel.heavy;
@@ -75,11 +102,23 @@ class DayLog {
         lh: lh,
         mucus: mucus,
         pill: pill,
+        discharge: discharge,
+        sleep: sleep,
+        note: note,
       );
 }
 
 class IntimacyEntry {
-  const IntimacyEntry({required this.day, this.protection, this.pain = false, this.bleeding = false});
+  const IntimacyEntry({
+    required this.day,
+    this.protection,
+    this.pain = false,
+    this.bleeding = false,
+    this.libido,
+    this.comfort = const [],
+    this.methods = const [],
+    this.satisfaction,
+  });
 
   final int day;
 
@@ -87,6 +126,16 @@ class IntimacyEntry {
   final String? protection;
   final bool pain;
   final bool bleeding;
+
+  /// 'High' or 'Low'.
+  final String? libido;
+
+  /// Feelings, e.g. Connected, Relaxed, Tender, Anxious.
+  final List<String> comfort;
+
+  /// Contraception used, e.g. Condom, Pill.
+  final List<String> methods;
+  final String? satisfaction;
 }
 
 class PillDay {
