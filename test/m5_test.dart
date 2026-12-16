@@ -84,11 +84,11 @@ void main() {
     });
 
     test('Frame position follows the cycle and stays in range', () {
-      expect(cycleFrameFor(1, 28), 0);
-      expect(cycleFrameFor(14, 28), closeTo(3, 0.5));
-      expect(cycleFrameFor(28, 28), closeTo(5, 0.01));
+      expect(cycleFrameFor(1.0, 28), 0);
+      expect(cycleFrameFor(14.0, 28), closeTo(3, 0.5));
+      expect(cycleFrameFor(28.0, 28), closeTo(5, 0.01));
       for (var d = 1; d <= 40; d++) {
-        final f = cycleFrameFor(d, 28);
+        final f = cycleFrameFor(d.toDouble(), 28);
         expect(f, inInclusiveRange(0, cycleFrameCount - 1));
       }
       expect(cycleCallouts, hasLength(cycleFrameCount));

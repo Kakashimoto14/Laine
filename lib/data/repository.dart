@@ -62,7 +62,7 @@ class VaultSnapshot {
   /// Day a pregnancy ended in loss (compassionate support mode), if any.
   final int? lossDay;
 
-  /// Personal tracking tags (logged as symptom codes "tag:<name>").
+  /// Personal tracking tags (logged as symptom codes `tag:<name>`).
   final List<String> customTags;
 
   /// Saved Guided Symptom Pattern Check answers and doctor questions, by kind.

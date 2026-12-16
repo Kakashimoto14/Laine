@@ -189,7 +189,7 @@ class Contractions extends Table {
   IntColumn get endMs => integer().nullable()();
 }
 
-/// Personal tracking tags (schema v4). Logged per day as symptom codes "tag:<name>".
+/// Personal tracking tags (schema v4). Logged per day as symptom codes `tag:<name>`.
 @DataClassName('CustomTagRow')
 class CustomTags extends Table {
   IntColumn get id => integer().autoIncrement()();

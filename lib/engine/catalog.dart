@@ -181,7 +181,7 @@ final List<LogTile> allTiles = [
 final Map<String, LogTile> tileById = {for (final t in allTiles) t.id: t};
 
 /// Icon key for a stored symptom name (used by calendar chips and pattern cards).
-/// Custom tags are stored as symptom codes "tag:<name>"; this is the name she typed.
+/// Custom tags are stored as symptom codes `tag:<name>`; this is the name she typed.
 bool isCustomTag(String s) => s.startsWith('tag:');
 String symptomLabel(String s) => isCustomTag(s) ? s.substring(4) : s;
 
