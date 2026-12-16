@@ -189,3 +189,21 @@ Future<void> biometricClear() async {
     // Nothing to clear.
   }
 }
+
+/// The partner view's discreet reminder (id 4), stored apart from the vault's reminders.
+Future<void> schedulePartnerReminder(String itemsJson) async {
+  try {
+    await _native.invokeMethod<void>('schedulePartnerReminder', itemsJson);
+  } catch (_) {
+    // Not on Android: nothing to schedule.
+  }
+}
+
+/// Opens the Android share sheet with a plain-text message. Returns false if unavailable.
+Future<bool> shareText(String text) async {
+  try {
+    return await _native.invokeMethod<bool>('shareText', text) ?? false;
+  } catch (_) {
+    return false;
+  }
+}

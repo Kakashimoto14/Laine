@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -18,6 +19,23 @@ fun signingValue(prop: String, env: String): String? =
 val releaseStore = signingValue("storeFile", "KEYSTORE_PATH")
 val hasReleaseKey = releaseStore != null && file(releaseStore).exists() &&
     signingValue("storePassword", "KEYSTORE_PASSWORD") != null && signingValue("keyAlias", "KEY_ALIAS") != null
+
+// Partner Mode relay (optional). Read from the LAINE_RELAY_URL / LAINE_RELAY_ANON_KEY environment
+// variables, or from --dart-define values of the same names. Empty means Partner sync is off in
+// this build (the "Preview Partner View" still works). The anon key is a public client key: the
+// relay only exposes five RPCs and stores ciphertext.
+fun dartDefine(name: String): String? {
+    val raw = project.findProperty("dart-defines") as String? ?: return null
+    return raw.split(",").mapNotNull {
+        try {
+            Base64.getDecoder().decode(it).toString(Charsets.UTF_8)
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+    }.firstOrNull { it.startsWith("$name=") }?.substringAfter("=")
+}
+fun relayValue(name: String): String =
+    (System.getenv(name)?.takeIf { it.isNotBlank() } ?: dartDefine(name) ?: "").trim().replace("\"", "")
 
 android {
     namespace = "com.laine.app"
@@ -41,6 +59,12 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        buildConfigField("String", "LAINE_RELAY_URL", "\"${relayValue("LAINE_RELAY_URL")}\"")
+        buildConfigField("String", "LAINE_RELAY_ANON_KEY", "\"${relayValue("LAINE_RELAY_ANON_KEY")}\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     signingConfigs {

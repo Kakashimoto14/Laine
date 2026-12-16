@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../engine/copy.dart';
 import '../engine/dates.dart';
+import '../state/partner_state.dart';
 import '../state/session.dart';
 import '../state/update_state.dart';
 import '../state/ui_state.dart';
@@ -30,11 +31,14 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     super.initState();
     // A quiet update check after unlock (at most every 12 hours). Never blocks the UI.
     Future.microtask(() => ref.read(updateProvider.notifier).autoCheck());
+    Future.microtask(() => ref.read(partnerOwnerProvider.notifier).retryPendingRevoke());
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
+    // Keeps Partner Mode alive while unlocked, so changes sync as they happen.
+    ref.watch(partnerOwnerProvider.select((s) => s.linked));
     final tab = ref.watch(tabProvider);
     final mode = ref.watch(sessionProvider.select((s) => s.snapshot?.mode));
     ref.listen(sessionProvider.select((s) => s.toastSeq), (_, _) {

@@ -203,7 +203,7 @@ void main() {
       final h = heroFor(mode: LifeMode.pill, p: p, day: t, starts: const [], isBleeding: (_) => false);
       expect(h.ctaLabel, 'Log bleed');
       expect(h.eyebrow, 'Pill pack · Day 11');
-      expect(trustLabel(p, 2), 'Pill pack schedule · Active');
+      expect(trustLabel(p, 2), 'Pill pack schedule');
     });
 
     test('20. Teen mode: "Mid-cycle · Body adjusting", never fertile or pregnancy hero copy', () {

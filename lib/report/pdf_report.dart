@@ -53,7 +53,7 @@ Future<Uint8List> buildReportPdf(DoctorReport r) async {
       maxPages: 2,
       margin: const pw.EdgeInsets.fromLTRB(48, 44, 48, 44),
       footer: (ctx) => pw.Text(
-        pdfSafe('Made on this phone with Laine. Laine is not a method of birth control and does not diagnose.'),
+        pdfSafe('Created privately on your phone with Laine. Laine is not a method of birth control and does not diagnose.'),
         style: st(8.5, color: _mute),
       ),
       build: (ctx) => [

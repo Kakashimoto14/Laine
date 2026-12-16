@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../backup/backup_codec.dart';
 import '../data/app_prefs.dart';
+import '../data/flo_importer.dart';
 import '../data/repository.dart';
 import '../data/vault_service.dart';
 import '../engine/catalog.dart';
@@ -126,9 +127,36 @@ class SessionNotifier extends Notifier<SessionState> {
     state = state.copyWith(phase: ready ? SessionPhase.locked : SessionPhase.setup, biometric: bio, disguised: disguised);
   }
 
-  Future<void> setUp(String realPin, String? decoyPin) async {
+  /// First-run setup. Choices made earlier in onboarding (life stage, imported history,
+  /// fingerprint unlock) are applied to the new real vault right after it is created.
+  Future<void> setUp(String realPin, String? decoyPin, {LifeMode? mode, HistoryImport? history, bool biometric = false}) async {
     final v = await _vault.setUp(realPin: realPin, decoyPin: decoyPin);
     await _enter(v);
+    if (mode != null && mode != LifeMode.cycling) await setLifeStage(mode);
+    if (history != null && !history.isEmpty) await importHistory(history);
+    if (biometric) await setBiometric(true);
+  }
+
+  /// The open real vault's repository, or null (locked or decoy). Partner Mode only uses this,
+  /// so decoy data can never be shared.
+  LaineRepository? get realRepository => state.kind == VaultKind.real ? _repo : null;
+
+  /// "Switch from Flo" / quick-tap past periods: one atomic import into the real vault.
+  /// Returns null in the decoy vault (nothing is imported there).
+  Future<ImportResult?> importHistory(HistoryImport plan) async {
+    final r = realRepository;
+    if (r == null) return null;
+    ImportResult? result;
+    await _mutate((r) async => result = await r.importHistory(plan));
+    final res = result;
+    if (res != null) {
+      state = state.copyWith(
+        toast: res.newPeriods == 0 && res.newDays == 0
+            ? 'Nothing new to add · your history is already here'
+            : 'Imported ${res.newPeriods} ${res.newPeriods == 1 ? 'period' : 'periods'} · predictions updated',
+      );
+    }
+    return res;
   }
 
   /// Returns false for a wrong PIN.

@@ -8,6 +8,7 @@ import '../engine/dates.dart';
 import '../engine/rules.dart' show moodWeightLabels;
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
+import 'check_in_sheet.dart';
 import 'glyphs.dart';
 import 'widgets.dart';
 
@@ -84,11 +85,18 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
   Future<void> _save() async {
     if (_saving) return;
     setState(() => _saving = true);
+    HapticFeedback.mediumImpact();
     final snap = ref.read(sessionProvider).snapshot;
     final entry = entryFrom(_draft, _day, allowIntimacy: snap?.showIntimacy ?? true);
     final nav = Navigator.of(context);
+    final shellContext = nav.context;
     await ref.read(sessionProvider.notifier).saveDay(entry);
-    if (mounted) nav.pop();
+    if (!mounted) return;
+    nav.pop();
+    // The Laine Check-In, right after saving (only when something meaningful was logged).
+    final m = ref.read(todayModelProvider);
+    final check = m == null ? null : checkInFor(m, _day);
+    if (check != null && shellContext.mounted) await showCheckInSheet(shellContext, check);
   }
 
   @override
@@ -283,7 +291,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
           grid(moodTiles, Tone.peach),
           if (!searching) ...[
             const SizedBox(height: 14),
-            label('How heavy did your mood feel?', 'For your PMS and PMDD diary'),
+            label('How heavy did your mood feel?', 'Helps spot mood shifts before your period'),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (var i = 0; i < moodWeightLabels.length; i++)
                 LaineChip(
@@ -342,11 +350,13 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
             chips(sleepOptions, (o) => e.sleep == o, (o) => _extras(e.copyWith(sleep: e.sleep == o ? null : o)), Tone.sage),
             const SizedBox(height: 16),
             Container(
+              key: const ValueKey('pain-card'),
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               decoration: BoxDecoration(
                 color: c.card,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: c.roseSolid, width: 1.5),
+                // Neutral hairline at 0; Rosewood only once pain is logged.
+                border: e.pain > 0 ? Border.all(color: c.roseSolid, width: 1.5) : Border.all(color: c.line),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text.rich(

@@ -27,8 +27,9 @@ import java.util.Calendar
 object Reminders {
     private const val PREFS = "laine_reminders"
     private const val KEY = "items"
+    private const val PARTNER_KEY = "partner_items"
     const val CHANNEL = "reminders"
-    private val IDS = listOf(1, 2, 3)
+    private val IDS = listOf(1, 2, 3, 4)
 
     fun replaceAll(context: Context, json: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json).apply()
@@ -42,12 +43,25 @@ object Reminders {
         for (i in 0 until items.length()) schedule(context, alarms, items.getJSONObject(i))
     }
 
-    fun load(context: Context): JSONArray =
+    /** The partner view's own reminder (id 4), kept apart so vault reminders never overwrite it. */
+    fun replacePartner(context: Context, json: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(PARTNER_KEY, json).apply()
+        rescheduleAll(context)
+    }
+
+    private fun read(context: Context, key: String): JSONArray =
         try {
-            JSONArray(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "[]"))
+            JSONArray(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, "[]"))
         } catch (e: Exception) {
             JSONArray()
         }
+
+    fun load(context: Context): JSONArray {
+        val all = read(context, KEY)
+        val partner = read(context, PARTNER_KEY)
+        for (i in 0 until partner.length()) all.put(partner.getJSONObject(i))
+        return all
+    }
 
     fun find(context: Context, id: Int): JSONObject? {
         val items = load(context)

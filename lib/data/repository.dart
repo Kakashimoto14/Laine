@@ -5,6 +5,7 @@ import '../engine/models.dart';
 import '../engine/reminders.dart';
 import '../engine/rules.dart';
 import 'database.dart';
+import 'flo_importer.dart';
 
 /// Everything the Today screen needs, read from the open vault in one pass.
 class VaultSnapshot {
@@ -364,6 +365,88 @@ class LaineRepository {
   }
 
   /// The active cipher reported by SQLite3MultipleCiphers (e.g. "chacha20"), or null if none.
+  /// Saves imported history (Flo file or quick-tap) in one transaction; any error rolls it all
+  /// back. Laine's own entries always win: Flo only fills empty days, adds missing symptoms,
+  /// and adds period starts that are not within a week of one already logged.
+  Future<ImportResult> importHistory(HistoryImport plan) => db.transaction(() async {
+        final snap = await load();
+        var newDays = 0, merged = 0;
+        for (final d in plan.days.values) {
+          final existing = snap.logs[d.day];
+          final note = d.notes.isEmpty ? null : 'From Flo: ${d.notes.join(' · ')}';
+          if (existing == null) {
+            await db.into(db.dayLogs).insert(DayLogsCompanion.insert(
+                  day: d.day,
+                  flow: Value(d.flow.name),
+                  discharge: Value(d.discharge),
+                  note: Value(note),
+                ));
+            newDays++;
+          } else {
+            await (db.update(db.dayLogs)..where((t) => t.day.equals(d.day))).write(DayLogsCompanion(
+              flow: existing.flow == FlowLevel.none && d.flow != FlowLevel.none ? Value(d.flow.name) : const Value.absent(),
+              discharge: existing.discharge == null && d.discharge != null ? Value(d.discharge) : const Value.absent(),
+              note: (existing.note == null || existing.note!.trim().isEmpty) && note != null ? Value(note) : const Value.absent(),
+              updatedAt: Value(DateTime.now()),
+            ));
+            merged++;
+          }
+          final have = existing?.symptoms.toSet() ?? const <String>{};
+          for (final s in d.symptoms.difference(have)) {
+            await db.into(db.symptomEntries).insert(SymptomEntriesCompanion.insert(day: d.day, symptomCode: s));
+          }
+          Future<void> measure(String type, {double? value, String? text}) => db.into(db.measurements).insert(
+                MeasurementsCompanion.insert(day: d.day, type: type, value: Value(value), textValue: Value(text)),
+              );
+          if (d.bbt != null && existing?.bbt == null) await measure('bbt', value: d.bbt);
+          if (d.lh != null && existing?.lh == null) await measure('lh', text: d.lh);
+          if (d.mucus != null && existing?.mucus == null) await measure('mucus', text: d.mucus);
+          if (d.hasSex && !snap.intimacy.any((x) => x.day == d.day)) {
+            await db.into(db.sexEntries).insert(SexEntriesCompanion.insert(
+                  day: d.day,
+                  protection: Value(d.protection),
+                  libido: Value(d.libido),
+                ));
+          }
+        }
+        final starts = [...snap.starts];
+        var added = 0, dup = 0;
+        var moved = false;
+        for (final p in plan.periods) {
+          final near = starts.where((s) => (s - p.lo).abs() <= 7).firstOrNull;
+          if (near != null) {
+            dup++;
+            // Flo saw this period start a little earlier, on days Laine had no entry for: move the start back.
+            final earlier = p.lo < near &&
+                [for (var d = p.lo; d < near; d++) d].every((d) => snap.logs[d] == null && (plan.days[d]?.flow.index ?? 0) >= FlowLevel.light.index);
+            if (earlier) {
+              starts
+                ..remove(near)
+                ..add(p.lo);
+              moved = true;
+            }
+          } else {
+            starts.add(p.lo);
+            added++;
+          }
+        }
+        if (added > 0 || moved) await _replaceStarts(starts..sort());
+        return ImportResult(newDays: newDays, mergedDays: merged, newPeriods: added, duplicatePeriods: dup);
+      });
+
+  // ---- Partner Mode link (real vault only) --------------------------------------------
+
+  Future<PartnerLinkRow?> partnerLink() => (db.select(db.partnerLinks)..limit(1)).getSingleOrNull();
+
+  Future<void> setPartnerLink(PartnerLinksCompanion row) => db.transaction(() async {
+        await db.delete(db.partnerLinks).go();
+        await db.into(db.partnerLinks).insert(row);
+      });
+
+  Future<void> updatePartnerLink(PartnerLinksCompanion change) => db.update(db.partnerLinks).write(change);
+
+  Future<void> clearPartnerLink() => db.delete(db.partnerLinks).go();
+
   Future<String?> cipherName() async {
     final rows = await db.customSelect('PRAGMA cipher;').get();
     if (rows.isEmpty) return null;

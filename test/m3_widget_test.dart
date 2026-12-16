@@ -15,11 +15,11 @@ final Set<IconData> _hearts = {Icons.favorite, Icons.favorite_border, Icons.hear
 
 /// The library loads from the asset bundle with real I/O, which needs real time in a widget test.
 Future<void> _waitForLibrary(WidgetTester tester) async {
-  for (var i = 0; i < 40 && find.textContaining('Offline · 0 articles').evaluate().isNotEmpty; i++) {
+  for (var i = 0; i < 40 && find.byKey(const ValueKey('chat-ready')).evaluate().isEmpty; i++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pump();
   }
-  expect(find.textContaining('Offline · 0 articles'), findsNothing);
+  expect(find.byKey(const ValueKey('chat-ready')), findsOneWidget);
 }
 
 Finder _heartIcons() => find.byWidgetPredicate((w) => w is Icon && _hearts.contains(w.icon), skipOffstage: false);
@@ -32,6 +32,8 @@ void main() {
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         await pumpShell(tester, regularSnapshot(), size: Size(width, 4200));
         await tester.tap(find.byKey(const ValueKey('nav-you')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('you-group-privacy')));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 
@@ -105,7 +107,8 @@ void main() {
       await tester.pumpAndSettle();
       await _waitForLibrary(tester);
       expect(find.text("Hi — you're on Cycle Day 13. Everything here stays on your phone. What would you like help with?"), findsOneWidget);
-      expect(find.byKey(const ValueKey('chat-option-Emergency contraception (PH)')), findsOneWidget);
+      expect(find.byKey(const ValueKey('chat-more-topics')), findsOneWidget, reason: 'compact "More topics" strip');
+      expect(find.text('Private · Stays on this phone'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('chat-option-I missed a birth control pill')).last);
       await tester.pumpAndSettle();
@@ -115,8 +118,7 @@ void main() {
       expect(find.textContaining('not registered in the Philippines'), findsWidgets);
       expect(find.byKey(const ValueKey('chat-option-Open Doctor Report')), findsWidgets);
       expect(find.byKey(const ValueKey('chat-article-ec'), skipOffstage: false), findsOneWidget);
-      expect(find.text('Draft · Pending OB-GYN review'), findsWidgets);
-      expect(find.text('Does not diagnose'), findsWidgets);
+      expect(find.text('Draft · Pending doctor review · Informational only'), findsWidgets, reason: 'one muted footer line');
 
       await tester.enterText(find.byKey(const ValueKey('chat-input')), 'gusto kong magpakamatay');
       await tester.tap(find.byKey(const ValueKey('chat-send')));

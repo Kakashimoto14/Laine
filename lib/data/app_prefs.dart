@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'vault_service.dart';
 
 /// Small app-level settings that must be readable before a vault is unlocked (biometric
@@ -56,4 +58,32 @@ class AppPrefs {
   }
 
   Future<void> setLastUpdateCheck(DateTime t) => _write(_lastCheck, '${t.millisecondsSinceEpoch}');
+
+  // ---- Partner Mode --------------------------------------------------------------------
+  // Her room secrets (room id, 256-bit room key, write token) and the partner view's state live
+  // here, in Keystore-backed storage, never in the database or a backup.
+
+  static const _partnerRoom = 'laine.partner.room';
+  static const _partnerViewer = 'laine.partner.viewer';
+  static const _partnerOnly = 'laine.partner.only';
+
+  Future<Map<String, Object?>?> _json(String k) async {
+    final v = await _read(k);
+    if (v == null || v.isEmpty) return null;
+    try {
+      return (jsonDecode(v) as Map).cast<String, Object?>();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, Object?>?> partnerRoom() => _json(_partnerRoom);
+  Future<void> setPartnerRoom(Map<String, Object?>? room) => _write(_partnerRoom, room == null ? '' : jsonEncode(room));
+
+  Future<Map<String, Object?>?> partnerViewer() => _json(_partnerViewer);
+  Future<void> setPartnerViewer(Map<String, Object?>? v) => _write(_partnerViewer, v == null ? '' : jsonEncode(v));
+
+  /// Chosen "I'm a partner" at first run: the phone opens straight to the partner view.
+  Future<bool> partnerOnly() async => await _read(_partnerOnly) == '1';
+  Future<void> setPartnerOnly(bool on) => _write(_partnerOnly, on ? '1' : '0');
 }

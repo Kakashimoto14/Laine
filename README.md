@@ -9,7 +9,7 @@ Laine is a private, offline-first menstrual and reproductive health tracker for 
 
 ## Privacy and offline-first architecture
 
-- **Health data never goes online.** The only network code in the app is the isolated updater in `android/app/src/main/kotlin/com/laine/app/AppUpdater.kt`. It uses `HttpURLConnection`, may only reach `github.com`, `objects.githubusercontent.com` and `release-assets.githubusercontent.com` over HTTPS (every redirect hop is checked), downloads only the update manifest and APK, and never sends vault data. `INTERNET` and `REQUEST_INSTALL_PACKAGES` exist only for it. CI fails the build if network APIs or non-GitHub URLs appear in any other Kotlin, Java or Dart file.
+- **Health data leaves the phone only as ciphertext, and only for Partner Mode.** Networking lives in two native files. `AppUpdater.kt` reaches only `github.com`, `objects.githubusercontent.com` and `release-assets.githubusercontent.com` over HTTPS to download updates. `PartnerRelay.kt` reaches only the relay host set at build time, and only after she links a partner; everything it sends is AES-256-GCM ciphertext made on the phone. CI fails the build if network APIs appear anywhere else, or if non-GitHub URLs are hardcoded.
 - **No ad, analytics, telemetry or HTTP packages.** Dart dependencies are limited to the Flutter SDK, `material_ui`, `flutter_riverpod`, `drift`, `sqlite3`, `path_provider`, `path`, `flutter_secure_storage`, `crypto`, `intl`, `pdf` and `pointycastle`.
 - **Encrypted backups you control.** Backups are `.laine` files saved wherever you choose through Android's file picker, encrypted with a 12-word phrase (PBKDF2-HMAC-SHA256 with 210,000 iterations, AES-256-GCM). Laine never uploads them.
 - **Encrypted at rest.** Data is stored in SQLite through `drift`, using SQLite3MultipleCiphers bundled by the `sqlite3` package's build hooks (`hooks: user_defines: sqlite3: source: sqlite3mc`). Every database is opened with `NativeDatabase.createInBackground`. The app checks `PRAGMA cipher;` before applying `PRAGMA key`, and refuses to open an unencrypted database.
@@ -96,4 +96,16 @@ Latest APK: https://github.com/Kakashimoto14/Laine/releases/latest/download/Lain
   - 12-word encrypted backup and restore.
   - Native in-app updater from GitHub Releases with SHA-256 verification, and signed releases.
   - M2 device QA fixes: Discretion layout, flow and symptom icons, sun icon for Today, no hearts.
-- **Next:** E2EE sync and iOS builds in CI (on a macOS runner).
+- **M4:**
+  - Live Partner Mode, end-to-end encrypted, with privacy scopes, Care Signals and a partner dashboard.
+  - Laine Check-In after each log.
+  - Faster, shorter Ask Laine with a typing reveal and smart starters.
+  - "See your cycle" and "How baby looks now" visual guides.
+  - Switch from Flo (quick-tap or file import), a warm first run, and a simpler You tab.
+- **Next:** iOS builds in CI (on a macOS runner).
+
+### Partner Mode relay (optional)
+
+1. Create a Supabase project and run `supabase/partner_relay.sql` once in its SQL Editor.
+2. Add the project URL and anon key as the repository secrets `LAINE_RELAY_URL` and `LAINE_RELAY_ANON_KEY`.
+3. The next build turns live Partner sync on. Without them, Partner Mode shows a local preview only.

@@ -30,6 +30,8 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 50
 
       - name: Set up Java 17
         uses: actions/setup-java@v5
@@ -69,23 +71,31 @@ jobs:
           fi
           echo "OK: dependency list has no network, ad or analytics packages"
 
-      - name: Guard - network code only in AppUpdater.kt, and only GitHub URLs
+      - name: Guard - network code only in AppUpdater.kt and PartnerRelay.kt, and only GitHub URLs
         run: |
           UPDATER=android/app/src/main/kotlin/com/laine/app/AppUpdater.kt
+          RELAY=android/app/src/main/kotlin/com/laine/app/PartnerRelay.kt
           NET='HttpURLConnection|HttpsURLConnection|HttpClient|OkHttp|okhttp3|WebView|WebSocket|RawSocket|java\.net\.Socket|\bSocket\(|URLConnection|openConnection|SecureSocket'
-          HITS=$(grep -rnE "$NET" lib android/app/src --include='*.dart' --include='*.kt' --include='*.java' | grep -v "^$UPDATER:" || true)
+          HITS=$(grep -rnE "$NET" lib android/app/src --include='*.dart' --include='*.kt' --include='*.java' | grep -v -e "^$UPDATER:" -e "^$RELAY:" || true)
           if [ -n "$HITS" ]; then
             echo "$HITS"
-            echo "::error::Network client APIs found outside AppUpdater.kt"
+            echo "::error::Network client APIs found outside AppUpdater.kt and PartnerRelay.kt"
             exit 1
           fi
+          # The relay client may only reach the one host configured at build time, never a hardcoded one.
+          if grep -nE '"https?://' "$RELAY"; then
+            echo "::error file=$RELAY::PartnerRelay.kt must not contain hardcoded URLs"
+            exit 1
+          fi
+          grep -q 'BuildConfig.LAINE_RELAY_URL' "$RELAY" || { echo "::error file=$RELAY::Relay host must come from BuildConfig"; exit 1; }
+          grep -q 'instanceFollowRedirects = false' "$RELAY" || { echo "::error file=$RELAY::Relay must not follow redirects"; exit 1; }
           URLS=$(grep -rnoE 'https?://[A-Za-z0-9.-]+' lib android/app/src/main/kotlin | grep -vE '://(github\.com|objects\.githubusercontent\.com|release-assets\.githubusercontent\.com)$' || true)
           if [ -n "$URLS" ]; then
             echo "$URLS"
             echo "::error::Non-GitHub URLs found in app code"
             exit 1
           fi
-          echo "OK: networking is isolated to the GitHub Releases updater"
+          echo "OK: networking is isolated to the GitHub Releases updater and the configured E2EE partner relay"
 
       - name: Guard - no blur, BackdropFilter or infinite animations
         run: |
@@ -140,8 +150,22 @@ jobs:
             echo "::warning::Signing secrets not available to this run (missing or empty:$missing); release APKs will be debug-signed and not published"
           fi
 
+      # Optional Partner Mode relay. Empty secrets build cleanly with Partner sync off; adding
+      # LAINE_RELAY_URL and LAINE_RELAY_ANON_KEY turns live sync on in the next build.
       - name: Build release APKs (split per ABI)
-        run: tool/ci_step.sh "flutter build apk" 25 flutter build apk --release --split-per-abi --build-number=${{ github.run_number }}
+        env:
+          LAINE_RELAY_URL: ${{ secrets.LAINE_RELAY_URL }}
+          LAINE_RELAY_ANON_KEY: ${{ secrets.LAINE_RELAY_ANON_KEY }}
+        run: |
+          if [ -n "$LAINE_RELAY_URL" ] && [ -n "$LAINE_RELAY_ANON_KEY" ]; then
+            echo "::notice title=Partner sync::Relay configured; live Partner Mode is on in this build"
+          else
+            echo "::notice title=Partner sync::Relay secrets not set; Partner Mode builds with sync off (preview only)"
+          fi
+          tool/ci_step.sh "flutter build apk" 25 flutter build apk --release --split-per-abi \
+            --build-number=${{ github.run_number }} \
+            --dart-define=LAINE_RELAY_URL="$LAINE_RELAY_URL" \
+            --dart-define=LAINE_RELAY_ANON_KEY="$LAINE_RELAY_ANON_KEY"
 
       - name: Check arm64 APK size
         run: |
@@ -171,7 +195,7 @@ jobs:
               exit 1
             fi
           done
-          echo "::notice title=Permissions::Release APKs request only allowlisted permissions (INTERNET is used by the GitHub updater only)"
+          echo "::notice title=Permissions::Release APKs request only allowlisted permissions (INTERNET is used only by the GitHub updater and the E2EE partner relay)"
 
       - name: Check signing
         id: signing_check
@@ -195,7 +219,9 @@ jobs:
           BADGING=$("$AAPT2" dump badging release/Laine-arm64-v8a.apk | head -1)
           VERSION_CODE=$(echo "$BADGING" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
           VERSION_NAME=$(echo "$BADGING" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
-          NOTES=$(git log -1 --pretty=%s)
+          # Human-readable notes: this version's section of RELEASE_NOTES.md, else the newest
+          # feat commit headline. CI or fix commits never become the in-app update notes.
+          NOTES=$(VERSION_NAME="$VERSION_NAME" python3 tool/release_notes.py)
           cd release
           SHA=$(sha256sum Laine-arm64-v8a.apk | cut -d' ' -f1)
           SIZE=$(stat -c%s Laine-arm64-v8a.apk)
@@ -213,6 +239,11 @@ jobs:
           json.dump(m, open("update-manifest.json", "w"), indent=2)
           '
           sha256sum Laine-arm64-v8a.apk update-manifest.json > SHA256SUMS.txt
+          {
+            printf '%s\n\n' "$NOTES"
+            echo "Direct download: https://github.com/Kakashimoto14/Laine/releases/latest/download/Laine-arm64-v8a.apk"
+            echo "Check it against SHA256SUMS.txt. Laine's in-app updater verifies the same SHA-256 before installing."
+          } > RELEASE_BODY.md
           cat update-manifest.json
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
@@ -263,11 +294,7 @@ jobs:
         with:
           tag_name: latest
           name: Laine v${{ needs.build.outputs.version_name }} (build ${{ needs.build.outputs.version_code }})
-          body: |
-            ${{ github.event.head_commit.message }}
-
-            Direct download: https://github.com/Kakashimoto14/Laine/releases/latest/download/Laine-arm64-v8a.apk
-            Check it against SHA256SUMS.txt. Laine's in-app updater verifies the same SHA-256 before installing.
+          body_path: artifact/release/RELEASE_BODY.md
           make_latest: "true"
           prerelease: false
           draft: false

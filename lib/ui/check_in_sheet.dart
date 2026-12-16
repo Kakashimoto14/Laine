@@ -1,0 +1,144 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../engine/copy.dart';
+import '../engine/log_feedback.dart';
+import '../engine/models.dart';
+import '../engine/rules.dart' show RulesInput, pregnancyWeek, redFlags;
+import '../state/session.dart';
+import '../theme/laine_theme.dart';
+import 'ask_sheet.dart';
+import 'today_screen.dart' show CrisisCard;
+import 'widgets.dart';
+
+/// The Laine Check-In for [day], or null when nothing meaningful was logged.
+CheckIn? checkInFor(TodayModel m, int day) {
+  final s = m.snapshot;
+  final log = s.logs[day];
+  final intim = s.showIntimacy ? s.intimacyOn(day).lastOrNull : null;
+  if (log == null && intim == null) return null;
+  final p = m.prediction;
+  final phase = p.live && !p.pill ? uiPhase(day: day, starts: s.starts, isBleeding: s.isBleeding, p: p) : null;
+  final flags = day == m.today
+      ? m.flags
+      : redFlags(RulesInput(
+          today: day,
+          mode: s.mode,
+          logs: s.logs.values.where((l) => l.day <= day).toList(),
+          intimacy: s.showIntimacy ? s.intimacy : const [],
+          pills: s.pills,
+          fertile: p.fertile,
+          prediction: p,
+          cycleLengths: m.cycleLengths,
+        ));
+  return buildCheckIn(CheckInInput(
+    log: log ?? DayLog(day: day),
+    intimacy: intim,
+    mode: s.mode,
+    phase: phase,
+    pregnancyWeek: s.mode == LifeMode.pregnant && s.lmpDay != null ? pregnancyWeek(s.lmpDay!, day) : null,
+    history: s.logs,
+    starts: s.starts,
+    flags: flags,
+  ));
+}
+
+Future<void> showCheckInSheet(BuildContext context, CheckIn check) => showLaineSheet<void>(
+      context,
+      title: 'Laine Check-In',
+      builder: (_) => CheckInView(check: check),
+    );
+
+class CheckInView extends StatelessWidget {
+  const CheckInView({super.key, required this.check});
+  final CheckIn check;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    final body = TextStyle(fontSize: 15, height: 1.5, color: c.ink);
+    Widget section(String title, IconData icon, Tone tone, Widget child, {Key? key}) => Padding(
+          key: key,
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            CardTitle(title, icon: icon, tone: tone),
+            child,
+          ]),
+        );
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // Crisis help is always first; other doctor checks come right after it.
+      for (final a in check.alerts)
+        Padding(
+          key: ValueKey('checkin-alert-${a.id}'),
+          padding: const EdgeInsets.only(bottom: 12),
+          child: a.crisis
+              ? const CrisisCard()
+              : LaineCard(
+            tone: Tone.rose,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const CardTitle('Worth checking with a doctor', icon: Icons.medical_services_outlined),
+              Text(a.title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: c.ink)),
+              Text(a.body, style: body),
+              if (a.inReport)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('Saved to your OB-GYN report', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.roseInk)),
+                ),
+            ]),
+          ),
+        ),
+      section('Why you might feel this way', Icons.eco_outlined, Tone.sage, Text(check.why, key: const ValueKey('checkin-why'), style: body)),
+      if (check.pattern != null)
+        section('Your personal pattern', Icons.insights_outlined, Tone.mauve,
+            Text(check.pattern!, key: const ValueKey('checkin-pattern'), style: body)),
+      section(
+        'Helpful right now',
+        Icons.lightbulb_outline,
+        Tone.peach,
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final t in check.tips)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, right: 10),
+                  child: Container(width: 6, height: 6, decoration: BoxDecoration(color: c.peach, shape: BoxShape.circle)),
+                ),
+                Expanded(child: Text(t, style: body)),
+              ]),
+            ),
+        ]),
+        key: const ValueKey('checkin-tips'),
+      ),
+      Text(checkInFooter, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.mute)),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(
+          child: PillButton(
+            key: const ValueKey('checkin-ask'),
+            label: 'Ask Laine about this',
+            kind: PillKind.line,
+            onPressed: () {
+              final nav = Navigator.of(context);
+              final ctx = nav.context;
+              nav.pop();
+              showAskSheet(ctx);
+            },
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: PillButton(
+            key: const ValueKey('checkin-done'),
+            label: 'Done',
+            onPressed: () {
+              HapticFeedback.mediumImpact();
+              Navigator.of(context).pop();
+            },
+          ),
+        ),
+      ]),
+    ]);
+  }
+}
