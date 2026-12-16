@@ -77,6 +77,17 @@ class UpdateNotifier extends Notifier<UpdateState> {
   static const _progress = EventChannel('com.laine.app/update_progress');
   StreamSubscription<Object?>? _sub;
   bool _autoTried = false;
+  UpdateState _last = const UpdateState();
+
+  // Checks and downloads outlive a screen; once this notifier is disposed, late results are dropped.
+  @override
+  UpdateState get state => ref.mounted ? super.state : _last;
+
+  @override
+  set state(UpdateState value) {
+    _last = value;
+    if (ref.mounted) super.state = value;
+  }
 
   @override
   UpdateState build() {

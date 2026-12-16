@@ -279,7 +279,7 @@ void main() {
     test('SHA-256 mismatch is rejected', () {
       expect(digestMatches(sha, sha), isTrue);
       expect(digestMatches(sha.toUpperCase(), sha), isTrue);
-      expect(digestMatches(sha, '${sha.substring(0, 63)}0'), isFalse);
+      expect(digestMatches(sha, '${sha.substring(0, 63)}1'), isFalse);
       expect(digestMatches('', sha), isFalse);
       expect(digestMatches('zz${sha.substring(2)}', sha), isFalse);
     });

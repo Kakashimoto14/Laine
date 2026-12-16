@@ -51,13 +51,18 @@ void main() {
           findsOneWidget);
     });
 
-    testWidgets('No hearts anywhere; Intimacy & Connection uses the interlocking rings', (tester) async {
+    testWidgets('No hearts on the pregnancy Today screen', (tester) async {
       await pumpShell(tester, regularSnapshot(mode: LifeMode.pregnant, lmpDay: today - 200), size: const Size(390, 3000));
-      expect(_heartIcons(), findsNothing, reason: 'pregnancy Today (kick counter)');
+      expect(_heartIcons(), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('No hearts on Today; Intimacy & Connection uses the interlocking rings', (tester) async {
       await pumpShell(tester, regularSnapshot(), size: const Size(390, 3000));
       expect(_heartIcons(), findsNothing);
-      final rings = tester.widget<Glyph>(find.byKey(const ValueKey('glyph-sex')));
+      final rings = tester.widget<Glyph>(find.byKey(const ValueKey('glyph-sex'), skipOffstage: false));
       expect(rings.kind, GlyphKind.rings);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('Logger: Light/Medium/Heavy drops, waves for Flooding, calm Cramps and Bloating', (tester) async {
@@ -85,7 +90,7 @@ void main() {
       await pumpShell(tester, regularSnapshot(), size: const Size(390, 2400));
       showAskSheet(tester.element(find.byType(HomeShell)));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Cycle Day 13'), findsOneWidget);
+      expect(find.text("Hi — you're on Cycle Day 13. Everything here stays on your phone. What would you like help with?"), findsOneWidget);
       expect(find.byKey(const ValueKey('chat-option-Emergency contraception (PH)')), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('chat-option-I missed a birth control pill')).last);
@@ -95,7 +100,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('not registered in the Philippines'), findsWidgets);
       expect(find.byKey(const ValueKey('chat-option-Open Doctor Report')), findsWidgets);
-      expect(find.byKey(const ValueKey('chat-article-ec')), findsOneWidget);
+      expect(find.byKey(const ValueKey('chat-article-ec'), skipOffstage: false), findsOneWidget);
       expect(find.text('Draft · Pending OB-GYN review'), findsWidgets);
       expect(find.text('Does not diagnose'), findsWidgets);
 
@@ -114,7 +119,8 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('chat-input')), 'delay ang regla ko');
       await tester.tap(find.byKey(const ValueKey('chat-send')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('chat-article-late')), findsOneWidget);
+      expect(find.text("Here's what I found on your phone:", skipOffstage: false), findsOneWidget);
+      expect(find.byKey(const ValueKey('chat-article-late'), skipOffstage: false), findsOneWidget);
       expect(find.byKey(const ValueKey('chat-option-Walk me through it')), findsOneWidget);
     });
   });

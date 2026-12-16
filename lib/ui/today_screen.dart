@@ -823,7 +823,8 @@ class _DailyInsightsState extends ConsumerState<_DailyInsights> {
       ),
       const SizedBox(height: 8),
       SizedBox(
-        height: 164,
+        // Grows with the system font size so titles never overflow the card.
+        height: 84 + MediaQuery.textScalerOf(context).scale(80),
         child: ListView.separated(
           key: const PageStorageKey('daily-insights'),
           controller: _scroll,
