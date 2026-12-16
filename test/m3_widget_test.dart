@@ -10,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support.dart';
 
-const Set<IconData> _hearts = {Icons.favorite, Icons.favorite_border, Icons.favorite_outline, Icons.heart_broken};
+final Set<IconData> _hearts = {Icons.favorite, Icons.favorite_border, Icons.favorite_outline, Icons.heart_broken};
 
 Finder _heartIcons() => find.byWidgetPredicate((w) => w is Icon && _hearts.contains(w.icon), skipOffstage: false);
 

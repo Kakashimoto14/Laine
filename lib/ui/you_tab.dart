@@ -502,12 +502,13 @@ class _RestoreViewState extends ConsumerState<_RestoreView> {
 
   Future<void> _go() async {
     if (_busy) return;
+    final nav = Navigator.of(context);
     final words = await ref.read(wordlistProvider.future);
+    if (!mounted) return;
     setState(() {
       _busy = true;
       _error = null;
     });
-    final nav = Navigator.of(context);
     try {
       await ref.read(sessionProvider.notifier).restoreBackup(widget.bytes, normalizePhrase(_words.text), words);
       nav.pop();
