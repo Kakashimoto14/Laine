@@ -1,8 +1,10 @@
 # Laine: technical, clinical and QA blueprint (v2)
 
-Version 2.5 · 16 Dec 2026 · **Native Flutter app, Milestone 3** (renamed from Sinag in v2.1; v2.2 performance and palette overhaul; v2.3 audit polish; v2.4 design lock; v2.5 Milestone 3: guided offline chat, reminders, biometrics, disguise, encrypted backup, isolated in-app updater; engine unchanged) · Builds on "Period tracker app: full build plan" (v1)
+Version 2.6 · 17 Dec 2026 · **Native Flutter app, Milestone 4** (renamed from Sinag in v2.1; v2.2 performance and palette overhaul; v2.3 audit polish; v2.4 design lock; v2.5 Milestone 3; v2.6 Milestone 4: zero-knowledge Partner Mode, Care Signals, Laine Check-In, fast-typing Ask Laine, cycle and baby visualizers, Switch from Flo, decluttered You; engine unchanged)
 
 **Bottom line.** v2 matches every paid feature of Flo Premium, Clue Plus, Stardust's social layer and Natural Cycles' symptothermal tracking, and runs all of it offline on the phone. It keeps every v1 guardrail unchanged: no ad or analytics SDKs, Philippine Data Privacy Act (RA 10173) compliance, General Wellness positioning (not software as a medical device), and the "not a method of birth control" and "does not diagnose" rules. A working prototype ("Laine prototype", published as an artifact) shows the core experience. It makes zero network requests and passes the QA gate in Section 6.
+
+> **v2.6 (Milestone 4)** adds live, end-to-end encrypted Partner Mode with Care Signals, the Laine Check-In after each log, a faster and shorter Ask Laine, two interactive visual guides, Switch from Flo, a warm first run and a simpler You tab (Section 8). Health data leaves the phone only as ciphertext, only when she links a partner.
 
 > **v2.5 (Milestone 3)** adds the Flo-style guided Ask Laine chat over a 47-article offline library, local reminders, biometric unlock, the "Notes" disguise, 12-word encrypted backups and an isolated, SHA-256-verified in-app updater that talks only to GitHub Releases (Section 7). Health data still never leaves the phone.
 
@@ -486,6 +488,34 @@ Re-run on 16 Dec 2026 after the v2.2 overhaul: 16 engine unit tests (Node), plus
 - Logger icons: Light, Medium and Heavy are outlined, half-filled and solid drops; Flooding is a drop over waves; calmer Cramps and Bloating glyphs.
 - Bottom bar: Today uses a sun icon, distinct from Calendar.
 - No hearts anywhere: "Intimacy & Connection" and the "Connected" tile use interlocking rings.
+
+---
+
+## 8. Milestone 4 (v2.6)
+
+### 8.1 Live zero-knowledge Partner Mode
+- **Pairing:** "Link your partner" shows a 6-digit code (valid 10 minutes, single use) and a Share invite button. The relay stores only SHA-256 of the code and a handshake sealed with a key derived from the code (PBKDF2-HMAC-SHA256, 150,000 iterations, AES-256-GCM). It is deleted on claim, on expiry, or after 5 failed claims. The partner receives the room id and the 256-bit room key; the write token stays on her phone, so only she can update or erase the room.
+- **Sync:** each change re-encrypts one payload with AES-256-GCM (random 96-bit nonce, room id bound as associated data) and pushes it through native `PartnerRelay.kt`. Offline changes are queued in Drift (`partner_links.dirty`) and pushed when the connection returns. Room secrets live in Keystore-backed secure storage, never in the database or a backup.
+- **Relay:** `supabase/partner_relay.sql` (two tables with RLS on and no policies, five SECURITY DEFINER RPCs). The server never sees a date, symptom, mood or name. Honest limit: during the 10-minute pairing window, whoever operates the database could try all 1,000,000 codes against the handshake, which is why each person runs their own Supabase project.
+- **Network isolation:** `PartnerRelay.kt` reaches only the host set at build time (`LAINE_RELAY_URL`), over HTTPS, without redirects, and only after she links a partner. CI allows network APIs only in `AppUpdater.kt` and `PartnerRelay.kt`. Without relay secrets the app builds with sync off and "Preview Partner View" shows exactly what a partner would see, locally.
+- **Her controls:** scopes for phase and countdown, mood and energy, comfort signals (on by default), pregnancy week (Pregnancy mode) and fertile window (off by default). The payload is an allowlist: private notes, intimacy entries, self-harm logs, mood scores, discharge, tests and anything in the decoy vault can never be serialized. Partner Mode is unavailable in First periods mode. "Disconnect & wipe" erases the server copy and local keys (retried later if offline).
+- **Care Signals:** Extra hugs please, Craving comfort food, Cramps kicking in, Low battery — quiet time, Feeling great today; one tap on Today, synced immediately.
+- **Laine for Partners:** live hero arc with her phase and countdown (or pregnancy week and a Philippine size comparison), the Care Signal banner, "Why she might feel this way today", 3 support ideas as a personal checklist, a 2-week "Coming up next" with an optional discreet reminder, and 4 swipeable guides. Works offline from the last update.
+
+### 8.2 Laine Check-In
+After "Save log" (when something meaningful was logged), and from "Today's check-in" under the hero: why she might feel this way (phase × symptoms, prolonged bleeding, egg-white discharge…), her own pattern from on-device history ("headaches show up 3.8x more often for you in the days before your period"), two practical tips, and "Worth checking with a doctor" for red flags, with crisis help always first and report items confirmed. Deterministic, pure Dart (`lib/engine/log_feedback.dart`), never names a condition as hers. Footer: "Based on your logs & cycle science · Not a medical diagnosis".
+
+### 8.3 Ask Laine
+Every article and guided answer is a 1–2 sentence bottom line plus 2–3 bullets, 35–65 words. Replies type in word by word (about 16 ms per word, at most 800 ms) with a cursor only while typing; one bounded controller run, tap to finish, instant under reduced motion and always instant for crisis help. 4–5 starter chips are picked for today (for example "Period lasting over 7 days" first), with a compact "More topics" strip; answered choices collapse.
+
+### 8.4 Visual guides
+"See your cycle" (lining, follicle and egg, estrogen and progesterone curves; Pill and Teen variants) and "How baby looks now" (weeks 4–40 with poppy seed → calamansi → rambutan → mango → papaya → watermelon). Pure CustomPainter. They animate only after Play (one finite run of 7 or 8 seconds) or while scrubbing, and Play is hidden under reduced motion.
+
+### 8.5 Switch from Flo, first run and You
+- **Switch from Flo:** quick-tap past period starts (12 months, usual length 4/5/6), or Flo's JSON/TXT export (guide, "Copy request message", Android file picker). The parser follows the layout independent open-source importers agree on, counts what it cannot read, shows a preview ("0 bytes sent online"), and saves in one transaction where Laine's own entries always win.
+- **First run:** welcome and privacy promise → "Track my cycle / health" or "I'm a partner" → life stage → history → PIN (decoy and fingerprint optional). Choices are applied once the vault exists.
+- **You:** four rows (My Health & Life Stage; Partner Mode & Reminders; Privacy, Vault & Disguise; Switch from Flo, Backup & Updates). Every sheet and sub-screen closes the moment the vault locks.
+- **Polish:** haptics on PIN keys, logger tiles, calendar taps, scrub ticks and save; "Logged today" chips; prolonged-bleed copy on Day 8+; no fertile underline on bleeding days; "—" and "Learning" with fewer than 2 cycles; simpler report actions.
 
 ---
 

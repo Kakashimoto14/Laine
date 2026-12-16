@@ -147,7 +147,7 @@ const Map<String, ChatNode> chatNodes = {
       points: ['Check your leaflet or ask a pharmacist what to do next.', 'Use condoms or avoid sex until you are protected again.', 'Had unprotected sex? Ask about emergency options.'],
       options: [ChatOption('I also had unprotected sex', next: 'pill_sex'), _report, _another], articles: ['pill']),
   'pill_sex': ChatNode('pill_sex',
-      'Missed pills plus unprotected sex in the last 5 days can carry a chance of pregnancy. $_ecPhilippines',
+      'After missed pills, unprotected sex in the last 5 days can lead to pregnancy. $_ecPhilippines',
       points: _ecPoints, options: _close, articles: ['ec']),
 
   // ---- Heavy bleeding / clots --------------------------------------------

@@ -104,7 +104,7 @@ PartnerRoom openHandshake(String blob, String code) {
     final m = jsonDecode(utf8.decode(base64Decode(blob))) as Map<String, dynamic>;
     if (m['v'] != 1) throw const PartnerCryptoException('This invite is from a newer version of Laine.');
     final iter = m['iter'] as int;
-    if (iter < 10000 || iter > 5000000) throw const PartnerCryptoException('This invite is damaged.');
+    if (iter < 1000 || iter > 5000000) throw const PartnerCryptoException('This invite is damaged.');
     final key = pbkdf2Sha256(utf8.encode(code), fromHex(m['salt'] as String), iter, 32);
     final pt = aesGcm(false, key, fromHex(m['nonce'] as String), _aad('laine-pair-v1'), base64Decode(m['ct'] as String));
     final j = jsonDecode(utf8.decode(pt)) as Map<String, dynamic>;

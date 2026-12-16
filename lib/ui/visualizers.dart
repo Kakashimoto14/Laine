@@ -119,9 +119,8 @@ class _CycleVisualizerState extends State<CycleVisualizer> with SingleTickerProv
         ),
       ),
       const SizedBox(height: 8),
-      Row(children: [
+      Wrap(spacing: 16, runSpacing: 4, children: [
         _Legend(color: c.rose, label: 'Estrogen'),
-        const SizedBox(width: 16),
         _Legend(color: c.peach, label: 'Progesterone'),
       ]),
       const SizedBox(height: 8),

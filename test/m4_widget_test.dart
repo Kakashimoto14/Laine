@@ -435,7 +435,9 @@ void main() {
 
     testWidgets('Linked partner sees her Care Signal strip on Today', (tester) async {
       await pumpBox(tester, const CareSignalStrip());
+      final strip = find.descendant(of: find.byKey(const ValueKey('care-strip')), matching: find.byType(Scrollable));
       for (final c in CareSignal.values) {
+        await tester.scrollUntilVisible(find.byKey(ValueKey('care-${c.name}')), 120, scrollable: strip);
         expect(find.byKey(ValueKey('care-${c.name}')), findsOneWidget, reason: c.label);
       }
     });
@@ -443,6 +445,9 @@ void main() {
 
   group('First run', () {
     testWidgets('Welcome → life stage → history → PIN, or "I\'m a partner"', (tester) async {
+      tester.view.devicePixelRatio = 3;
+      tester.view.physicalSize = const Size(390 * 3, 2400 * 3);
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(ProviderScope(
         overrides: [
           sessionProvider.overrideWith(() => FakeSession(const SessionState(phase: SessionPhase.setup))),
