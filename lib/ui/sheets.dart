@@ -531,15 +531,24 @@ class _PrenatalViewState extends State<_PrenatalView> {
             Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
             const SizedBox(height: 4),
             for (final it in items)
-              CheckboxListTile(
-                value: _done.contains(it),
-                onChanged: (v) => setState(() => v == true ? _done.add(it) : _done.remove(it)),
-                controlAffinity: ListTileControlAffinity.leading,
-                contentPadding: EdgeInsets.zero,
-                dense: false,
-                activeColor: c.mauveInk,
-                checkColor: c.bg,
-                title: Text(it, style: TextStyle(fontSize: 15, color: c.ink)),
+              Semantics(
+                checked: _done.contains(it),
+                label: it,
+                excludeSemantics: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() {
+                    if (!_done.remove(it)) _done.add(it);
+                  }),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Row(children: [
+                      Icon(_done.contains(it) ? Icons.check_box : Icons.check_box_outline_blank, size: 24, color: c.mauveInk),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(it, style: TextStyle(fontSize: 15, color: c.ink))),
+                    ]),
+                  ),
+                ),
               ),
           ]),
         ),
