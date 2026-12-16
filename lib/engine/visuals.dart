@@ -15,7 +15,7 @@ int ovulationDayFor(int length) => (length - 14).clamp(8, length - 8);
 double estrogenAt(double day, int length) {
   final ov = ovulationDayFor(length).toDouble();
   final luteal = ov + (length - ov) * 0.5;
-  final v = 0.1 + 0.88 * _bump(day, ov - 1, 2.6) + 0.36 * _bump(day, luteal, (length - ov) * 0.26);
+  final v = 0.1 + 0.88 * _bump(day, ov - 1, 1.8) + 0.42 * _bump(day, luteal, (length - ov) * 0.22);
   return v.clamp(0.0, 1.0);
 }
 

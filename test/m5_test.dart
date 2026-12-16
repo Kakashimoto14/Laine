@@ -31,8 +31,9 @@ void main() {
       expect(h.sub, isNot(contains('Window was')));
       expect(isLongGap(81, 29), isTrue);
       expect(isLongGap(40, 29), isFalse);
-      expect(isLongGap(48, 30), isTrue); // max(45, 48)
-      expect(isLongGap(47, 30), isFalse);
+      expect(isLongGap(49, 30), isTrue); // more than max(45, 48)
+      expect(isLongGap(48, 30), isFalse);
+      expect(isLongGap(46, 25), isTrue); // more than max(45, 40)
     });
 
     test('The non-bleeding hero wraps onto two centered lines', () {

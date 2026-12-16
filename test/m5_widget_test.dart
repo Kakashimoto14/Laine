@@ -10,6 +10,7 @@ import 'package:laine/engine/models.dart';
 import 'package:laine/engine/pattern_check.dart';
 import 'package:laine/state/session.dart';
 import 'package:laine/theme/laine_theme.dart';
+import 'package:laine/ui/ask_sheet.dart';
 import 'package:laine/ui/logger_sheet.dart';
 import 'package:laine/ui/pattern_check_sheet.dart';
 import 'package:laine/ui/pregnancy_tools.dart';
@@ -39,11 +40,11 @@ Future<M5Session> pumpWith(WidgetTester tester, VaultSnapshot snap, Widget Funct
   tester.view.devicePixelRatio = 3;
   tester.view.physicalSize = Size(width * 3, height * 3);
   addTearDown(tester.view.reset);
-  late M5Session fake;
+  final fake = M5Session(unlocked(snap));
   await tester.pumpWidget(ProviderScope(
     overrides: [
       todayProvider.overrideWithValue(today),
-      sessionProvider.overrideWith(() => fake = M5Session(unlocked(snap))),
+      sessionProvider.overrideWith(() => fake),
     ],
     child: MaterialApp(
       theme: LaineTheme.of(dusk: false),
@@ -166,11 +167,26 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('story-ask')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('story-ask')), findsNothing);
-      expect(find.byKey(const ValueKey('chat-pattern-check')), findsOneWidget);
+      expect(find.text('period cramps'), findsOneWidget, reason: 'Ask Laine opens with the story topic');
     });
   });
 
   group('Guided Symptom Pattern Check', () {
+    testWidgets('Ask Laine offers "Check your symptom patterns"', (tester) async {
+      await pumpWith(
+        tester,
+        regularSnapshot(),
+        (context) => TextButton(onPressed: () => showAskSheet(context), child: const Text('ask')),
+        height: 1400,
+      );
+      await tester.tap(find.text('ask'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('chat-pattern-check')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('chat-pattern-check')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('pattern-kind-pcos')), findsOneWidget);
+    });
+
     testWidgets('Pre-filled from logs, non-diagnostic, saved for the report', (tester) async {
       final base = regularSnapshot();
       final logs = {
