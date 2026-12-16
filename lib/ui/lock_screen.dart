@@ -185,7 +185,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       ];
 
   List<Widget> _keypadArea(LaineColors c) => [
-        _ShakeDots(key: ValueKey(_shakes), filled: _pin.length, total: _len, shake: _shakes > 0),
+        PinDots(key: ValueKey(_shakes), filled: _pin.length, total: _len, shake: _shakes > 0),
         Container(
           margin: const EdgeInsets.only(bottom: 18),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -201,7 +201,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.sageInk)),
           ]),
         ),
-        _Keypad(onDigit: _press, onBackspace: _backspace),
+        PinKeypad(onDigit: _press, onBackspace: _backspace),
         const SizedBox(height: 14),
         Semantics(
           liveRegion: true,
@@ -246,8 +246,8 @@ class _ChoiceButton extends StatelessWidget {
 }
 
 /// PIN dots. A wrong PIN rebuilds this with a new key, which plays one 240 ms shake.
-class _ShakeDots extends StatelessWidget {
-  const _ShakeDots({super.key, required this.filled, required this.total, required this.shake});
+class PinDots extends StatelessWidget {
+  const PinDots({super.key, required this.filled, required this.total, required this.shake});
   final int filled;
   final int total;
   final bool shake;
@@ -293,8 +293,8 @@ class _ShakeDots extends StatelessWidget {
   }
 }
 
-class _Keypad extends StatelessWidget {
-  const _Keypad({required this.onDigit, required this.onBackspace});
+class PinKeypad extends StatelessWidget {
+  const PinKeypad({super.key, required this.onDigit, required this.onBackspace});
   final ValueChanged<String> onDigit;
   final VoidCallback onBackspace;
 
@@ -370,7 +370,7 @@ class _KeyState extends State<_Key> {
               color: c.card,
               shape: BoxShape.circle,
               border: Border.all(color: c.line),
-              boxShadow: [BoxShadow(color: c.shadow.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 2))],
+              boxShadow: [BoxShadow(color: c.softShadow, blurRadius: 8, offset: const Offset(0, 2))],
             ),
             child: widget.child,
           ),

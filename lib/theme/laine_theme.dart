@@ -31,6 +31,7 @@ class LaineColors extends ThemeExtension<LaineColors> {
     required this.mauveTint,
     required this.glow,
     required this.shadow,
+    required this.softShadow,
   });
 
   final Color bg, card, surface, ink, mute, line, track;
@@ -40,10 +41,13 @@ class LaineColors extends ThemeExtension<LaineColors> {
   final Color mauve, mauveInk, mauveTint;
   final Color glow, shadow;
 
+  /// Warm plum shadow at alpha 0.06 (Dawn) for light, resting surfaces such as keypad keys.
+  final Color softShadow;
+
   static const dawn = LaineColors(
     bg: Color(0xFFFCF9F7),
     card: Color(0xFFFFFFFF),
-    surface: Color(0xF7FFFFFF),
+    surface: Color(0xFFFFFFFF),
     ink: Color(0xFF261D22),
     mute: Color(0xFF6E5E66),
     line: Color(0xFFEFE6E4),
@@ -66,6 +70,7 @@ class LaineColors extends ThemeExtension<LaineColors> {
     mauveTint: Color(0xFFF5EFFA),
     glow: Color(0xFFFBE3E8),
     shadow: Color(0x242D1920),
+    softShadow: Color(0x0F2D1920),
   );
 
   static const dusk = LaineColors(
@@ -94,6 +99,7 @@ class LaineColors extends ThemeExtension<LaineColors> {
     mauveTint: Color(0xFF2D2339),
     glow: Color(0xFF33202B),
     shadow: Color(0x80000000),
+    softShadow: Color(0x1F000000),
   );
 
   Color inkFor(Tone t) => switch (t) {
@@ -146,6 +152,7 @@ class LaineColors extends ThemeExtension<LaineColors> {
       mauveTint: l(mauveTint, other.mauveTint),
       glow: l(glow, other.glow),
       shadow: l(shadow, other.shadow),
+      softShadow: l(softShadow, other.softShadow),
     );
   }
 }
@@ -185,12 +192,13 @@ class LaineTheme {
     return base.copyWith(
       textTheme: base.textTheme.apply(bodyColor: c.ink, displayColor: c.ink),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: c.surface,
+        // Fully opaque canvas (alpha 1.0): nothing behind a sheet ever shows through.
+        backgroundColor: c.bg,
+        modalBackgroundColor: c.bg,
         surfaceTintColor: Colors.transparent,
         modalBarrierColor: const Color(0x66261D22),
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
-        showDragHandle: true,
-        dragHandleColor: c.line,
+        showDragHandle: false,
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: c.ink,

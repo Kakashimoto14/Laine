@@ -256,3 +256,102 @@ const String noSignalCallout =
 String disclaimer(LifeMode mode) => mode == LifeMode.pregnant
     ? "Educational tracking only. Always follow your OB-GYN or midwife's guidance."
     : 'Laine is not a method of birth control and does not diagnose.';
+
+// ---------------------------------------------------------------------------
+// Life stages
+// ---------------------------------------------------------------------------
+
+class LifeStageInfo {
+  const LifeStageInfo(this.mode, this.name, this.note);
+  final LifeMode mode;
+  final String name;
+  final String note;
+}
+
+const List<LifeStageInfo> lifeStages = [
+  LifeStageInfo(LifeMode.cycling, 'Cycle tracking', 'Periods, symptoms and patterns'),
+  LifeStageInfo(LifeMode.teen, 'First periods', 'Gentler ranges, simpler words, intimacy hidden'),
+  LifeStageInfo(LifeMode.pill, 'On hormonal birth control', 'Pill reminders, no fertile-window forecasts'),
+  LifeStageInfo(LifeMode.ttc, 'Trying to conceive', 'Temperature, LH tests and mucus'),
+  LifeStageInfo(LifeMode.pregnant, 'Pregnancy', 'Week by week, kick counter, warning signs'),
+  LifeStageInfo(LifeMode.postpartum, 'After birth', 'Bleeding, mood and recovery'),
+  LifeStageInfo(LifeMode.peri, 'Perimenopause', 'Symptom score, no late alerts'),
+];
+
+String lifeStageName(LifeMode m) => lifeStages.firstWhere((s) => s.mode == m).name;
+
+/// Centered tag shown above page content for non-default life stages.
+const Map<LifeMode, String> modeTag = {
+  LifeMode.pill: 'Pill mode',
+  LifeMode.pregnant: 'Pregnancy',
+  LifeMode.teen: 'First periods',
+  LifeMode.postpartum: 'After birth',
+  LifeMode.peri: 'Perimenopause',
+  LifeMode.ttc: 'Trying to conceive',
+};
+
+// ---------------------------------------------------------------------------
+// Pattern explanations ("Cramps tend to show up during your period")
+// ---------------------------------------------------------------------------
+
+const Map<String, String> _why = {
+  'Headache': 'Falling estrogen before a period is one of the most common headache triggers.',
+  'Migraine': 'Many migraines are linked to the drop in estrogen just before bleeding starts.',
+  'Bloating': 'Progesterone slows digestion and shifts fluid balance, so bloating often appears before a period.',
+  'Cramps': 'Prostaglandins help the uterus shed its lining, and they cause cramps, mostly in the first 1 to 2 days.',
+  'Back pain': 'The same prostaglandins behind cramps can send aching into the lower back.',
+  'Breast tenderness': 'Progesterone in the second half of the cycle can make breast tissue feel full and tender.',
+  'Acne': 'Late in the cycle, androgens are relatively stronger than estrogen, which can trigger breakouts.',
+  'Irritable': 'Hormone shifts before a period can affect serotonin, which may make moods feel sharper.',
+  'Anxious': 'Falling hormones before a period can make worries feel louder for a few days.',
+  'Sensitive': 'Many people feel more emotionally tender as hormones dip before bleeding.',
+  'Low mood':
+      'A dip in estrogen and serotonin can pull mood down before a period. If it feels heavy, it is worth tracking for your doctor.',
+  'Fatigue': 'Progesterone has a gently sedating effect, and blood loss can lower energy too.',
+  'Energetic': 'Rising estrogen after your period often brings more energy and motivation.',
+  'Happy': 'Estrogen supports feel-good brain chemicals, so many people feel brighter mid-cycle.',
+  'Calm': 'Steadier hormones in this phase often bring a calmer baseline.',
+  'Cravings': 'Changing hormones and a slightly higher energy need can drive cravings before a period.',
+  'Nausea': 'Prostaglandins can affect the gut as well as the uterus, especially early in a period.',
+  'Hot flashes': 'Shifting estrogen affects the brain’s temperature control, which can cause hot flashes.',
+  'Trouble sleeping': 'Higher body temperature and falling progesterone can make sleep lighter before a period.',
+};
+
+const Map<String, String> _phaseWhy = {
+  'period': 'Hormones are at their lowest during your period, which can bring this on.',
+  'follicular': 'This tends to show up as estrogen rises in the week after your period.',
+  'ovulation': 'This often appears around the hormone peak near ovulation.',
+  'premenstrual': 'Hormone levels shift in the days before a period, which commonly brings this on.',
+};
+
+const Map<String, List<String>> _phaseLead = {
+  'period': ['{show} up most during your period', '{tend} to show up during your period'],
+  'follicular': ['{show} up most in the week after your period', '{tend} to appear as your period ends'],
+  'ovulation': ['{show} up most around ovulation', '{tend} to appear mid-cycle'],
+  'premenstrual': ['{show} up most in the days before your period', '{tend} to arrive just before your period'],
+};
+
+bool _isPlural(String s) =>
+    RegExp(r's$', caseSensitive: false).hasMatch(s) && !RegExp(r'(ness|ous|sis)$', caseSensitive: false).hasMatch(s);
+
+/// Natural phrasing for a pattern card: `lead` follows the symptom name ("Cramps tend to show up
+/// during your period"); `why` is a plain-English physiological explanation.
+({String lead, String why}) explainPattern(String symptom, String phase, int index) {
+  final pl = _isPlural(symptom);
+  final lead = _phaseLead[phase]![index % 2]
+      .replaceAll('{show}', pl ? 'show' : 'shows')
+      .replaceAll('{tend}', pl ? 'tend' : 'tends');
+  return (lead: lead, why: _why[symptom] ?? _phaseWhy[phase]!);
+}
+
+// ---------------------------------------------------------------------------
+// Perimenopause score
+// ---------------------------------------------------------------------------
+
+const List<String> periItems = [
+  'Hot flashes', 'Night sweats', 'Sleep trouble', 'Low mood', 'Irritability', 'Joint aches', 'Vaginal dryness', //
+  'Brain fog', 'Heart racing', 'Bladder changes',
+];
+
+/// 0–40: ten items rated 0 (none) to 4 (severe) over the last 30 days. A tracking score, not a diagnosis.
+int periScore(Map<String, int> ratings) => periItems.fold<int>(0, (s, k) => s + (ratings[k] ?? 0));

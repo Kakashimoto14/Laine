@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../engine/catalog.dart';
 import '../engine/models.dart';
 import '../engine/rules.dart';
 import 'database.dart';
@@ -14,6 +15,7 @@ class VaultSnapshot {
     this.lmpDay,
     this.dusk = false,
     this.teenIntimacy = false,
+    this.neutralNotifications = true,
     this.starts = const [],
     this.logs = const {},
     this.intimacy = const [],
@@ -30,6 +32,7 @@ class VaultSnapshot {
   final int? lmpDay;
   final bool dusk;
   final bool teenIntimacy;
+  final bool neutralNotifications;
   final List<int> starts;
   final Map<int, DayLog> logs;
   final List<IntimacyEntry> intimacy;
@@ -39,6 +42,9 @@ class VaultSnapshot {
   final List<int> eggWhite;
 
   bool isBleeding(int day) => logs[day]?.bleeding ?? false;
+
+  /// Intimacy entries on [day] (at most one per day is written by the logger).
+  List<IntimacyEntry> intimacyOn(int day) => intimacy.where((x) => x.day == day).toList();
 
   /// Intimacy is hidden by default in First-periods (teen) mode.
   bool get showIntimacy => mode != LifeMode.teen || teenIntimacy;
@@ -95,6 +101,9 @@ class LaineRepository {
         lh: mm['lh']?.textValue,
         mucus: mm['mucus']?.textValue,
         pill: mm['pill']?.textValue,
+        discharge: r?.discharge,
+        sleep: r?.sleep,
+        note: r?.note,
       );
     }
 
@@ -106,10 +115,21 @@ class LaineRepository {
       lmpDay: prof.lmpDay,
       dusk: prof.theme == 'dusk',
       teenIntimacy: prof.teenIntimacy,
+      neutralNotifications: prof.neutralNotifications,
       starts: cycleRows.map((c) => c.startDay).toList(),
       logs: logs,
       intimacy: [
-        for (final x in sexRows) IntimacyEntry(day: x.day, protection: x.protection, pain: x.pain, bleeding: x.bleeding),
+        for (final x in sexRows)
+          IntimacyEntry(
+            day: x.day,
+            protection: x.protection,
+            pain: x.pain,
+            bleeding: x.bleeding,
+            libido: x.libido,
+            comfort: _csv(x.comfort).toList(),
+            methods: _csv(x.methods).toList(),
+            satisfaction: x.satisfaction,
+          ),
       ],
       pills: [
         for (final l in logs.values)
@@ -148,6 +168,112 @@ class LaineRepository {
         final next = fixStarts(snap.starts, isBleeding, day, bleeding);
         await _replaceStarts(next);
       });
+
+  /// Saves everything the logger recorded for one day, replacing what was there, and keeps
+  /// cycle starts in step with the day's bleeding. One transaction.
+  Future<void> saveDay(DayEntry entry) => db.transaction(() async {
+        final snap = await load();
+        final l = entry.log;
+        final day = l.day;
+        final existing = await (db.select(db.dayLogs)..where((t) => t.day.equals(day))).getSingleOrNull();
+        final row = DayLogsCompanion(
+          flow: Value(l.flow.name),
+          flooding: Value(l.flooding),
+          pain: Value(l.pain),
+          missedActivity: Value(l.missedActivity),
+          moodWeight: Value(l.moodWeight),
+          selfHarm: Value(l.selfHarm),
+          discharge: Value(l.discharge),
+          sleep: Value(l.sleep),
+          note: Value(l.note),
+          updatedAt: Value(DateTime.now()),
+        );
+        if (existing == null) {
+          if (!l.isEmpty) await db.into(db.dayLogs).insert(row.copyWith(day: Value(day)));
+        } else if (l.isEmpty) {
+          await (db.delete(db.dayLogs)..where((t) => t.day.equals(day))).go();
+        } else {
+          await (db.update(db.dayLogs)..where((t) => t.day.equals(day)))
+              .write(row.copyWith(syncVersion: Value(existing.syncVersion + 1)));
+        }
+
+        await (db.delete(db.symptomEntries)..where((t) => t.day.equals(day))).go();
+        for (final s in l.symptoms.toSet()) {
+          await db.into(db.symptomEntries).insert(SymptomEntriesCompanion.insert(day: day, symptomCode: s));
+        }
+
+        await (db.delete(db.measurements)
+              ..where((t) => t.day.equals(day) & t.type.isIn(const ['bbt', 'lh', 'mucus', 'pill'])))
+            .go();
+        Future<void> measure(String type, {double? value, String? text}) => db.into(db.measurements).insert(
+              MeasurementsCompanion.insert(day: day, type: type, value: Value(value), textValue: Value(text)),
+            );
+        if (l.bbt != null) await measure('bbt', value: l.bbt);
+        if (l.lh != null) await measure('lh', text: l.lh);
+        if (l.mucus != null) await measure('mucus', text: l.mucus);
+        if (l.pill != null) await measure('pill', text: l.pill);
+
+        await (db.delete(db.sexEntries)..where((t) => t.day.equals(day))).go();
+        final x = entry.intimacy;
+        if (x != null) {
+          await db.into(db.sexEntries).insert(SexEntriesCompanion.insert(
+                day: day,
+                protection: Value(x.protection),
+                methods: Value(x.methods.join(',')),
+                libido: Value(x.libido),
+                comfort: Value(x.comfort.join(',')),
+                satisfaction: Value(x.satisfaction),
+                pain: Value(x.pain),
+                bleeding: Value(x.bleeding),
+              ));
+        }
+
+        bool isBleeding(int d) => d == day ? l.bleeding : snap.isBleeding(d);
+        if (l.bleeding != snap.isBleeding(day)) {
+          await _replaceStarts(fixStarts(snap.starts, isBleeding, day, l.bleeding));
+        }
+      });
+
+  /// Calendar "Edit period dates": marks a day as a period day (medium flow) or clears it.
+  Future<void> togglePeriodDay(int day) => db.transaction(() async {
+        final snap = await load();
+        final on = snap.isBleeding(day);
+        final existing = await (db.select(db.dayLogs)..where((t) => t.day.equals(day))).getSingleOrNull();
+        if (existing == null) {
+          await db.into(db.dayLogs).insert(DayLogsCompanion.insert(day: day, flow: const Value('medium')));
+        } else {
+          await (db.update(db.dayLogs)..where((t) => t.day.equals(day))).write(DayLogsCompanion(
+            flow: Value(on ? 'none' : 'medium'),
+            flooding: on ? const Value(false) : const Value.absent(),
+            updatedAt: Value(DateTime.now()),
+            syncVersion: Value(existing.syncVersion + 1),
+          ));
+        }
+        bool isBleeding(int d) => d == day ? !on : snap.isBleeding(d);
+        await _replaceStarts(fixStarts(snap.starts, isBleeding, day, !on));
+      });
+
+  Future<void> _updateProfile(ProfilesCompanion Function(ProfileRow p) change) async {
+    final p = await _profile();
+    await (db.update(db.profiles)..where((t) => t.id.equals(p.id)))
+        .write(change(p).copyWith(updatedAt: Value(DateTime.now())));
+  }
+
+  Future<void> setConditions(Set<String> conditions) =>
+      _updateProfile((_) => ProfilesCompanion(conditions: Value(conditions.join(','))));
+
+  Future<void> setTeenIntimacy(bool on) => _updateProfile((_) => ProfilesCompanion(teenIntimacy: Value(on)));
+
+  Future<void> setNeutralNotifications(bool on) =>
+      _updateProfile((_) => ProfilesCompanion(neutralNotifications: Value(on)));
+
+  /// The active cipher reported by SQLite3MultipleCiphers (e.g. "chacha20"), or null if none.
+  Future<String?> cipherName() async {
+    final rows = await db.customSelect('PRAGMA cipher;').get();
+    if (rows.isEmpty) return null;
+    final v = rows.first.data.values.first;
+    return v?.toString();
+  }
 
   /// "Yes, add it": records a missed period start inside a long gap.
   Future<void> addStart(int day) => db.transaction(() async {

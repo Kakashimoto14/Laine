@@ -1,0 +1,263 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../engine/copy.dart';
+import '../engine/dates.dart';
+import '../state/session.dart';
+import '../state/ui_state.dart';
+import '../theme/laine_theme.dart';
+import 'calendar_tab.dart';
+import 'insights_tab.dart';
+import 'logger_sheet.dart';
+import 'painters.dart';
+import 'sheets.dart';
+import 'today_screen.dart';
+import 'you_tab.dart';
+
+/// The unlocked app: 3-slot top bar, life-stage tag, four tabs kept alive in an IndexedStack,
+/// and the Flo-familiar 5-slot bottom bar with the raised Rosewood "+" button.
+class HomeShell extends ConsumerWidget {
+  const HomeShell({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.laine;
+    final tab = ref.watch(tabProvider);
+    final mode = ref.watch(sessionProvider.select((s) => s.snapshot?.mode));
+    ref.listen(sessionProvider.select((s) => s.toastSeq), (_, _) {
+      final msg = ref.read(sessionProvider).toast;
+      if (msg == null) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(msg), duration: const Duration(milliseconds: 2400)));
+    });
+    final tag = mode == null ? null : modeTag[mode];
+
+    return Scaffold(
+      backgroundColor: c.bg,
+      body: SafeArea(
+        bottom: false,
+        child: Column(children: [
+          const _TopBar(),
+          if (tag != null) _ModeTag(label: tag),
+          Expanded(
+            child: IndexedStack(
+              index: tab.index,
+              children: const [TodayTab(), CalendarTab(), InsightsTab(), YouTab()],
+            ),
+          ),
+        ]),
+      ),
+      bottomNavigationBar: const _BottomBar(),
+    );
+  }
+}
+
+class _TopBar extends ConsumerWidget {
+  const _TopBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.laine;
+    final tab = ref.watch(tabProvider);
+    final today = ref.watch(todayProvider);
+    final sel = ref.watch(sessionProvider.select((s) => s.selected)) ?? today;
+    final String title = switch (tab) {
+      AppTab.today => sel == today ? 'Today · ${fmtDay(today)}' : '${weekdayShort(sel)} · ${fmtDay(sel)}',
+      AppTab.calendar => 'Calendar',
+      AppTab.insights => 'Insights',
+      AppTab.you => 'You',
+    };
+    return Container(
+      decoration: BoxDecoration(color: c.bg, border: Border(bottom: BorderSide(color: c.line))),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      child: Row(children: [
+        SizedBox(
+          width: 96,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Semantics(
+              button: true,
+              label: 'Open You and settings',
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => ref.read(tabProvider.notifier).go(AppTab.you),
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Center(
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: c.roseTint, shape: BoxShape.circle),
+                      child: LaineMark(color: c.rose, size: 24),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(
+              title,
+              key: const ValueKey('top-title'),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink),
+            ),
+          ),
+        ),
+        SizedBox(
+          width: 96,
+          child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+            _BarIcon(icon: Icons.lock_outline, label: 'Hide and lock the app', onTap: () => ref.read(sessionProvider.notifier).lock()),
+            _BarIcon(icon: Icons.more_horiz, label: 'More options', onTap: () => showMoreSheet(context)),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class _BarIcon extends StatelessWidget {
+  const _BarIcon({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: SizedBox(width: 48, height: 48, child: Icon(icon, size: 22, color: context.laine.ink)),
+        ),
+      );
+}
+
+/// Centered, non-truncating life-stage pill.
+class _ModeTag extends StatelessWidget {
+  const _ModeTag({required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Center(
+        child: Container(
+          key: const ValueKey('mode-tag'),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: BoxDecoration(color: c.roseTint, borderRadius: BorderRadius.circular(999)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.layers_outlined, size: 15, color: c.roseInk),
+            const SizedBox(width: 6),
+            Text(label, softWrap: false, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.roseInk)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomBar extends ConsumerWidget {
+  const _BottomBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.laine;
+    final tab = ref.watch(tabProvider);
+    final today = ref.watch(todayProvider);
+    Widget item(AppTab t, IconData off, IconData on, String label) => Expanded(
+          child: _NavItem(
+            key: ValueKey('nav-${t.name}'),
+            icon: tab == t ? on : off,
+            label: label,
+            active: tab == t,
+            onTap: () => ref.read(tabProvider.notifier).go(t),
+          ),
+        );
+    return Container(
+      decoration: BoxDecoration(color: c.bg, border: Border(top: BorderSide(color: c.line))),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom),
+      child: SizedBox(
+        height: 64,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          item(AppTab.today, Icons.today_outlined, Icons.today, 'Today'),
+          item(AppTab.calendar, Icons.calendar_month_outlined, Icons.calendar_month, 'Calendar'),
+          Expanded(
+            child: Center(
+              child: Semantics(
+                button: true,
+                label: 'Log symptoms and intimacy',
+                excludeSemantics: true,
+                child: GestureDetector(
+                  key: const ValueKey('nav-fab'),
+                  onTap: () {
+                    final sel = ref.read(sessionProvider).selected ?? today;
+                    showLogger(context, day: sel > today ? today : sel);
+                  },
+                  child: Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: c.roseSolid,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: c.bg, width: 3),
+                      boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 4))],
+                    ),
+                    child: Icon(Icons.add, size: 30, color: c.onRose),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          item(AppTab.insights, Icons.insights_outlined, Icons.insights, 'Insights'),
+          item(AppTab.you, Icons.person_outline, Icons.person, 'You'),
+        ]),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({super.key, required this.icon, required this.label, required this.active, required this.onTap});
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    final color = active ? c.roseInk : c.mute;
+    return Semantics(
+      button: true,
+      selected: active,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(icon, size: 23, color: color),
+          const SizedBox(height: 2),
+          Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12.5, fontWeight: active ? FontWeight.w700 : FontWeight.w500, color: color)),
+        ]),
+      ),
+    );
+  }
+}

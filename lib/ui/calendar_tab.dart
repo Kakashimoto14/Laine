@@ -1,0 +1,465 @@
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../engine/catalog.dart';
+import '../engine/copy.dart' show Tone;
+import '../engine/dates.dart';
+import '../engine/models.dart';
+import '../engine/rules.dart' show moodWeightLabels;
+import '../state/session.dart';
+import '../theme/laine_theme.dart';
+import 'icons.dart';
+import 'logger_sheet.dart';
+import 'widgets.dart';
+
+/// One colored chip for the selected-day card.
+class DayChip {
+  const DayChip(this.tone, this.icon, this.label);
+  final Tone tone;
+  final String icon;
+  final String label;
+}
+
+/// What the calendar shows for a day. Never shows "Mood: None" (mood weight 0 is not an item).
+List<DayChip> dayChips(DayLog? log, List<IntimacyEntry> sex) {
+  final out = <DayChip>[];
+  if (log != null) {
+    if (log.flow != FlowLevel.none) {
+      final f = log.flow.name;
+      out.add(DayChip(Tone.rose, 'drop2', '${f[0].toUpperCase()}${f.substring(1)} flow${log.flooding ? ' · flooding' : ''}'));
+    }
+    for (final s in log.symptoms) {
+      out.add(DayChip(toneOf(toneOfTile('sym:$s')), iconForSymptom(s), s));
+    }
+    if (log.pain > 0) out.add(DayChip(Tone.peach, 'zap', 'Pain ${log.pain}/10'));
+    final w = log.moodWeight;
+    if (w != null && w >= 1) out.add(DayChip(Tone.peach, w >= 3 ? 'cloud' : 'calm', 'Mood weight: ${moodWeightLabels[w]}'));
+    if (log.discharge != null) out.add(DayChip(Tone.sage, 'eggwhite', 'Discharge: ${log.discharge}'));
+    if (log.lh != null) out.add(DayChip(Tone.sage, log.lh == 'positive' ? 'stripPlus' : 'stripMinus', 'LH ${log.lh}'));
+    if (log.pill != null) out.add(DayChip(Tone.sage, log.pill == 'missed' ? 'pillX' : 'pill', log.pill == 'missed' ? 'Missed pill' : 'Pill taken'));
+    if (log.bbt != null) out.add(DayChip(Tone.sage, 'thermo', '${log.bbt!.toStringAsFixed(2)} °C'));
+    if (log.sleep != null) out.add(DayChip(Tone.sage, 'sleep', 'Sleep ${log.sleep}'));
+    if (log.note != null) out.add(const DayChip(Tone.sage, 'layers', 'Note'));
+  }
+  const prot = {'protected': 'protected', 'unprotected': 'unprotected', 'unsure': 'not sure'};
+  for (final x in sex) {
+    out.add(DayChip(Tone.mauve, 'link', x.protection != null ? 'Intimacy · ${prot[x.protection]}' : 'Intimacy'));
+  }
+  return out;
+}
+
+class CalendarTab extends ConsumerStatefulWidget {
+  const CalendarTab({super.key});
+
+  @override
+  ConsumerState<CalendarTab> createState() => _CalendarTabState();
+}
+
+class _CalendarTabState extends ConsumerState<CalendarTab> {
+  late DateTime _month;
+  bool _edit = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final t = dateOfDay(ref.read(todayProvider));
+    _month = DateTime.utc(t.year, t.month);
+  }
+
+  void _shift(int months) => setState(() => _month = DateTime.utc(_month.year, _month.month + months));
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    final m = ref.watch(todayModelProvider);
+    if (m == null) return const SizedBox.shrink();
+    final today = m.today;
+    final sel = ref.watch(sessionProvider.select((s) => s.selected)) ?? today;
+    final s = m.snapshot;
+    final p = m.prediction;
+    final live = p.live;
+    final showFertile = live && s.mode != LifeMode.teen && s.mode != LifeMode.pill && s.mode != LifeMode.pregnant;
+    final notifier = ref.read(sessionProvider.notifier);
+
+    return ListView(
+      key: const PageStorageKey('calendar-scroll'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+      children: [
+        AnimatedContainer(
+          key: const ValueKey('calendar-card'),
+          duration: context.motion(200),
+          padding: const EdgeInsets.fromLTRB(8, 12, 8, 14),
+          decoration: BoxDecoration(
+            color: c.card,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: _edit ? c.roseSolid : c.line, width: _edit ? 2 : 1),
+          ),
+          child: Column(children: [
+            if (_edit)
+              Container(
+                key: const ValueKey('editing-banner'),
+                margin: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(color: c.roseTint, borderRadius: BorderRadius.circular(999)),
+                child: Text('Editing period dates', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.roseInk)),
+              ),
+            Row(children: [
+              _MonthButton(icon: Icons.chevron_left, label: 'Previous month', onTap: () => _shift(-1)),
+              Expanded(
+                child: Text(fmtMonthYear(dayOf(_month)),
+                    textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c.ink)),
+              ),
+              _MonthButton(icon: Icons.chevron_right, label: 'Next month', onTap: () => _shift(1)),
+            ]),
+            const SizedBox(height: 6),
+            Row(children: [
+              for (final d in const ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
+                Expanded(
+                  child: Text(d,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.mute)),
+                ),
+            ]),
+            const SizedBox(height: 4),
+            _MonthGrid(
+              month: _month,
+              today: today,
+              selected: sel,
+              edit: _edit,
+              isBleeding: s.isBleeding,
+              predicted: live ? p.next : null,
+              fertile: showFertile ? p.fertile : null,
+              intimacyDays: s.showIntimacy ? s.intimacy.map((x) => x.day).toSet() : const {},
+              symptomDays: s.logs.values.where((l) => l.symptoms.isNotEmpty).map((l) => l.day).toSet(),
+              onTap: (d) {
+                if (_edit) {
+                  notifier.togglePeriodDay(d);
+                } else {
+                  notifier.select(d);
+                }
+              },
+            ),
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Wrap(spacing: 14, runSpacing: 6, children: [
+                _Legend(swatch: _Swatch.solid(c.roseSolid), label: 'Period'),
+                _Legend(swatch: _Swatch.dashed(c.rose, c.roseTint), label: 'Predicted'),
+                if (showFertile) _Legend(swatch: _Swatch.bar(c.sage), label: 'Likely fertile'),
+                if (s.showIntimacy) _Legend(swatch: _Swatch.dot(c.mauve), label: 'Intimacy'),
+                _Legend(swatch: _Swatch.dot(c.peach), label: 'Symptoms'),
+              ]),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        LaineCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (_edit)
+              Text('Tap days to mark or unmark your period. Predictions update as you go.',
+                  style: TextStyle(fontSize: 15, height: 1.45, color: c.ink))
+            else ...[
+              Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${weekdayShort(sel)}, ${fmtDay(sel)}',
+                        key: const ValueKey('calendar-selected'),
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink)),
+                    if (sel == today) Text('Today', style: TextStyle(fontSize: 13, color: c.mute)),
+                  ]),
+                ),
+                if (sel <= today)
+                  PillButton(
+                    key: const ValueKey('calendar-log'),
+                    label: 'Log',
+                    icon: Icons.add,
+                    kind: PillKind.line,
+                    onPressed: () => showLogger(context, day: sel),
+                  ),
+              ]),
+              const SizedBox(height: 12),
+              _DayChips(chips: dayChips(s.logs[sel], s.showIntimacy ? s.intimacyOn(sel) : const [])),
+            ],
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: PillButton(
+                key: const ValueKey('calendar-edit'),
+                label: _edit ? 'Done' : 'Edit period dates',
+                icon: _edit ? Icons.check : Icons.edit_calendar_outlined,
+                kind: _edit ? PillKind.solid : PillKind.line,
+                onPressed: () {
+                  if (_edit) notifier.showToast('Period dates saved');
+                  setState(() => _edit = !_edit);
+                },
+              ),
+            ),
+          ]),
+        ),
+      ],
+    );
+  }
+}
+
+class _MonthButton extends StatelessWidget {
+  const _MonthButton({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: SizedBox(width: 48, height: 48, child: Icon(icon, size: 24, color: context.laine.ink)),
+        ),
+      );
+}
+
+class _MonthGrid extends StatelessWidget {
+  const _MonthGrid({
+    required this.month,
+    required this.today,
+    required this.selected,
+    required this.edit,
+    required this.isBleeding,
+    required this.predicted,
+    required this.fertile,
+    required this.intimacyDays,
+    required this.symptomDays,
+    required this.onTap,
+  });
+
+  final DateTime month;
+  final int today;
+  final int selected;
+  final bool edit;
+  final bool Function(int day) isBleeding;
+  final DayRange? predicted;
+  final DayRange? fertile;
+  final Set<int> intimacyDays;
+  final Set<int> symptomDays;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final first = dayOf(month);
+    final lead = (month.weekday + 6) % 7;
+    final nDays = DateTime.utc(month.year, month.month + 1, 0).day;
+    final cells = <int?>[...List<int?>.filled(lead, null), for (var i = 0; i < nDays; i++) first + i];
+    final rows = (cells.length / 7).ceil();
+    return Column(children: [
+      for (var r = 0; r < rows; r++)
+        Row(children: [
+          for (var k = 0; k < 7; k++)
+            Expanded(
+              child: () {
+                final i = r * 7 + k;
+                final d = i < cells.length ? cells[i] : null;
+                if (d == null) return const SizedBox(height: 48);
+                final logged = isBleeding(d);
+                return _CalDay(
+                  key: ValueKey('cal-$d'),
+                  day: d,
+                  today: today,
+                  selected: d == selected && !edit,
+                  edit: edit,
+                  logged: logged,
+                  predicted: predicted != null && predicted!.contains(d) && !logged && d >= today,
+                  fertile: fertile?.contains(d) ?? false,
+                  intimacy: intimacyDays.contains(d),
+                  symptoms: symptomDays.contains(d),
+                  onTap: () => onTap(d),
+                );
+              }(),
+            ),
+        ]),
+    ]);
+  }
+}
+
+class _CalDay extends StatelessWidget {
+  const _CalDay({
+    super.key,
+    required this.day,
+    required this.today,
+    required this.selected,
+    required this.edit,
+    required this.logged,
+    required this.predicted,
+    required this.fertile,
+    required this.intimacy,
+    required this.symptoms,
+    required this.onTap,
+  });
+
+  final int day, today;
+  final bool selected, edit, logged, predicted, fertile, intimacy, symptoms;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    final future = day > today;
+    final dusk = Theme.of(context).brightness == Brightness.dark;
+    // Dusk keeps predicted and future days bright enough for AA contrast.
+    final predictedFill = dusk ? const Color(0xFF4A2A38) : c.roseTint;
+    final predictedInk = dusk ? const Color(0xFFFFC2CF) : c.roseInk;
+    final numColor = logged
+        ? c.onRose
+        : predicted
+            ? predictedInk
+            : (future && edit ? c.mute : c.ink);
+    final label = '${fmtDay(day)}${logged ? ', period' : predicted ? ', predicted period' : ''}'
+        '${fertile ? ', likely fertile' : ''}${intimacy ? ', intimacy' : ''}${symptoms ? ', symptoms' : ''}';
+    Widget circle = Container(
+      width: 36,
+      height: 36,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: logged ? c.roseSolid : (predicted ? predictedFill : null),
+        border: day == today && !logged
+            ? Border.all(color: c.roseSolid, width: 2)
+            : (edit && !future && !logged ? Border.all(color: c.line) : null),
+      ),
+      child: Text('${dayOfMonth(day)}',
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: predicted ? FontWeight.w700 : FontWeight.w600,
+            color: numColor,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          )),
+    );
+    if (predicted) circle = CustomPaint(foregroundPainter: _DashedCircle(c.rose), child: circle);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          height: 48,
+          margin: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
+          decoration: BoxDecoration(color: selected ? c.roseTint : null, borderRadius: BorderRadius.circular(16)),
+          child: Stack(alignment: Alignment.center, children: [
+            circle,
+            if (fertile)
+              Positioned(
+                bottom: 2,
+                child: Container(width: 20, height: 3, decoration: BoxDecoration(color: c.sage, borderRadius: BorderRadius.circular(2))),
+              ),
+            Positioned(
+              top: 3,
+              right: 3,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (intimacy) _dot(c.mauve),
+                if (symptoms) _dot(c.peach),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _dot(Color color) => Container(
+        width: 6,
+        height: 6,
+        margin: const EdgeInsets.only(left: 2),
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      );
+}
+
+class _DashedCircle extends CustomPainter {
+  const _DashedCircle(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    final rect = (Offset.zero & size).deflate(1);
+    const n = 14;
+    const sweep = 2 * math.pi / n;
+    for (var i = 0; i < n; i++) {
+      canvas.drawArc(rect, i * sweep, sweep * 0.55, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedCircle oldDelegate) => oldDelegate.color != color;
+}
+
+class _Swatch extends StatelessWidget {
+  const _Swatch._(this.kind, this.color, [this.fill]);
+  factory _Swatch.solid(Color c) => _Swatch._('solid', c);
+  factory _Swatch.dashed(Color c, Color fill) => _Swatch._('dashed', c, fill);
+  factory _Swatch.bar(Color c) => _Swatch._('bar', c);
+  factory _Swatch.dot(Color c) => _Swatch._('dot', c);
+  final String kind;
+  final Color color;
+  final Color? fill;
+
+  @override
+  Widget build(BuildContext context) => switch (kind) {
+        'solid' => Container(width: 12, height: 12, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        'dashed' => CustomPaint(
+            foregroundPainter: _DashedCircle(color),
+            child: Container(width: 12, height: 12, decoration: BoxDecoration(color: fill, shape: BoxShape.circle)),
+          ),
+        'bar' => Container(width: 16, height: 3, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
+        _ => Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+      };
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend({required this.swatch, required this.label});
+  final Widget swatch;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+        swatch,
+        const SizedBox(width: 6),
+        Text(label, style: TextStyle(fontSize: 13, color: context.laine.ink)),
+      ]);
+}
+
+class _DayChips extends StatelessWidget {
+  const _DayChips({required this.chips});
+  final List<DayChip> chips;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    if (chips.isEmpty) {
+      return Text('Nothing logged this day.', key: const ValueKey('nothing-logged'), style: TextStyle(fontSize: 15, color: c.mute));
+    }
+    return Wrap(spacing: 8, runSpacing: 8, children: [
+      for (final ch in chips)
+        Container(
+          constraints: const BoxConstraints(minHeight: 36),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(color: c.tintFor(ch.tone), borderRadius: BorderRadius.circular(999)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(iconFor(ch.icon), size: 16, color: c.inkFor(ch.tone)),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(ch.label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.inkFor(ch.tone))),
+            ),
+          ]),
+        ),
+    ]);
+  }
+}
