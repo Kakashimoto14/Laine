@@ -27,6 +27,10 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   drift_dev: ^2.32.0
   build_runner: ^2.4.0
+  # analyzer 14.8.0 (released 2026-12-15) calls Resource.provider, which build_runner's
+  # in-memory file system does not implement yet, so code generation crashes. Lift this
+  # pin once build_runner supports 14.8.
+  analyzer: ">=14.3.0 <14.8.0"
 
 flutter:
   uses-material-design: true

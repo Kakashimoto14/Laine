@@ -72,6 +72,9 @@ jobs:
       - name: Get packages
         run: tool/ci_step.sh "pub get" 10 flutter pub get
 
+      - name: Show resolved code-generation packages
+        run: flutter pub deps --style=compact | grep -E '^- (analyzer|build|build_runner|drift|drift_dev|source_gen|sqlite3|flutter_riverpod|flutter_secure_storage|material_ui) ' || true
+
       - name: Generate Drift code
         run: tool/ci_step.sh "build_runner" 15 dart run build_runner build --delete-conflicting-outputs
 
