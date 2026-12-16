@@ -27,7 +27,7 @@ fun dartDefine(name: String): String? {
     val raw = project.findProperty("dart-defines") as String? ?: return null
     return raw.split(",").mapNotNull {
         try {
-            String(java.util.Base64.getDecoder().decode(it))
+            java.util.Base64.getDecoder().decode(it).toString(Charsets.UTF_8)
         } catch (e: IllegalArgumentException) {
             null
         }
