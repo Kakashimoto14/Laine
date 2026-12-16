@@ -30,6 +30,8 @@ Future<void> pumpLauncher(WidgetTester tester, Size size, void Function(BuildCon
   tester.view.devicePixelRatio = 3;
   tester.view.physicalSize = size * 3;
   addTearDown(tester.view.reset);
+  // A fresh tree each time, so no sheet from an earlier launch is still open.
+  await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(ProviderScope(
     overrides: [
       todayProvider.overrideWithValue(today),
