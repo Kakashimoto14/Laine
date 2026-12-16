@@ -16,7 +16,7 @@ jobs:
   build:
     name: Analyze, test and build release APKs
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       MAX_ARM64_APK_MB: 40
 
@@ -70,19 +70,19 @@ jobs:
 
       # ---- Build pipeline ----
       - name: Get packages
-        run: flutter pub get
+        run: tool/ci_step.sh "pub get" 10 flutter pub get
 
       - name: Generate Drift code
-        run: dart run build_runner build --delete-conflicting-outputs
+        run: tool/ci_step.sh "build_runner" 15 dart run build_runner build --delete-conflicting-outputs
 
       - name: Analyze
-        run: flutter analyze
+        run: tool/ci_step.sh "flutter analyze" 10 flutter analyze
 
       - name: Test
-        run: flutter test
+        run: tool/ci_step.sh "flutter test" 15 flutter test
 
       - name: Build release APKs (split per ABI)
-        run: flutter build apk --release --split-per-abi
+        run: tool/ci_step.sh "flutter build apk" 25 flutter build apk --release --split-per-abi
 
       - name: Check arm64 APK size
         run: |
