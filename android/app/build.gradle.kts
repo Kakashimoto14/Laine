@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -27,7 +28,7 @@ fun dartDefine(name: String): String? {
     val raw = project.findProperty("dart-defines") as String? ?: return null
     return raw.split(",").mapNotNull {
         try {
-            java.util.Base64.getDecoder().decode(it).toString(Charsets.UTF_8)
+            Base64.getDecoder().decode(it).toString(Charsets.UTF_8)
         } catch (e: IllegalArgumentException) {
             null
         }
