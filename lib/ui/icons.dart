@@ -13,7 +13,7 @@ const Map<String, IconData> _icons = {
   'question': Icons.help_outline,
   'flame': Icons.local_fire_department,
   'ember': Icons.whatshot_outlined,
-  'link': Icons.favorite_border,
+  'link': Icons.link,
   'leaf': Icons.spa_outlined,
   'sparkle': Icons.auto_awesome_outlined,
   'zap': Icons.flash_on_outlined,

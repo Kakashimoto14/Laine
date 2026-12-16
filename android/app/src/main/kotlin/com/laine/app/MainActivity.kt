@@ -1,45 +1,102 @@
 package com.laine.app
 
+import android.Manifest
 import android.app.Activity
 import android.content.ClipData
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import androidx.core.content.FileProvider
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 /**
- * Laine's only native code: one MethodChannel, no plugins and no network.
- *  - dial:        opens the dialer with a crisis number filled in (ACTION_DIAL, no permission).
- *  - sharePdf:    shares the doctor report through a FileProvider content:// URI.
- *  - savePdf:     lets the user pick where to save it (Storage Access Framework, no permission).
- *  - permissions: lists the permissions this installed app declares, for the privacy monitor.
+ * Laine's native side. Everything here is offline except AppUpdater, which is the only class
+ * allowed to touch the network (CI enforces this).
+ *
+ * Channel "com.laine.app/native":
+ *  - dial, sharePdf, saveFile, openFile: crisis dialer, report sharing, backup files (SAF)
+ *  - permissions, appInfo: privacy monitor and installed version
+ *  - setDisguise / getDisguise: launcher alias swap ("Laine" <-> "Notes")
+ *  - requestNotifications, scheduleReminders: local reminders
+ *  - bioAvailable, bioEnroll, bioUnlock, bioClear: biometric unlock of the real vault
+ * Channel "com.laine.app/updater" (+ EventChannel "com.laine.app/update_progress"): AppUpdater.
  */
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     private var pendingSave: Pair<ByteArray, MethodChannel.Result>? = null
+    private var pendingOpen: MethodChannel.Result? = null
+    private var pendingNotif: MethodChannel.Result? = null
+    private lateinit var updater: AppUpdater
+    private lateinit var biometrics: Biometrics
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        AppUpdater.cleanStaleFiles(this)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.laine.app/native")
-            .setMethodCallHandler { call, result ->
-                try {
-                    when (call.method) {
-                        "dial" -> dial(call.arguments as? String, result)
-                        "sharePdf" -> sharePdf(call.argument<ByteArray>("bytes"), call.argument<String>("name"), result)
-                        "savePdf" -> savePdf(call.argument<ByteArray>("bytes"), call.argument<String>("name"), result)
-                        "permissions" -> result.success(permissions())
-                        else -> result.notImplemented()
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        updater = AppUpdater(this)
+        biometrics = Biometrics(this)
+
+        MethodChannel(messenger, "com.laine.app/native").setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "dial" -> dial(call.arguments as? String, result)
+                    "sharePdf" -> sharePdf(call.argument<ByteArray>("bytes"), call.argument<String>("name"), result)
+                    "savePdf", "saveFile" -> saveFile(
+                        call.argument<ByteArray>("bytes"),
+                        call.argument<String>("name"),
+                        call.argument<String>("mime") ?: "application/pdf",
+                        result,
+                    )
+                    "openFile" -> openFile(result)
+                    "permissions" -> result.success(permissions())
+                    "appInfo" -> result.success(appInfo())
+                    "setDisguise" -> {
+                        setDisguise(call.arguments as? Boolean == true)
+                        result.success(null)
                     }
-                } catch (e: Exception) {
-                    result.error("native_error", e.message, null)
+                    "getDisguise" -> result.success(isDisguised())
+                    "requestNotifications" -> requestNotifications(result)
+                    "scheduleReminders" -> {
+                        Reminders.replaceAll(this, call.arguments as? String ?: "[]")
+                        result.success(null)
+                    }
+                    "bioAvailable" -> result.success(biometrics.available())
+                    "bioEnroll" -> biometrics.enroll(call.arguments as String, result)
+                    "bioUnlock" -> biometrics.unlock(call.argument<String>("iv")!!, call.argument<String>("ct")!!, result)
+                    "bioClear" -> {
+                        biometrics.clear()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
                 }
+            } catch (e: Exception) {
+                result.error("native_error", e.message, null)
             }
+        }
+
+        MethodChannel(messenger, "com.laine.app/updater").setMethodCallHandler { call, result ->
+            updater.handle(call, result)
+        }
+        EventChannel(messenger, "com.laine.app/update_progress").setStreamHandler(updater)
     }
+
+    override fun onResume() {
+        super.onResume()
+        if (::updater.isInitialized) updater.onResume()
+    }
+
+    // ---- Dialer, report sharing, files -------------------------------------
 
     private fun dial(raw: String?, result: MethodChannel.Result) {
         val number = raw?.filter { it.isDigit() || it == '+' }
@@ -51,9 +108,9 @@ class MainActivity : FlutterActivity() {
         result.success(null)
     }
 
-    private fun safeName(name: String?): String {
-        val cleaned = (name ?: "Laine-report.pdf").replace(Regex("[^A-Za-z0-9._ -]"), "")
-        return if (cleaned.endsWith(".pdf")) cleaned else "$cleaned.pdf"
+    private fun safeName(name: String?, ext: String): String {
+        val cleaned = (name ?: "Laine.$ext").replace(Regex("[^A-Za-z0-9._ -]"), "")
+        return if (cleaned.endsWith(".$ext")) cleaned else "$cleaned.$ext"
     }
 
     private fun sharePdf(bytes: ByteArray?, name: String?, result: MethodChannel.Result) {
@@ -61,10 +118,9 @@ class MainActivity : FlutterActivity() {
             result.error("no_bytes", "Empty PDF", null)
             return
         }
-        // Reports live only in the app's private cache; older ones are removed first.
         val dir = File(cacheDir, "reports").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
-        val file = File(dir, safeName(name))
+        val file = File(dir, safeName(name, "pdf"))
         file.writeBytes(bytes)
         val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
         val send = Intent(Intent.ACTION_SEND).apply {
@@ -77,49 +133,95 @@ class MainActivity : FlutterActivity() {
         result.success(null)
     }
 
-    private fun savePdf(bytes: ByteArray?, name: String?, result: MethodChannel.Result) {
+    private fun saveFile(bytes: ByteArray?, name: String?, mime: String, result: MethodChannel.Result) {
         if (bytes == null || bytes.isEmpty()) {
-            result.error("no_bytes", "Empty PDF", null)
+            result.error("no_bytes", "Empty file", null)
             return
         }
         pendingSave?.second?.success(false)
         pendingSave = Pair(bytes, result)
+        val ext = if (mime == "application/pdf") "pdf" else "laine"
         val create = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
-            type = "application/pdf"
-            putExtra(Intent.EXTRA_TITLE, safeName(name))
+            type = mime
+            putExtra(Intent.EXTRA_TITLE, safeName(name, ext))
         }
         @Suppress("DEPRECATION")
         startActivityForResult(create, SAVE_REQUEST)
+    }
+
+    private fun openFile(result: MethodChannel.Result) {
+        pendingOpen?.success(null)
+        pendingOpen = result
+        val open = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+        @Suppress("DEPRECATION")
+        startActivityForResult(open, OPEN_REQUEST)
     }
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != SAVE_REQUEST) return
-        val pending = pendingSave ?: return
-        pendingSave = null
         val uri = data?.data
-        if (resultCode != Activity.RESULT_OK || uri == null) {
-            pending.second.success(false)
-            return
-        }
-        try {
-            contentResolver.openOutputStream(uri)?.use { it.write(pending.first) }
-            pending.second.success(true)
-        } catch (e: Exception) {
-            pending.second.error("save_failed", e.message, null)
+        when (requestCode) {
+            SAVE_REQUEST -> {
+                val pending = pendingSave ?: return
+                pendingSave = null
+                if (resultCode != Activity.RESULT_OK || uri == null) {
+                    pending.second.success(false)
+                    return
+                }
+                try {
+                    contentResolver.openOutputStream(uri, "wt")?.use { it.write(pending.first) }
+                    pending.second.success(true)
+                } catch (e: Exception) {
+                    pending.second.error("save_failed", e.message, null)
+                }
+            }
+            OPEN_REQUEST -> {
+                val pending = pendingOpen ?: return
+                pendingOpen = null
+                if (resultCode != Activity.RESULT_OK || uri == null) {
+                    pending.success(null)
+                    return
+                }
+                try {
+                    val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                        // Backups are small; refuse anything absurdly large.
+                        val out = java.io.ByteArrayOutputStream()
+                        val buf = ByteArray(16 * 1024)
+                        var total = 0
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            total += n
+                            if (total > MAX_BACKUP_BYTES) throw IllegalStateException("File too large")
+                            out.write(buf, 0, n)
+                        }
+                        out.toByteArray()
+                    }
+                    pending.success(bytes)
+                } catch (e: Exception) {
+                    pending.error("open_failed", e.message, null)
+                }
+            }
         }
     }
 
+    // ---- Privacy monitor and version ---------------------------------------
+
+    private fun packageInfo(flags: Int) = if (Build.VERSION.SDK_INT >= 33) {
+        packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(flags.toLong()))
+    } else {
+        @Suppress("DEPRECATION")
+        packageManager.getPackageInfo(packageName, flags)
+    }
+
     private fun permissions(): Map<String, Any> {
-        val info = if (Build.VERSION.SDK_INT >= 33) {
-            packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()))
-        } else {
-            @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        }
+        val info = packageInfo(PackageManager.GET_PERMISSIONS)
         val debuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         return mapOf(
             "permissions" to (info.requestedPermissions?.toList() ?: emptyList<String>()),
@@ -127,7 +229,61 @@ class MainActivity : FlutterActivity() {
         )
     }
 
+    private fun appInfo(): Map<String, Any> {
+        val info = packageInfo(0)
+        val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else {
+            @Suppress("DEPRECATION")
+            info.versionCode.toLong()
+        }
+        return mapOf("versionName" to (info.versionName ?: "0"), "versionCode" to code)
+    }
+
+    // ---- Disguise ------------------------------------------------------------
+
+    private fun alias(name: String) = ComponentName(this, "$packageName.$name")
+
+    private fun isDisguised(): Boolean =
+        packageManager.getComponentEnabledSetting(alias("MainActivityDisguised")) ==
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+
+    private fun setDisguise(on: Boolean) {
+        val enabled = PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        val disabled = PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        // Enable the new entry first so the app always has a launcher icon.
+        packageManager.setComponentEnabledSetting(
+            alias(if (on) "MainActivityDisguised" else "MainActivityDefault"), enabled, PackageManager.DONT_KILL_APP,
+        )
+        packageManager.setComponentEnabledSetting(
+            alias(if (on) "MainActivityDefault" else "MainActivityDisguised"), disabled, PackageManager.DONT_KILL_APP,
+        )
+    }
+
+    // ---- Notifications permission (Android 13+) ----------------------------
+
+    private fun requestNotifications(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        ) {
+            result.success(true)
+            return
+        }
+        pendingNotif?.success(false)
+        pendingNotif = result
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIF_REQUEST)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == NOTIF_REQUEST) {
+            pendingNotif?.success(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+            pendingNotif = null
+        }
+    }
+
     companion object {
         private const val SAVE_REQUEST = 4207
+        private const val OPEN_REQUEST = 4208
+        private const val NOTIF_REQUEST = 4209
+        private const val MAX_BACKUP_BYTES = 50 * 1024 * 1024
     }
 }

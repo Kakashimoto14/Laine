@@ -1,0 +1,121 @@
+// Milestone 3 widget tests: M2 real-device QA fixes and the guided chat UI.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:laine/engine/models.dart';
+import 'package:laine/ui/ask_sheet.dart';
+import 'package:laine/ui/glyphs.dart';
+import 'package:laine/ui/logger_sheet.dart';
+import 'package:laine/ui/shell.dart';
+import 'package:laine/ui/today_screen.dart' show CrisisCard;
+import 'package:material_ui/material_ui.dart';
+
+import 'support.dart';
+
+const Set<IconData> _hearts = {Icons.favorite, Icons.favorite_border, Icons.favorite_outline, Icons.heart_broken};
+
+Finder _heartIcons() => find.byWidgetPredicate((w) => w is Icon && _hearts.contains(w.icon), skipOffstage: false);
+
+void main() {
+  group('You -> Discretion layout', () {
+    for (final width in [360.0, 390.0, 412.0]) {
+      testWidgets('No overlap at ${width.toInt()} px and 1.2x text', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpShell(tester, regularSnapshot(), size: Size(width, 4200));
+        await tester.tap(find.byKey(const ValueKey('nav-you')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        final decoy = tester.getRect(find.byKey(const ValueKey('decoy-row')));
+        final sub = tester.getRect(find.text('Opens a separate, empty space. Your real entries are never opened.'));
+        final lock = tester.getRect(find.byKey(const ValueKey('lock-now')));
+        expect(decoy.bottom, lessThanOrEqualTo(lock.top), reason: 'decoy row must sit above Lock now');
+        expect(sub.bottom, lessThanOrEqualTo(lock.top - 8), reason: 'clear space between the subtitle and Lock now');
+        expect(lock.width, greaterThan(width * 0.7), reason: 'Lock now is a full-width pill');
+        expect(find.byKey(const ValueKey('lock-now-padlock')), findsOneWidget);
+        expect(tester.widget<Glyph>(find.byKey(const ValueKey('lock-now-padlock'))).kind, GlyphKind.padlock);
+        final card = tester.getRect(find.byKey(const ValueKey('discretion-card')));
+        expect(lock.bottom, lessThanOrEqualTo(card.bottom));
+      });
+    }
+  });
+
+  group('Icons', () {
+    testWidgets('Today tab uses the sun; Calendar keeps the calendar', (tester) async {
+      await pumpShell(tester, regularSnapshot());
+      final today = find.byKey(const ValueKey('nav-today'));
+      expect(find.descendant(of: today, matching: find.byIcon(Icons.wb_sunny_rounded)), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('nav-calendar')));
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: today, matching: find.byIcon(Icons.wb_sunny_outlined)), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('nav-calendar')), matching: find.byIcon(Icons.calendar_month)),
+          findsOneWidget);
+    });
+
+    testWidgets('No hearts anywhere; Intimacy & Connection uses the interlocking rings', (tester) async {
+      await pumpShell(tester, regularSnapshot(mode: LifeMode.pregnant, lmpDay: today - 200), size: const Size(390, 3000));
+      expect(_heartIcons(), findsNothing, reason: 'pregnancy Today (kick counter)');
+      await pumpShell(tester, regularSnapshot(), size: const Size(390, 3000));
+      expect(_heartIcons(), findsNothing);
+      final rings = tester.widget<Glyph>(find.byKey(const ValueKey('glyph-sex')));
+      expect(rings.kind, GlyphKind.rings);
+    });
+
+    testWidgets('Logger: Light/Medium/Heavy drops, waves for Flooding, calm Cramps and Bloating', (tester) async {
+      await pumpShell(tester, regularSnapshot(), size: const Size(390, 2400));
+      showLogger(tester.element(find.byType(HomeShell)), day: today);
+      await tester.pumpAndSettle();
+      GlyphKind glyphOf(String tile) => tester
+          .widget<Glyph>(find.descendant(of: find.byKey(ValueKey('icon-$tile')).first, matching: find.byType(Glyph)))
+          .kind;
+      expect(glyphOf('flow:light'), GlyphKind.dropLight);
+      expect(glyphOf('flow:medium'), GlyphKind.dropMedium);
+      expect(glyphOf('flow:heavy'), GlyphKind.dropHeavy);
+      expect(glyphOf('flooding'), GlyphKind.flood);
+      expect(glyphOf('sym:Cramps'), GlyphKind.cramp);
+      expect(glyphOf('sym:Bloating'), GlyphKind.bloat);
+      expect(find.byIcon(Icons.flood), findsNothing);
+      expect(find.byIcon(Icons.healing), findsNothing);
+      expect(find.byIcon(Icons.air), findsNothing);
+      expect(_heartIcons(), findsNothing);
+    });
+  });
+
+  group('Ask Laine chat', () {
+    testWidgets('Greeting, quick chips, the missed-pill branch, and crisis routing', (tester) async {
+      await pumpShell(tester, regularSnapshot(), size: const Size(390, 2400));
+      showAskSheet(tester.element(find.byType(HomeShell)));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Cycle Day 13'), findsOneWidget);
+      expect(find.byKey(const ValueKey('chat-option-Emergency contraception (PH)')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('chat-option-I missed a birth control pill')).last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('How many active pills were missed?'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('chat-option-Missed pill + unprotected sex')).last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('not registered in the Philippines'), findsWidgets);
+      expect(find.byKey(const ValueKey('chat-option-Open Doctor Report')), findsWidgets);
+      expect(find.byKey(const ValueKey('chat-article-ec')), findsOneWidget);
+      expect(find.text('Draft · Pending OB-GYN review'), findsWidgets);
+      expect(find.text('Does not diagnose'), findsWidgets);
+
+      await tester.enterText(find.byKey(const ValueKey('chat-input')), 'gusto kong magpakamatay');
+      await tester.tap(find.byKey(const ValueKey('chat-send')));
+      await tester.pumpAndSettle();
+      expect(find.byType(CrisisCard), findsOneWidget);
+      expect(find.textContaining('1553'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Taglish free text returns library answers with a guided option', (tester) async {
+      await pumpShell(tester, regularSnapshot(), size: const Size(390, 2400));
+      showAskSheet(tester.element(find.byType(HomeShell)));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('chat-input')), 'delay ang regla ko');
+      await tester.tap(find.byKey(const ValueKey('chat-send')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('chat-article-late')), findsOneWidget);
+      expect(find.byKey(const ValueKey('chat-option-Walk me through it')), findsOneWidget);
+    });
+  });
+}

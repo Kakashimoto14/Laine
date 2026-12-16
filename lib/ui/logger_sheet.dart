@@ -8,7 +8,7 @@ import '../engine/dates.dart';
 import '../engine/rules.dart' show moodWeightLabels;
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
-import 'icons.dart';
+import 'glyphs.dart';
 import 'widgets.dart';
 
 /// Opens the full-height logger for [day] (never a future day), optionally scrolled to one category.
@@ -557,7 +557,9 @@ class _TileState extends State<_Tile> {
                     width: 54,
                     height: 54,
                     decoration: BoxDecoration(shape: BoxShape.circle, color: widget.on ? fill : c.tintFor(t)),
-                    child: Icon(iconFor(widget.tile.icon), size: 24, color: widget.on ? onColor : c.inkFor(t)),
+                    child: Center(
+                      child: CatalogIcon(widget.tile.icon, key: ValueKey('icon-${widget.tile.id}'), size: 24, color: widget.on ? onColor : c.inkFor(t)),
+                    ),
                   ),
                   if (widget.on)
                     Positioned(

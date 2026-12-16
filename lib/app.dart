@@ -37,7 +37,7 @@ class _LaineAppState extends ConsumerState<LaineApp> {
     final phase = ref.watch(sessionProvider.select((s) => s.phase));
     final dusk = ref.watch(sessionProvider.select((s) => s.dusk));
     return MaterialApp(
-      title: 'Laine',
+      title: ref.watch(sessionProvider.select((s) => s.disguised)) ? 'Notes' : 'Laine',
       debugShowCheckedModeBanner: false,
       theme: LaineTheme.of(dusk: dusk),
       // Theme switches are instant: no color lerp on every frame.

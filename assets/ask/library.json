@@ -1,97 +1,337 @@
 {
-  "version": 1,
+  "version": 2,
   "status": "Draft · Pending OB-GYN review",
+  "guardrail": "Laine does not diagnose.",
   "language": "en-PH",
   "articles": [
     {
       "id": "cycle",
+      "branch": "Cycle basics",
       "title": "What is a normal cycle?",
-      "tags": "cycle normal length regular irregular days 28",
-      "body": "Only a small share of cycles are exactly 28 days. For adults, anything from about 24 to 38 days is common, and it is normal for your cycle to change by a few days from month to month."
+      "tags": "cycle normal length regular days 28 mens regla ikot",
+      "body": "A cycle starts on the first day of bleeding and ends the day before the next period. For adults, 24 to 38 days is common. It is normal for your cycle to change by a few days from month to month."
+    },
+    {
+      "id": "phases",
+      "branch": "Cycle basics",
+      "title": "The four phases of your cycle",
+      "tags": "phases follicular ovulation luteal hormones estrogen progesterone",
+      "body": "Your cycle has four parts: your period, the follicular phase when estrogen rises, ovulation when an egg is released, and the luteal phase when progesterone rises. Energy, mood and discharge can change in each part."
+    },
+    {
+      "id": "ovulation",
+      "branch": "Cycle basics",
+      "title": "When do I ovulate?",
+      "tags": "ovulation ovulate egg fertile window mid-cycle",
+      "body": "Ovulation usually happens about 12 to 16 days before your next period, not always on day 14. Clear, stretchy discharge, a positive LH test or a small rise in waking temperature can show it is close."
+    },
+    {
+      "id": "irregular",
+      "branch": "Cycle basics",
+      "title": "Irregular cycles",
+      "tags": "irregular cycle different every month unpredictable delay iregular",
+      "body": "Cycles can change with stress, travel, illness, weight change or breastfeeding. If your cycles are often shorter than 21 days, longer than 45, or you go 3 months without a period, see a doctor."
+    },
+    {
+      "id": "first",
+      "branch": "Puberty and first periods",
+      "title": "Your first period",
+      "tags": "first period teen puberty menarche pads unang regla",
+      "body": "First periods often start between ages 9 and 15. Early cycles are often irregular, and that is normal. If you have no period by 15, or bleeding is very heavy, talk to a trusted adult and a doctor."
+    },
+    {
+      "id": "teencycle",
+      "branch": "Puberty and first periods",
+      "title": "Why teen cycles change a lot",
+      "tags": "teen irregular young body adjusting years",
+      "body": "In the first 2 to 3 years after a first period, cycles from about 21 to 45 days are common while your body learns its rhythm. Logging helps you see your own pattern."
+    },
+    {
+      "id": "products",
+      "branch": "Puberty and first periods",
+      "title": "Pads, tampons and menstrual cups",
+      "tags": "pads tampons cup napkin napkins use change how often",
+      "body": "Pads, tampons and cups all work well. Change pads every 4 to 6 hours and tampons at least every 8 hours. Use the lowest absorbency you need. Cups are emptied and rinsed every 8 to 12 hours."
+    },
+    {
+      "id": "schoolpain",
+      "branch": "Puberty and first periods",
+      "title": "Period pain at school",
+      "tags": "school pain miss class cramps puson teen",
+      "body": "Warmth on your belly, water, gentle movement and rest can help. If pain makes you miss school often, tell a trusted adult and see a doctor. Painful periods are common but treatable."
     },
     {
       "id": "late",
+      "branch": "Bleeding and flow",
       "title": "My period is late. What now?",
-      "tags": "late missed period delay pregnant pregnancy test",
-      "body": "Stress, travel, illness, weight change and breastfeeding can all delay a period. If you have had unprotected sex, take a pregnancy test. If your period is more than a few weeks late, or you miss three in a row, see a doctor."
+      "tags": "late missed period delay delayed pregnant pregnancy test atrasado regla mens hindi dumating",
+      "body": "Stress, travel, illness, weight change and breastfeeding can all delay a period. If you have had sex, take a pregnancy test. If your period is more than a few weeks late, or you miss three in a row, see a doctor."
     },
     {
       "id": "heavy",
+      "branch": "Bleeding and flow",
       "title": "How heavy is too heavy?",
-      "tags": "heavy flow bleeding clots soaking pad tampon anemia iron",
+      "tags": "heavy flow bleeding clots soaking pad tampon anemia iron malakas",
       "body": "Soaking through a pad or tampon every 1 to 2 hours, passing clots bigger than a coin, or bleeding longer than 7 days is worth a doctor visit. Heavy periods can lower your iron and leave you tired."
     },
     {
+      "id": "clots",
+      "branch": "Bleeding and flow",
+      "title": "Blood clots in your period",
+      "tags": "clots clot jelly blood dark big",
+      "body": "Small clots on heavy days are common. Clots bigger than a coin, or many clots with very heavy bleeding, should be checked by a doctor. Go to the emergency room if you feel faint or dizzy."
+    },
+    {
+      "id": "spotting",
+      "branch": "Bleeding and flow",
+      "title": "Spotting between periods",
+      "tags": "spotting bleeding between periods brown light patak",
+      "body": "Light spotting can happen around ovulation, with hormonal birth control, or early in pregnancy. Spotting that keeps happening, bleeding after sex, or any bleeding after menopause is worth checking with a doctor."
+    },
+    {
+      "id": "color",
+      "branch": "Bleeding and flow",
+      "title": "What period blood color means",
+      "tags": "color brown dark red pink blood kulay",
+      "body": "Bright red, dark red and brown are all normal. Brown is usually older blood. Gray discharge, or a strong bad smell with fever or pain, needs a doctor."
+    },
+    {
       "id": "cramps",
+      "branch": "Pain",
       "title": "Easing period cramps",
-      "tags": "cramps pain dysmenorrhea relief heat painkiller",
+      "tags": "cramps pain dysmenorrhea relief heat painkiller puson masakit sakit",
       "body": "A warm compress, gentle movement and rest can help. Many people use over-the-counter pain relievers, following the label. Pain that stops your daily life is worth checking with a doctor."
     },
     {
+      "id": "severepain",
+      "branch": "Pain",
+      "title": "When period pain is not normal",
+      "tags": "severe pain fainting vomiting endometriosis masakit sobrang",
+      "body": "Pain that makes you miss school or work, wakes you at night, or is not helped by usual pain relief is worth a doctor visit. Sudden severe belly pain with fever, fainting or a missed period needs urgent care."
+    },
+    {
+      "id": "pelvic",
+      "branch": "Pain",
+      "title": "Pelvic pain between periods",
+      "tags": "pelvic pain ovulation pain one side mittelschmerz",
+      "body": "A brief twinge on one side around ovulation is common. Pain that lasts, gets worse, or comes with fever, unusual discharge or pain during sex should be checked by a doctor."
+    },
+    {
+      "id": "pms",
+      "branch": "Mood and PMDD",
+      "title": "PMS: mood changes before a period",
+      "tags": "pms mood swings irritable sad before period moody",
+      "body": "Many people feel bloated, tired or more emotional in the days before a period. Sleep, regular meals, movement and less caffeine can help. Tracking your mood shows whether it follows your cycle."
+    },
+    {
       "id": "pmdd",
+      "branch": "Mood and PMDD",
       "title": "PMS or PMDD?",
-      "tags": "pms pmdd mood sad angry anxious before period depression",
+      "tags": "pms pmdd mood sad angry anxious before period depression lungkot",
       "body": "PMS is common and mild. PMDD is a severe pattern of mood changes in the week or two before a period that eases once bleeding starts. Doctors often ask for a daily diary over two cycles, which you can keep here."
     },
     {
+      "id": "lowmood",
+      "branch": "Mood and PMDD",
+      "title": "Low mood that lasts",
+      "tags": "depression low mood hopeless all month anxiety mental health",
+      "body": "If you feel low, anxious or hopeless most days for more than two weeks, it may not be your cycle. A doctor or counselor can help. If you think about harming yourself, call the NCMH crisis line at 1553 now."
+    },
+    {
+      "id": "dysp",
+      "branch": "Sex and intimacy",
+      "title": "Pain during sex",
+      "tags": "pain sex intercourse dyspareunia hurts masakit makipagtalik",
+      "body": "Pain or bleeding during or after sex is common and often treatable, from dryness to infections to conditions like endometriosis. It is worth mentioning to an OB-GYN, and you can add it to your doctor report."
+    },
+    {
+      "id": "postcoital",
+      "branch": "Sex and intimacy",
+      "title": "Bleeding after sex",
+      "tags": "bleeding after sex spotting intercourse",
+      "body": "Bleeding after sex can come from dryness, an infection, or changes on the cervix. If it happens more than once, see a doctor, who may suggest a Pap smear or other checks."
+    },
+    {
+      "id": "libido",
+      "branch": "Sex and intimacy",
+      "title": "Changes in sex drive",
+      "tags": "libido desire low high sex drive",
+      "body": "Desire often rises around ovulation and can dip before a period, with stress, tiredness, some medicines or after birth. Changes are normal. Talk to a doctor if a change bothers you."
+    },
+    {
+      "id": "consent",
+      "branch": "Sex and intimacy",
+      "title": "Consent and feeling safe",
+      "tags": "consent safe pressure partner relationship",
+      "body": "You can say no at any time, even if you said yes before. A partner who respects you will listen. If you feel unsafe, call 911 or talk to someone you trust."
+    },
+    {
+      "id": "pill",
+      "branch": "Contraception",
+      "title": "I missed a pill",
+      "tags": "missed pill forgot contraceptive birth control pills nakalimutan",
+      "body": "What to do depends on your pill type and how many you missed. Check your pack leaflet or ask a pharmacist. If you had unprotected sex in the past 5 days, ask about emergency contraception."
+    },
+    {
       "id": "ec",
+      "branch": "Contraception",
       "title": "Emergency contraception in the Philippines",
       "tags": "emergency contraception morning after pill unprotected condom broke missed pill",
       "body": "Emergency contraception works best the sooner it is used, within 3 to 5 days depending on the method. Dedicated emergency pills are not registered in the Philippines, so talk to a doctor or family planning clinic quickly about your options."
     },
     {
-      "id": "pill",
-      "title": "I missed a pill",
-      "tags": "missed pill forgot contraceptive birth control",
-      "body": "What to do depends on your pill type and how many you missed. Check your pack leaflet or ask a pharmacist. If you had unprotected sex in the past 5 days, ask about emergency contraception."
+      "id": "methods",
+      "branch": "Contraception",
+      "title": "Birth control options",
+      "tags": "contraception methods iud implant injectable condom pills family planning",
+      "body": "Options include condoms, pills, injectables, implants and IUDs. Many are free at health centers under the Philippine family planning program. A health worker can help you pick what fits your life."
     },
     {
-      "id": "dysp",
-      "title": "Pain during sex",
-      "tags": "pain sex intercourse dyspareunia hurts bleeding after sex",
-      "body": "Pain or bleeding during or after sex is common and often treatable, from dryness to infections to conditions like endometriosis. It is worth mentioning to an OB-GYN, and you can add it to your doctor report."
+      "id": "condom",
+      "branch": "Contraception",
+      "title": "Condoms",
+      "tags": "condom protection sti prevent",
+      "body": "Condoms help prevent both pregnancy and many sexually transmitted infections. Use a new one every time, from start to finish, and check the expiry date."
+    },
+    {
+      "id": "discharge",
+      "branch": "STIs and vaginal health",
+      "title": "What discharge is normal?",
+      "tags": "discharge mucus white clear sticky creamy egg itchy smell odor color",
+      "body": "Discharge changes through your cycle: often sticky or creamy after a period, then clear and stretchy like egg white near ovulation. See a doctor if it itches, burns, smells strong, or turns green, gray or yellow, or if you have pelvic pain or fever."
+    },
+    {
+      "id": "yeast",
+      "branch": "STIs and vaginal health",
+      "title": "Itching and thick white discharge",
+      "tags": "itching itchy yeast thick white candida kati",
+      "body": "Itching with thick white discharge is often a yeast infection, but other infections can look similar. A doctor or pharmacist can help you choose the right treatment."
+    },
+    {
+      "id": "sti",
+      "branch": "STIs and vaginal health",
+      "title": "Sexually transmitted infections",
+      "tags": "sti std chlamydia gonorrhea syphilis hiv test",
+      "body": "Many STIs have no symptoms at first. Testing is the only way to know. Condoms lower the risk. Free or low-cost testing is offered at many health centers and social hygiene clinics."
+    },
+    {
+      "id": "uti",
+      "branch": "STIs and vaginal health",
+      "title": "Burning when you pee",
+      "tags": "uti burning pee urine infection ihi",
+      "body": "Burning, needing to pee often, or cloudy urine can mean a urinary tract infection. Drink water and see a doctor, especially if you have fever, back pain or blood in your urine."
+    },
+    {
+      "id": "ttc",
+      "branch": "Fertility",
+      "title": "Trying to conceive",
+      "tags": "ttc trying conceive pregnant fertile baby buntis",
+      "body": "Your most fertile days are the 5 days before ovulation and the day of ovulation. Sex every 1 to 2 days in that window helps. See a doctor if you have tried for a year, or 6 months if you are 35 or older."
+    },
+    {
+      "id": "lh",
+      "branch": "Fertility",
+      "title": "LH tests and temperature",
+      "tags": "lh test ovulation kit bbt temperature basal",
+      "body": "An LH test turns positive 1 to 2 days before ovulation. Your waking temperature rises a little after ovulation. Logging both in Laine narrows your fertile window."
+    },
+    {
+      "id": "test",
+      "branch": "Fertility",
+      "title": "When to take a pregnancy test",
+      "tags": "pregnancy test pregnant positive negative when early buntis",
+      "body": "A home pregnancy test is most accurate from the day your period is due, or about 3 weeks after sex. Testing too early can give a false negative, so test again in a few days if your period still has not come."
+    },
+    {
+      "id": "pregwarn",
+      "branch": "Pregnancy",
+      "title": "Warning signs in pregnancy",
+      "tags": "pregnancy warning bleeding headache swelling movement buntis",
+      "body": "Get care quickly for vaginal bleeding, a severe headache or blurred vision, sudden swelling of your face or hands, fever, fluid leaking, severe belly pain, or fewer baby movements than usual later in pregnancy."
+    },
+    {
+      "id": "prenatal",
+      "branch": "Pregnancy",
+      "title": "Prenatal check-ups",
+      "tags": "prenatal checkup visits folic acid ultrasound",
+      "body": "Start prenatal visits early. Take folic acid as your doctor advises, attend your scans and blood tests, and ask about vaccines recommended in pregnancy."
+    },
+    {
+      "id": "kicks",
+      "branch": "Pregnancy",
+      "title": "Feeling your baby move",
+      "tags": "baby movement kicks kick counter",
+      "body": "Most people feel first movements between weeks 16 and 25. From about week 28, notice your baby's usual pattern. If movements slow down or change, contact your midwife or hospital the same day."
+    },
+    {
+      "id": "lochia",
+      "branch": "Postpartum",
+      "title": "Bleeding after birth",
+      "tags": "postpartum lochia bleeding after birth panganganak",
+      "body": "Bleeding after birth usually starts heavy and lightens over several weeks. Soaking a pad in an hour, large clots, fever or a bad smell need urgent care."
+    },
+    {
+      "id": "ppmood",
+      "branch": "Postpartum",
+      "title": "Mood after having a baby",
+      "tags": "postpartum depression baby blues mood after birth",
+      "body": "Feeling teary in the first two weeks is common. If low mood lasts longer, or you have thoughts of harming yourself or your baby, get help right away. Call the NCMH crisis line at 1553."
+    },
+    {
+      "id": "ppreturn",
+      "branch": "Postpartum",
+      "title": "When periods come back after birth",
+      "tags": "period return breastfeeding after birth",
+      "body": "If you are not breastfeeding, periods often return in 6 to 8 weeks. Breastfeeding can delay them for months. You can get pregnant before your first period returns, so plan birth control early."
     },
     {
       "id": "pcos",
+      "branch": "Conditions",
       "title": "Signs worth asking about PCOS",
       "tags": "pcos irregular acne hair weight polycystic",
       "body": "Very irregular or missing periods, acne and extra hair growth together can be signs worth discussing with a doctor. Only a doctor can diagnose PCOS, using your history, an exam and sometimes tests."
     },
     {
       "id": "endo",
+      "branch": "Conditions",
       "title": "Signs worth asking about endometriosis",
       "tags": "endometriosis endo pain bowel sex severe cramps",
       "body": "Severe period pain, pain during sex, or pain when using the toilet during your period can be signs worth discussing. Diagnosis often takes years, so bringing a symptom record helps."
     },
     {
+      "id": "fibroids",
+      "branch": "Conditions",
+      "title": "Fibroids",
+      "tags": "fibroids myoma heavy bleeding pressure bukol",
+      "body": "Fibroids are common, non-cancerous growths in the uterus. They can cause heavy periods, pelvic pressure or frequent peeing. A doctor can check with an ultrasound and talk about treatment if needed."
+    },
+    {
+      "id": "thyroid",
+      "branch": "Conditions",
+      "title": "Thyroid and your cycle",
+      "tags": "thyroid tired weight hair cycle changes",
+      "body": "An underactive or overactive thyroid can change your cycle, energy and weight. A simple blood test can check it. Ask a doctor if cycle changes come with tiredness, weight change or a racing heart."
+    },
+    {
+      "id": "anemia",
+      "branch": "Conditions",
+      "title": "Low iron (anemia)",
+      "tags": "anemia iron tired pale dizzy heavy periods",
+      "body": "Heavy periods can lower your iron. Tiredness, pale skin, dizziness and shortness of breath are common signs. A blood test can check, and a doctor can advise on iron."
+    },
+    {
       "id": "peri",
+      "branch": "Perimenopause and menopause",
       "title": "Perimenopause basics",
       "tags": "perimenopause menopause hot flashes night sweats 40s",
       "body": "Perimenopause usually starts in your 40s and lasts a few years. Cycles change and symptoms like hot flashes and poor sleep are common. Treatments exist, so talk to a doctor if symptoms bother you."
     },
     {
-      "id": "first",
-      "title": "Your first period",
-      "tags": "first period teen puberty menarche pads",
-      "body": "First periods often start between ages 9 and 15. Early cycles are often irregular, and that is normal. If you have no period by 15, or bleeding is very heavy, talk to a trusted adult and a doctor."
-    },
-    {
-      "id": "discharge",
-      "title": "What discharge is normal?",
-      "tags": "discharge mucus white clear sticky creamy egg itchy smell odor color",
-      "body": "Discharge changes through your cycle: often sticky or creamy after a period, then clear and stretchy like egg white near ovulation. See a doctor if it itches, burns, smells strong, or turns green, gray or yellow, or if you have pelvic pain or fever."
-    },
-    {
-      "id": "test",
-      "title": "When to take a pregnancy test",
-      "tags": "pregnancy test pregnant positive negative when early",
-      "body": "A home pregnancy test is most accurate from the day your period is due, or about 3 weeks after sex. Testing too early can give a false negative, so test again in a few days if your period still has not come."
-    },
-    {
-      "id": "spotting",
-      "title": "Spotting between periods",
-      "tags": "spotting bleeding between periods brown light",
-      "body": "Light spotting can happen around ovulation, with hormonal birth control, or early in pregnancy. Spotting that keeps happening, bleeding after sex, or any bleeding after menopause is worth checking with a doctor."
+      "id": "menopause",
+      "branch": "Perimenopause and menopause",
+      "title": "Menopause and bleeding after it",
+      "tags": "menopause after bleeding postmenopausal",
+      "body": "Menopause is 12 months in a row without a period. Any bleeding after that should be checked by a doctor. Most causes are not serious, but it is important to rule things out."
     }
   ]
 }

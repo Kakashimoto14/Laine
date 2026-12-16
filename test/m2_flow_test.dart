@@ -17,6 +17,8 @@ import 'package:laine/ui/calendar_tab.dart' show dayChips;
 import 'support.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('Encrypted vault flows', () {
     late Directory dir;
     late ProviderContainer container;
@@ -140,8 +142,8 @@ void main() {
   group('Ask Laine offline', () {
     final lib = AskLibrary.fromJson(File(libraryAssetPath).readAsStringSync());
 
-    test('Bundled JSON library has 12+ draft articles', () {
-      expect(lib.articles.length, greaterThanOrEqualTo(12));
+    test('Bundled JSON library has 40+ draft articles', () {
+      expect(lib.articles.length, greaterThanOrEqualTo(40));
       expect(lib.status, 'Draft · Pending OB-GYN review');
       expect(lib.articles.map((a) => a.id).toSet().length, lib.articles.length);
       final raw = jsonDecode(File(libraryAssetPath).readAsStringSync()) as Map<String, dynamic>;

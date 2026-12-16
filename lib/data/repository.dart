@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../engine/catalog.dart';
 import '../engine/models.dart';
+import '../engine/reminders.dart';
 import '../engine/rules.dart';
 import 'database.dart';
 
@@ -23,6 +24,7 @@ class VaultSnapshot {
     this.bbt = const [],
     this.lhPositive = const [],
     this.eggWhite = const [],
+    this.reminders = const {},
   });
 
   final LifeMode mode;
@@ -40,6 +42,12 @@ class VaultSnapshot {
   final List<BbtReading> bbt;
   final List<int> lhPositive;
   final List<int> eggWhite;
+
+  /// Reminder settings (defaults fill any kind not stored yet).
+  final Map<ReminderKind, ReminderSetting> reminders;
+
+  ReminderSetting reminder(ReminderKind k) =>
+      reminders[k] ?? ReminderSetting(k, minuteOfDay: defaultReminderMinute[k]!);
 
   bool isBleeding(int day) => logs[day]?.bleeding ?? false;
 
@@ -72,6 +80,7 @@ class LaineRepository {
     final measureRows = await db.select(db.measurements).get();
     final sexRows = await db.select(db.sexEntries).get();
     final cycleRows = await (db.select(db.cycles)..orderBy([(c) => OrderingTerm.asc(c.startDay)])).get();
+    final reminderRows = await db.select(db.reminders).get();
 
     final symptoms = <int, List<String>>{};
     for (final s in symptomRows) {
@@ -147,6 +156,12 @@ class LaineRepository {
         for (final l in logs.values)
           if (l.mucus == 'egg-white') l.day,
       ],
+      reminders: {
+        ...defaultReminders(),
+        for (final r in reminderRows)
+          for (final k in ReminderKind.values)
+            if (k.name == r.kind) k: ReminderSetting(k, enabled: r.enabled, minuteOfDay: r.minuteOfDay),
+      },
     );
   }
 
@@ -266,6 +281,87 @@ class LaineRepository {
 
   Future<void> setNeutralNotifications(bool on) =>
       _updateProfile((_) => ProfilesCompanion(neutralNotifications: Value(on)));
+
+  Future<void> setReminder(ReminderSetting s) => db.transaction(() async {
+        final existing = await (db.select(db.reminders)..where((t) => t.kind.equals(s.kind.name))).getSingleOrNull();
+        if (existing == null) {
+          await db.into(db.reminders).insert(RemindersCompanion.insert(
+                kind: s.kind.name,
+                enabled: Value(s.enabled),
+                minuteOfDay: Value(s.minuteOfDay),
+              ));
+        } else {
+          await (db.update(db.reminders)..where((t) => t.kind.equals(s.kind.name))).write(RemindersCompanion(
+            enabled: Value(s.enabled),
+            minuteOfDay: Value(s.minuteOfDay),
+            updatedAt: Value(DateTime.now()),
+            syncVersion: Value(existing.syncVersion + 1),
+          ));
+        }
+      });
+
+  // ---- Encrypted backup snapshot ------------------------------------------
+
+  static const int snapshotSchema = 2;
+
+  /// Everything in this vault as plain JSON-ready maps (for the encrypted .laine backup).
+  Future<Map<String, Object?>> exportVault() async {
+    Future<List<Map<String, dynamic>>> rows<T extends Table, D extends DataClass>(TableInfo<T, D> t) async =>
+        (await db.select(t).get()).map((r) => r.toJson()).toList();
+    return {
+      'schema': snapshotSchema,
+      'tables': {
+        'profiles': await rows(db.profiles),
+        'day_logs': await rows(db.dayLogs),
+        'symptom_entries': await rows(db.symptomEntries),
+        'sex_entries': await rows(db.sexEntries),
+        'measurements': await rows(db.measurements),
+        'medications': await rows(db.medications),
+        'cycles': await rows(db.cycles),
+        'predictions': await rows(db.predictions),
+        'reminders': await rows(db.reminders),
+      },
+    };
+  }
+
+  /// Replaces this vault's contents with [snapshot]. Every row is parsed before anything is
+  /// deleted, and the swap is one transaction, so a bad snapshot never changes current data.
+  Future<void> importVault(Map<String, Object?> snapshot) async {
+    if ((snapshot['schema'] as num? ?? 0) > snapshotSchema) throw const FormatException('Newer backup schema');
+    final t = (snapshot['tables'] as Map).cast<String, Object?>();
+    List<Map<String, dynamic>> list(String k) =>
+        ((t[k] as List?) ?? const []).map((e) => (e as Map).cast<String, dynamic>()).toList();
+    final profiles = list('profiles').map(ProfileRow.fromJson).toList();
+    final dayLogs = list('day_logs').map(DayLogRow.fromJson).toList();
+    final symptoms = list('symptom_entries').map(SymptomEntryRow.fromJson).toList();
+    final sex = list('sex_entries').map(SexEntryRow.fromJson).toList();
+    final measures = list('measurements').map(MeasurementRow.fromJson).toList();
+    final meds = list('medications').map(MedicationRow.fromJson).toList();
+    final cycles = list('cycles').map(CycleRow.fromJson).toList();
+    final preds = list('predictions').map(PredictionRow.fromJson).toList();
+    final rems = list('reminders').map(ReminderRow.fromJson).toList();
+    if (profiles.isEmpty) throw const FormatException('Backup has no profile');
+
+    await db.transaction(() async {
+      for (final table in <TableInfo<Table, DataClass>>[
+        db.profiles, db.dayLogs, db.symptomEntries, db.sexEntries, db.measurements, //
+        db.medications, db.cycles, db.predictions, db.reminders,
+      ]) {
+        await db.delete(table).go();
+      }
+      await db.batch((b) {
+        b.insertAll(db.profiles, profiles);
+        b.insertAll(db.dayLogs, dayLogs);
+        b.insertAll(db.symptomEntries, symptoms);
+        b.insertAll(db.sexEntries, sex);
+        b.insertAll(db.measurements, measures);
+        b.insertAll(db.medications, meds);
+        b.insertAll(db.cycles, cycles);
+        b.insertAll(db.predictions, preds);
+        b.insertAll(db.reminders, rems);
+      });
+    });
+  }
 
   /// The active cipher reported by SQLite3MultipleCiphers (e.g. "chacha20"), or null if none.
   Future<String?> cipherName() async {

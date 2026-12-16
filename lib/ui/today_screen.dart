@@ -13,10 +13,12 @@ import '../state/session.dart';
 import '../state/ui_state.dart';
 import '../theme/laine_theme.dart';
 import 'ask_sheet.dart';
+import 'glyphs.dart';
 import 'logger_sheet.dart';
 import 'native.dart';
 import 'painters.dart';
 import 'sheets.dart';
+import 'update_card.dart';
 import 'widgets.dart';
 
 /// The Today tab: week strip, hero, alerts (crisis help first), body card, life-stage cards,
@@ -41,6 +43,7 @@ class TodayTab extends ConsumerWidget {
       if (p.live) _WeekStrip(model: model, sel: sel),
       _Hero(model: model, sel: sel),
       ..._alerts(context, ref, model),
+      const UpdateCard(),
       _BodyToday(model: model, sel: sel, week: week),
       if (s.mode == LifeMode.pregnant && week != null) ..._pregnancyCards(context, week),
       if (s.mode == LifeMode.postpartum) _warnings(context, postpartumWarnings),
@@ -673,7 +676,7 @@ class _KickCounterState extends State<_KickCounter> {
     return LaineCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const CardTitle('Kick counter',
-            icon: Icons.favorite_border,
+            icon: Icons.touch_app_outlined,
             tone: Tone.mauve,
             sub: "A calm way to notice your baby's usual pattern, from about week 28"),
         Semantics(
@@ -754,10 +757,13 @@ class _BodyToday extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _InsightCardData {
-  const _InsightCardData(this.key, this.tone, this.icon, this.title, this.text, this.onTap);
+  const _InsightCardData(this.key, this.tone, this.icon, this.title, this.text, this.onTap, {this.glyph});
   final String key;
   final Tone tone;
   final IconData icon;
+
+  /// Custom vector glyph, drawn instead of [icon] (the "Connected" rings for intimacy).
+  final GlyphKind? glyph;
   final String title;
   final String text;
   final VoidCallback onTap;
@@ -798,8 +804,9 @@ class _DailyInsightsState extends ConsumerState<_DailyInsights> {
       _InsightCardData('log', Tone.peach, Icons.add, "Log today's symptoms", n > 0 ? '$n logged today' : 'Takes 5 seconds',
           () => showLogger(context, day: m.today)),
       if (s.showIntimacy)
-        _InsightCardData('sex', Tone.mauve, Icons.favorite_border, 'Intimacy & Connection', 'Private and locked',
-            () => showLogger(context, day: m.today, focus: LogCategory.sex)),
+        _InsightCardData('sex', Tone.mauve, Icons.link, 'Intimacy & Connection', 'Private and locked',
+            () => showLogger(context, day: m.today, focus: LogCategory.sex),
+            glyph: GlyphKind.rings),
       if (s.mode == LifeMode.pregnant)
         _InsightCardData('pre', Tone.sage, Icons.checklist, 'Prenatal checklist', 'Visits, tests and this week',
             () => showPrenatalSheet(context, widget.week ?? 0))
@@ -883,7 +890,9 @@ class _InsightCard extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16)),
-              child: Icon(data.icon, size: 21, color: c.inkFor(data.tone)),
+              child: data.glyph != null
+                  ? Center(child: Glyph(data.glyph!, key: ValueKey('glyph-${data.key}'), size: 22, color: c.inkFor(data.tone)))
+                  : Icon(data.icon, size: 21, color: c.inkFor(data.tone)),
             ),
             const Spacer(),
             Text(data.title,

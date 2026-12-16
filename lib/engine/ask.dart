@@ -4,6 +4,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 
 class LibraryArticle {
   const LibraryArticle(this.id, this.title, this.tags, this.body);
@@ -61,20 +62,31 @@ bool isCrisisQuestion(String question) {
   return crisisTerms.any(text.contains);
 }
 
-/// Answers [question] from [articles]: whole-word matches only, title words count 2, tag words 1;
-/// results within half of the best score, at most 2.
+/// Answers [question] from [articles]: whole-word matches only. A title match counts 2 and a
+/// tag match 1, each weighted by how rare the word is across the library (so "delay" or
+/// "puson" outweigh common words). Results within half of the best score, at most 2.
 AskResult ask(String question, List<LibraryArticle> articles) {
   if (isCrisisQuestion(question)) return const AskResult(crisis: true);
   final words = question.toLowerCase().split(_nonWord).where((w) => w.length > 2 && !askStopwords.contains(w)).toList();
-  final scored = <(LibraryArticle, int)>[];
-  for (final a in articles) {
-    final title = a.title.toLowerCase().split(_nonWord).toSet();
-    final tags = a.tags.toLowerCase().split(_nonWord).toSet();
-    final score = words.fold<int>(0, (s, w) => s + (title.contains(w) ? 2 : 0) + (tags.contains(w) ? 1 : 0));
-    if (score > 0) scored.add((a, score));
+  if (words.isEmpty || articles.isEmpty) return const AskResult();
+  final titles = [for (final a in articles) a.title.toLowerCase().split(_nonWord).toSet()];
+  final tags = [for (final a in articles) a.tags.toLowerCase().split(_nonWord).toSet()];
+  double weight(String w) {
+    var df = 0;
+    for (var i = 0; i < articles.length; i++) {
+      if (titles[i].contains(w) || tags[i].contains(w)) df++;
+    }
+    return df == 0 ? 0 : 1 + math.log(articles.length / df);
+  }
+
+  final idf = {for (final w in words.toSet()) w: weight(w)};
+  final scored = <(LibraryArticle, double)>[];
+  for (var i = 0; i < articles.length; i++) {
+    final score = words.fold<double>(
+        0, (s, w) => s + ((titles[i].contains(w) ? 2 : 0) + (tags[i].contains(w) ? 1 : 0)) * idf[w]!);
+    if (score > 0) scored.add((articles[i], score));
   }
   scored.sort((x, y) => y.$2.compareTo(x.$2));
-  final top = scored.isEmpty ? 0 : scored.first.$2;
-  final cut = top / 2 > 1 ? top / 2 : 1;
-  return AskResult(results: scored.where((x) => x.$2 >= cut).take(2).map((x) => x.$1).toList());
+  final top = scored.isEmpty ? 0.0 : scored.first.$2;
+  return AskResult(results: scored.where((x) => x.$2 >= top / 2).take(2).map((x) => x.$1).toList());
 }
