@@ -43,21 +43,22 @@ class _PatternCheckFlowState extends ConsumerState<PatternCheckFlow> {
   @override
   void initState() {
     super.initState();
-    if (widget.initial != null) _start(widget.initial!);
+    if (widget.initial != null) _load(widget.initial!);
   }
 
-  void _start(PatternKind k) {
+  void _start(PatternKind k) => setState(() => _load(k));
+
+  // Also called from initState, where setState is not allowed yet.
+  void _load(PatternKind k) {
     final m = ref.read(todayModelProvider);
     final saved = m?.snapshot.patternChecks[k];
     final pre = m == null ? <String, (bool, String)>{} : prefillPatternCheck(k, patternInputsOf(m));
-    setState(() {
-      _kind = k;
-      _prefill = pre;
-      _answers = {
-        for (final q in patternCheckFor(k).questions) q.id: saved?.answers[q.id] ?? pre[q.id]?.$1 ?? false,
-      };
-      _result = null;
-    });
+    _kind = k;
+    _prefill = pre;
+    _answers = {
+      for (final q in patternCheckFor(k).questions) q.id: saved?.answers[q.id] ?? pre[q.id]?.$1 ?? false,
+    };
+    _result = null;
   }
 
   Future<void> _finish() async {
