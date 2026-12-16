@@ -409,7 +409,7 @@ void main() {
           expect(find.byKey(ValueKey('partner-support-$i')), findsOneWidget);
         }
         expect(find.byKey(const ValueKey('partner-coming')), findsOneWidget);
-        expect(find.textContaining('Period window starts'), findsOneWidget);
+        expect(find.textContaining('Next period window starts'), findsOneWidget);
         expect(find.byKey(const ValueKey('partner-remind')), findsOneWidget);
         expect(find.byKey(const ValueKey('partner-guides')), findsOneWidget);
         expect(_heartIcons(), findsNothing);

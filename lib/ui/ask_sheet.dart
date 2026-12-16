@@ -11,6 +11,7 @@ import '../engine/rules.dart' show pregnancyWeek;
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
 import 'logger_sheet.dart';
+import 'pattern_check_sheet.dart';
 import 'report_sheet.dart';
 import 'today_screen.dart' show CrisisCard;
 import 'widgets.dart';
@@ -22,7 +23,7 @@ final askLibraryProvider = FutureProvider<AskLibrary>(
 
 /// Opens the guided Ask Laine chat. Actions such as "Open Doctor Report" close the chat and
 /// open the target from [context].
-Future<void> showAskSheet(BuildContext context) {
+Future<void> showAskSheet(BuildContext context, {String? query}) {
   void act(ChatAction a, String? nodeId) {
     final container = ProviderScope.containerOf(context, listen: false);
     final today = container.read(todayProvider);
@@ -39,6 +40,8 @@ Future<void> showAskSheet(BuildContext context) {
             _ => null,
           },
         );
+      case ChatAction.patternCheck:
+        showPatternCheck(context);
       case ChatAction.restart:
         break;
     }
@@ -48,6 +51,7 @@ Future<void> showAskSheet(BuildContext context) {
     context,
     full: true,
     builder: (sheetContext) => AskChat(
+      query: query,
       onAction: (a, nodeId) {
         Navigator.of(sheetContext).pop();
         act(a, nodeId);
@@ -98,8 +102,11 @@ Duration typingDuration(int words) => Duration(milliseconds: (words * 16).clamp(
 const String articleFooter = 'Draft · Pending doctor review · Informational only';
 
 class AskChat extends ConsumerStatefulWidget {
-  const AskChat({super.key, required this.onAction});
+  const AskChat({super.key, required this.onAction, this.query});
   final void Function(ChatAction action, String? nodeId) onAction;
+
+  /// Asked straight away (e.g. "Ask Laine more" from a story).
+  final String? query;
 
   @override
   ConsumerState<AskChat> createState() => _AskChatState();
@@ -158,6 +165,22 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
     if (_msgs.isNotEmpty) return;
     final ctx = _context();
     _msgs.add(_Msg.bot(chatGreeting(ctx), options: starterTopics(ctx), starter: true));
+    final q = widget.query?.trim();
+    if (q != null && q.isNotEmpty) {
+      _msgs.add(_Msg.user(q));
+      final r = replyTo(q, _library, ctx);
+      final n = r.node;
+      final byId = {for (final a in _library) a.id: a};
+      _msgs.add(_Msg.bot(
+        n.text,
+        points: n.points,
+        options: n.options,
+        articles: n.crisis ? const [] : (r.articles.isNotEmpty ? r.articles : [for (final id in n.articles) if (byId[id] != null) byId[id]!]),
+        crisis: n.crisis,
+        urgent: n.urgent,
+        nodeId: n.id,
+      ));
+    }
   }
 
   /// Adds a bot reply and starts its finite typing reveal (instant for crisis help and
@@ -433,6 +456,17 @@ class _BotMessage extends StatelessWidget {
               for (final o in msg.options)
                 LaineChip(key: ValueKey('chat-option-${o.label}'), label: o.label, on: false, onTap: () => onOption(o)),
             ]),
+          ),
+        if (msg.starter)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: LaineChip(
+              key: const ValueKey('chat-pattern-check'),
+              label: 'Check your symptom patterns',
+              on: false,
+              tone: Tone.sage,
+              onTap: () => onOption(const ChatOption('Check your symptom patterns', action: ChatAction.patternCheck)),
+            ),
           ),
         if (msg.starter)
           Builder(builder: (context) {

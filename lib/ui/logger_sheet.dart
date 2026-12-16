@@ -42,6 +42,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
   final _search = TextEditingController();
   final _bbt = TextEditingController();
   final _note = TextEditingController();
+  final _tag = TextEditingController();
 
   @override
   void initState() {
@@ -54,6 +55,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
     _search.dispose();
     _bbt.dispose();
     _note.dispose();
+    _tag.dispose();
     super.dispose();
   }
 
@@ -78,6 +80,45 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
   void _toggle(LogTile t) {
     HapticFeedback.selectionClick();
     setState(() => _draft = _draft.toggle(t));
+  }
+
+  Future<void> _addTag() async {
+    final name = _tag.text.trim();
+    if (name.isEmpty) return;
+    _tag.clear();
+    await ref.read(sessionProvider.notifier).addTag(name);
+    final clean = name.replaceAll(RegExp(r'\s+'), ' ');
+    if (mounted) setState(() => _draft = _draft.toggle(LogTile('sym:tag:$clean', clean, 'tag')));
+  }
+
+  void _manageTags(List<String> tags) {
+    showLaineSheet<void>(
+      context,
+      title: 'My tags',
+      builder: (ctx) => Consumer(builder: (ctx, ref, _) {
+        final c = ctx.laine;
+        final live = ref.watch(sessionProvider.select((s) => s.snapshot?.customTags ?? const <String>[]));
+        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Removing a tag also removes it from past days.', style: TextStyle(fontSize: 14, color: c.mute)),
+          const SizedBox(height: 12),
+          for (final t in live)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.sell_outlined, color: c.ink),
+              title: Text(t, style: TextStyle(color: c.ink)),
+              trailing: IconButton(
+                key: ValueKey('tag-delete-$t'),
+                tooltip: 'Remove $t',
+                icon: Icon(Icons.delete_outline, color: c.mute),
+                onPressed: () {
+                  setState(() => _draft = LogDraft({..._draft.picked}..remove('sym:tag:$t'), _draft.extras));
+                  ref.read(sessionProvider.notifier).deleteTag(t);
+                },
+              ),
+            ),
+        ]);
+      }),
+    );
   }
 
   void _extras(LogExtras e) => setState(() => _draft = _draft.withExtras(e));
@@ -305,8 +346,56 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
           ],
         ];
       case LogCategory.sym:
+        final tags = ref.watch(sessionProvider.select((s) => s.snapshot?.customTags ?? const <String>[]));
+        final tagTiles = [for (final t in tags) LogTile('sym:tag:$t', t, 'tag')];
         return [
           grid(pinnedSymptomTiles, Tone.sage),
+          if (!searching || match(tagTiles).isNotEmpty) ...[
+            const SizedBox(height: 16),
+            label('My tags', 'your own things to track'),
+            if (tagTiles.isNotEmpty) grid(tagTiles, Tone.sage),
+            if (!searching)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(children: [
+                  Expanded(
+                    child: _InputBox(
+                      child: TextField(
+                        key: const ValueKey('logger-tag-input'),
+                        controller: _tag,
+                        maxLength: 30,
+                        textCapitalization: TextCapitalization.sentences,
+                        cursorOpacityAnimates: false,
+                        style: TextStyle(fontSize: 16, color: c.ink),
+                        decoration: InputDecoration(
+                          border: InputBorder.none,
+                          counterText: '',
+                          hintText: 'New tag, e.g. Coffee or Long run',
+                          hintStyle: TextStyle(color: c.mute),
+                        ),
+                        onSubmitted: (_) => _addTag(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    key: const ValueKey('logger-tag-add'),
+                    tooltip: 'Add tag',
+                    onPressed: _addTag,
+                    icon: Icon(Icons.add_circle_outline, color: c.roseSolid),
+                  ),
+                ]),
+              ),
+            if (tags.isNotEmpty && !searching)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: TextButton(
+                  key: const ValueKey('logger-tag-manage'),
+                  onPressed: () => _manageTags(tags),
+                  child: Text('Manage tags', style: TextStyle(color: c.roseSolid, fontWeight: FontWeight.w600)),
+                ),
+              ),
+          ],
           if (_showAll || searching) ...[const SizedBox(height: 8), grid(allSymptomTiles, Tone.sage)],
           if (!searching)
             Padding(
@@ -528,15 +617,18 @@ class _TileState extends State<_Tile> {
   Widget build(BuildContext context) {
     final c = context.laine;
     final t = widget.tone;
+    final dusk = c.bg == LaineColors.dusk.bg;
     final fill = switch (t) {
       Tone.rose => c.roseSolid,
       Tone.sage => c.sageSolid,
-      Tone.peach => c.peachInk,
+      // Warm, luminous Honey Apricot for active mood tiles (AA with Espresso Plum icons).
+      Tone.peach => dusk ? honeyApricotDusk : honeyApricotDawn,
       Tone.mauve => c.mauveInk,
     };
     final onColor = switch (t) {
       Tone.rose => c.onRose,
       Tone.sage => c.onSage,
+      Tone.peach => espressoPlum,
       _ => c.bg,
     };
     return Semantics(

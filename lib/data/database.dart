@@ -165,6 +165,38 @@ class PartnerLinks extends Table {
   IntColumn get careDay => integer().nullable()();
 }
 
+/// Guided Symptom Pattern Check answers (schema v4): the latest result per kind.
+@DataClassName('PatternCheckRow')
+class PatternChecks extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// pcos, endo, pmdd or heavy.
+  TextColumn get kind => text().unique()();
+
+  /// JSON {questionId: true/false}.
+  TextColumn get answers => text()();
+
+  /// JSON list of doctor questions to add to the report (empty when nothing stands out).
+  TextColumn get questions => text()();
+  IntColumn get day => integer()();
+}
+
+/// Contraction timer entries (schema v4), local time in milliseconds.
+@DataClassName('ContractionRow')
+class Contractions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get startMs => integer()();
+  IntColumn get endMs => integer().nullable()();
+}
+
+/// Personal tracking tags (schema v4). Logged per day as symptom codes `tag:<name>`.
+@DataClassName('CustomTagRow')
+class CustomTags extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().unique()();
+  IntColumn get createdDay => integer()();
+}
+
 @DriftDatabase(tables: [
   Profiles,
   DayLogs,
@@ -177,12 +209,15 @@ class PartnerLinks extends Table {
   SyncOps,
   Reminders,
   PartnerLinks,
+  PatternChecks,
+  Contractions,
+  CustomTags,
 ])
 class LaineDatabase extends _$LaineDatabase {
   LaineDatabase(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -193,6 +228,11 @@ class LaineDatabase extends _$LaineDatabase {
         onUpgrade: (m, from, to) async {
           if (from < 2) await m.createTable(reminders);
           if (from < 3) await m.createTable(partnerLinks);
+          if (from < 4) {
+            await m.createTable(patternChecks);
+            await m.createTable(contractions);
+            await m.createTable(customTags);
+          }
         },
       );
 }

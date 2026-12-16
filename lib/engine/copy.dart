@@ -2,6 +2,8 @@
 /// US/Philippine English. Draft wording pending OB-GYN review; it never diagnoses.
 library;
 
+import 'dart:math' as math;
+
 import 'dates.dart';
 import 'models.dart';
 import 'predictor.dart';
@@ -14,11 +16,19 @@ enum HeroCta { logPeriod, logBleed, editPeriod, logSymptoms }
 enum UiPhase { period, follicular, fertile, luteal, premenstrual }
 
 class PhaseInfo {
-  const PhaseInfo(this.phase, this.cycleDay, {this.bleedDay});
+  const PhaseInfo(this.phase, this.cycleDay, {this.bleedDay, this.longGap = false});
   final UiPhase phase;
   final int? cycleDay;
   final int? bleedDay;
+
+  /// Days since the last logged period are far past any normal cycle ([isLongGap]): the
+  /// phase is unknown, so screens say "Long cycle gap" instead of naming a phase.
+  final bool longGap;
 }
+
+/// True when [cycleDay] is beyond max(45, 1.6 × typical): a missed log or a late cycle, never
+/// a believable luteal day.
+bool isLongGap(int? cycleDay, int typical) => cycleDay != null && cycleDay > math.max(45, (1.6 * typical).round());
 
 /// Display phase for a day (UI only; the engine's statistics use [phaseOf]).
 PhaseInfo uiPhase({
@@ -37,8 +47,9 @@ PhaseInfo uiPhase({
     }
     return PhaseInfo(UiPhase.period, cd, bleedDay: n);
   }
-  if (p.fertile != null && p.fertile!.contains(day)) return PhaseInfo(UiPhase.fertile, cd);
   final typ = p.typical;
+  if (isLongGap(cd, typ)) return PhaseInfo(UiPhase.premenstrual, cd, longGap: true);
+  if (p.fertile != null && p.fertile!.contains(day)) return PhaseInfo(UiPhase.fertile, cd);
   if (cd != null && cd > typ - 7) return PhaseInfo(UiPhase.premenstrual, cd);
   if (cd != null && cd > typ - 12) return PhaseInfo(UiPhase.luteal, cd);
   if (cd != null && cd <= 5) return PhaseInfo(UiPhase.period, cd, bleedDay: cd);
@@ -108,7 +119,19 @@ HeroCopy heroFor({
   required List<int> starts,
   required bool Function(int day) isBleeding,
   int? lmpDay,
+  int? lossDay,
 }) {
+  // Recovering after a pregnancy loss, before her first period: gentle copy, no "late" talk.
+  if (lossDay != null && day >= lossDay && !isBleeding(day) && starts.every((s) => s <= lossDay)) {
+    final w = (day - lossDay) ~/ 7 + 1;
+    return HeroCopy(
+      tone: Tone.mauve,
+      eyebrow: 'Recovery · Week $w',
+      head: 'Go gently',
+      sub: 'Your period usually returns in 4 to 8 weeks. Log it when it comes.',
+      cta: HeroCta.logPeriod,
+    );
+  }
   if (p.needsData) {
     return const HeroCopy(
       tone: Tone.rose,
@@ -158,6 +181,17 @@ HeroCopy heroFor({
     );
   }
   final u = uiPhase(day: day, starts: starts, isBleeding: isBleeding, p: p);
+  if (u.longGap && !isBleeding(day)) {
+    // Never "Luteal phase · Day 130" and never a months-old window shown as upcoming.
+    return HeroCopy(
+      tone: Tone.peach,
+      eyebrow: 'Long cycle gap · Day ${u.cycleDay}',
+      head: 'Late, or a missed log?',
+      sub: 'Missed logging a period, or having a late cycle?',
+      cta: HeroCta.logPeriod,
+      phase: u,
+    );
+  }
   final teenMid = mode == LifeMode.teen && u.phase == UiPhase.fertile;
   final eyebrow = teenMid
       ? 'Mid-cycle · Body adjusting${u.cycleDay != null ? ' · Day ${u.cycleDay}' : ''}'
@@ -182,12 +216,17 @@ HeroCopy heroFor({
   return HeroCopy(
     tone: teenMid ? Tone.sage : phaseTone[u.phase]!,
     eyebrow: eyebrow,
-    head: 'Period around ${fmtDay(next.mid)}',
+    // Two centered lines inside the arc ("Period around\nJan 15").
+    head: 'Period around\n${fmtDay(next.mid)}',
     sub: sub,
     cta: HeroCta.logPeriod,
     phase: u,
   );
 }
+
+/// Shown when the gap since the last logged period is far past a normal cycle.
+const String longGapCopy =
+    'It has been a long time since your last logged period. You may have missed logging one, or your cycle may be late. If you had a period, add it on the Calendar. If not, a pregnancy test (if possible) and a doctor visit after 3 missed months are good next steps.';
 
 /// Shown instead of tapering copy once bleeding runs past [prolongedBleedDays] days.
 const String prolongedBleedCopy =
@@ -196,7 +235,10 @@ const String prolongedBleedCopy =
 /// "Your body today" (teen mode: "Your body is learning").
 String bodyCardTitle(LifeMode mode) => mode == LifeMode.teen ? 'Your body is learning' : 'Your body today';
 
-String bodyToday({required LifeMode mode, required bool needsData, UiPhase? phase, int? bleedDay, int? week}) {
+String bodyToday({required LifeMode mode, required bool needsData, UiPhase? phase, int? bleedDay, int? week, bool longGap = false}) {
+  if (longGap && mode != LifeMode.pregnant && mode != LifeMode.postpartum && mode != LifeMode.pill) {
+    return longGapCopy;
+  }
   if (needsData) {
     return 'Laine learns your rhythm from what you log. Start with the first day of your last period, and predictions begin from there, all on this phone.';
   }
@@ -347,7 +389,7 @@ bool _isPlural(String s) =>
 /// Natural phrasing for a pattern card: `lead` follows the symptom name ("Cramps tend to show up
 /// during your period"); `why` is a plain-English physiological explanation.
 ({String lead, String why}) explainPattern(String symptom, String phase, int index) {
-  final pl = _isPlural(symptom);
+  final pl = !symptom.startsWith('tag:') && _isPlural(symptom);
   final lead = _phaseLead[phase]![index % 2]
       .replaceAll('{show}', pl ? 'show' : 'shows')
       .replaceAll('{tend}', pl ? 'tend' : 'tends');

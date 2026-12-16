@@ -13,6 +13,7 @@ import '../data/vault_service.dart';
 import '../engine/catalog.dart';
 import '../engine/dates.dart';
 import '../engine/models.dart';
+import '../engine/pattern_check.dart';
 import '../engine/predictor.dart';
 import '../engine/reminders.dart';
 import '../engine/report.dart';
@@ -258,6 +259,7 @@ class SessionNotifier extends Notifier<SessionState> {
       nextPeriod: m.prediction.live && !m.prediction.paused ? m.prediction.next : null,
       mode: snap.mode,
       now: DateTime.now(),
+      lossSupport: snap.lossRecovery(ref.read(todayProvider)),
     );
     await native.scheduleReminders(jsonEncode(items));
   }
@@ -418,6 +420,37 @@ class SessionNotifier extends Notifier<SessionState> {
     return _mutate((r) => r.setDusk(dusk));
   }
 
+  // ---- Pregnancy tools, loss support, tags and pattern checks -------------------------
+
+  Future<void> logWeight(double kg) => _mutate((r) => r.logWeight(ref.read(todayProvider), kg), toast: 'Weight saved');
+
+  Future<void> addContraction(DateTime start, DateTime end) => _mutate((r) => r.addContraction(start, end));
+
+  Future<void> clearContractions() => _mutate((r) => r.clearContractions());
+
+  /// "Baby was born" switches to After birth; "Pregnancy ended / loss" leaves pregnancy mode
+  /// at once and turns on gentle recovery and grief support.
+  Future<void> endPregnancy({required bool loss}) => _mutate(
+        (r) => r.endPregnancy(loss: loss, today: ref.read(todayProvider)),
+        toast: loss ? 'Pregnancy content is paused. Take care of yourself.' : 'Congratulations. Switched to After birth.',
+      );
+
+  Future<void> addTag(String name) {
+    final clean = name.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (clean.isEmpty || clean.length > 30) return Future.value();
+    return _mutate((r) => r.addTag(clean, ref.read(todayProvider)), toast: 'Tag "$clean" added');
+  }
+
+  Future<void> deleteTag(String name) => _mutate((r) => r.deleteTag(name), toast: 'Tag removed');
+
+  Future<void> savePatternCheck(PatternKind kind, Map<String, bool> answers) {
+    final res = evaluatePatternCheck(kind, answers);
+    return _mutate(
+      (r) => r.savePatternCheck(kind, answers, res.doctorQuestions, ref.read(todayProvider)),
+      toast: res.worthDiscussing ? 'Added to your OB-GYN report' : 'Saved on this phone',
+    );
+  }
+
   Future<void> loadSampleHistory() {
     final today = ref.read(todayProvider);
     state = state.copyWith(selected: today);
@@ -465,7 +498,7 @@ class TodayModel {
   final PmddSummary pmdd;
 
   /// The doctor report's "Things to ask about" (includes the PMDD bullet when notable).
-  List<String> get doctorAsks => reportAsks(flags, pmdd);
+  List<String> get doctorAsks => report.asks;
 
   DoctorReport get report => buildDoctorReport(
         today: today,
@@ -477,6 +510,8 @@ class TodayModel {
         flags: flags,
         cycleLengths: cycleLengths,
         pmdd: pmdd,
+        extraAsks: snapshot.patternQuestions,
+        weights: snapshot.mode == LifeMode.pregnant ? snapshot.weights : const [],
       );
 }
 

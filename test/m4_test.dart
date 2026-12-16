@@ -278,7 +278,7 @@ void main() {
       final ideas = partnerSupportIdeas(v, today);
       expect(ideas, hasLength(3));
       expect(ideas.first, contains('comfort food'));
-      expect(partnerComingUp(v, today).join(' '), contains('Period window starts'));
+      expect(partnerComingUp(v, today).join(' '), contains('Next period window starts'));
       final preg = PartnerView.fromPayload(buildPartnerPayload(source(mode: LifeMode.pregnant), const PartnerScopes()));
       expect(partnerHero(preg, today).title, 'Week 10');
       expect(partnerHero(preg, today).sub, contains('calamansi'));

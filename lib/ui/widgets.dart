@@ -392,16 +392,30 @@ class LaineSwitchRow extends StatelessWidget {
             ]),
           ),
           const SizedBox(width: 12),
-          Switch(
-            value: value,
-            onChanged: onChanged,
-            activeThumbColor: c.onSage,
-            activeTrackColor: c.sageSolid,
-            inactiveThumbColor: c.mute,
-            inactiveTrackColor: c.line,
-          ),
+          SilkSwitch(value: value, onChanged: onChanged),
         ]),
       ),
+    );
+  }
+}
+
+/// Sleek, borderless Silk Rosewood pill switch: Rosewood track when on, soft plum when off,
+/// crisp porcelain thumb, no dark outline.
+class SilkSwitch extends StatelessWidget {
+  const SilkSwitch({super.key, required this.value, this.onChanged});
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = SilkSwitchColors.of(context.laine);
+    return Switch(
+      value: value,
+      onChanged: onChanged,
+      thumbColor: WidgetStatePropertyAll(k.thumb),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.activeTrack : k.inactiveTrack),
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      trackOutlineWidth: const WidgetStatePropertyAll(0),
     );
   }
 }

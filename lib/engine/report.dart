@@ -2,6 +2,7 @@
 /// Today and Insights screens use, so "Things to ask about" always matches them. Pure Dart.
 library;
 
+import 'catalog.dart' show symptomLabel;
 import 'copy.dart';
 import 'dates.dart';
 import 'models.dart';
@@ -45,6 +46,8 @@ DoctorReport buildDoctorReport({
   required List<Flag> flags,
   required List<int> cycleLengths,
   required PmddSummary pmdd,
+  List<String> extraAsks = const [],
+  List<(int, double)> weights = const [],
 }) {
   final p = prediction;
   final lens = p.live ? cycleLengths : gapsFrom(starts).gaps.map((g) => g.len).toList();
@@ -87,7 +90,7 @@ DoctorReport buildDoctorReport({
     ('Last period started', sorted.isEmpty ? '-' : fmtDay(sorted.last)),
     (
       'Top symptoms, 90 days',
-      top.isEmpty ? 'None logged' : top.take(6).map((e) => '${e.key} (${e.value})').join(', '),
+      top.isEmpty ? 'None logged' : top.take(6).map((e) => '${symptomLabel(e.key)} (${e.value})').join(', '),
     ),
     (
       'Pain or bleeding with sex',
@@ -101,6 +104,14 @@ DoctorReport buildDoctorReport({
           ? 'Before period ${pmdd.pre?.toStringAsFixed(1) ?? '-'} vs after ${pmdd.fol?.toStringAsFixed(1) ?? '-'} (0–4 scale)'
           : 'Fewer than 2 cycles',
     ),
+    if (weights.isNotEmpty)
+      (
+        'Pregnancy weight',
+        '${weights.last.$2.toStringAsFixed(1)} kg on ${fmtDay(weights.last.$1)}'
+            '${weights.length > 1 ? ' (${(weights.last.$2 - weights.first.$2) >= 0 ? '+' : ''}${(weights.last.$2 - weights.first.$2).toStringAsFixed(1)} kg since ${fmtDay(weights.first.$1)})' : ''}',
+      ),
   ];
-  return DoctorReport(prepared: today, rows: rows, asks: reportAsks(flags, pmdd));
+  // Questions from the Guided Symptom Pattern Check come after the flagged items.
+  final asks = [...reportAsks(flags, pmdd), for (final q in extraAsks) if (!reportAsks(flags, pmdd).contains(q)) q];
+  return DoctorReport(prepared: today, rows: rows, asks: asks);
 }

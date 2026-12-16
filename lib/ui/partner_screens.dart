@@ -490,12 +490,19 @@ class PartnerDashboard extends ConsumerWidget {
               return SizedBox(
                 width: 260,
                 child: LaineCard(
+                  key: ValueKey('partner-guide-$i'),
+                  onTap: () => showLaineSheet<void>(
+                    context,
+                    title: g.title,
+                    builder: (ctx) => Text(g.body, key: const ValueKey('partner-guide-reader'), style: TextStyle(fontSize: 16, height: 1.55, color: ctx.laine.ink)),
+                  ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(g.title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
                     const SizedBox(height: 6),
                     Expanded(
                       child: Text(g.body, overflow: TextOverflow.fade, style: TextStyle(fontSize: 14, height: 1.4, color: c.ink)),
                     ),
+                    Text('Read more ›', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.roseInk)),
                   ]),
                 ),
               );

@@ -4,12 +4,29 @@ import 'package:material_ui/material_ui.dart';
 import '../engine/copy.dart';
 import '../engine/log_feedback.dart';
 import '../engine/models.dart';
-import '../engine/rules.dart' show RulesInput, pregnancyWeek, redFlags;
+import '../engine/rules.dart' show Flag, RulesInput, pregnancyWeek, redFlags;
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
 import 'ask_sheet.dart';
 import 'today_screen.dart' show CrisisCard;
 import 'widgets.dart';
+
+/// Red flags as of [day]: today's flags, or for another date only what was logged up to it.
+List<Flag> flagsOn(TodayModel m, int day) {
+  if (day == m.today) return m.flags;
+  final s = m.snapshot;
+  final p = m.prediction;
+  return redFlags(RulesInput(
+    today: day,
+    mode: s.mode,
+    logs: s.logs.values.where((l) => l.day <= day).toList(),
+    intimacy: s.showIntimacy ? s.intimacy.where((x) => x.day <= day).toList() : const [],
+    pills: s.pills.where((x) => x.day <= day).toList(),
+    fertile: p.fertile,
+    prediction: p,
+    cycleLengths: m.cycleLengths,
+  ));
+}
 
 /// The Laine Check-In for [day], or null when nothing meaningful was logged.
 CheckIn? checkInFor(TodayModel m, int day) {
@@ -19,18 +36,7 @@ CheckIn? checkInFor(TodayModel m, int day) {
   if (log == null && intim == null) return null;
   final p = m.prediction;
   final phase = p.live && !p.pill ? uiPhase(day: day, starts: s.starts, isBleeding: s.isBleeding, p: p) : null;
-  final flags = day == m.today
-      ? m.flags
-      : redFlags(RulesInput(
-          today: day,
-          mode: s.mode,
-          logs: s.logs.values.where((l) => l.day <= day).toList(),
-          intimacy: s.showIntimacy ? s.intimacy : const [],
-          pills: s.pills,
-          fertile: p.fertile,
-          prediction: p,
-          cycleLengths: m.cycleLengths,
-        ));
+  final flags = flagsOn(m, day);
   return buildCheckIn(CheckInInput(
     log: log ?? DayLog(day: day),
     intimacy: intim,

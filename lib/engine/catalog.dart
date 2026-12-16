@@ -181,8 +181,13 @@ final List<LogTile> allTiles = [
 final Map<String, LogTile> tileById = {for (final t in allTiles) t.id: t};
 
 /// Icon key for a stored symptom name (used by calendar chips and pattern cards).
-String iconForSymptom(String s) =>
-    _iconOfSymptom[s] ?? tileById['sym:$s']?.icon ?? (symptomsBySection['Mood']!.contains(s) ? 'calm' : 'heartbeat');
+/// Custom tags are stored as symptom codes `tag:<name>`; this is the name she typed.
+bool isCustomTag(String s) => s.startsWith('tag:');
+String symptomLabel(String s) => isCustomTag(s) ? s.substring(4) : s;
+
+String iconForSymptom(String s) => isCustomTag(s)
+    ? 'tag'
+    : _iconOfSymptom[s] ?? tileById['sym:$s']?.icon ?? (symptomsBySection['Mood']!.contains(s) ? 'calm' : 'heartbeat');
 
 bool isSexTile(String id) =>
     id.startsWith('prot:') || id.startsWith('lib:') || id.startsWith('com:') || id.startsWith('sex');
