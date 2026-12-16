@@ -71,7 +71,7 @@ Latest APK: https://github.com/Kakashimoto14/Laine/releases/latest/download/Lain
 
 ### Signing
 
-`android/app/build.gradle.kts` reads `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) or the environment variables `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`, and falls back to debug signing when neither is present. CI decodes the `KEYSTORE_BASE64` secret into a temporary file. Never commit a keystore or `key.properties`.
+`android/app/build.gradle.kts` reads `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) or the environment variables `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`, and falls back to debug signing when neither is present. CI decodes the `KEYSTORE_BASE64` (or `KEYSTORE_B64`) secret into a temporary file. Never commit a keystore or `key.properties`.
 
 ## Milestone status
 
