@@ -43,7 +43,9 @@ class TodayScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final model = ref.watch(todayModelProvider);
-    final sel = ref.watch(sessionProvider.select((s) => s.selected)) ?? ref.watch(todayProvider);
+    final int todayDayNum = ref.watch(todayProvider);
+    final int? selected = ref.watch(sessionProvider.select((s) => s.selected));
+    final int sel = selected ?? todayDayNum;
     final c = context.laine;
     ref.listen(sessionProvider.select((s) => s.toastSeq), (_, _) {
       final msg = ref.read(sessionProvider).toast;
@@ -55,7 +57,6 @@ class TodayScreen extends ConsumerWidget {
     if (model == null) return Scaffold(backgroundColor: c.bg);
 
     final s = model.snapshot;
-    final p = model.prediction;
     final today = model.today;
     final pill = _modePill[s.mode];
     final week = s.lmpDay != null ? pregnancyWeek(s.lmpDay!, sel) : null;
