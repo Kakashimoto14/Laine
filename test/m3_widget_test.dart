@@ -1,4 +1,5 @@
 // Milestone 3 widget tests: M2 real-device QA fixes and the guided chat UI.
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:laine/engine/models.dart';
 import 'package:laine/ui/ask_sheet.dart';
@@ -95,6 +96,9 @@ void main() {
   });
 
   group('Ask Laine chat', () {
+    // rootBundle caches futures from earlier tests' fake-async zones; start each test fresh.
+    setUp(rootBundle.clear);
+
     testWidgets('Greeting, quick chips, the missed-pill branch, and crisis routing', (tester) async {
       await pumpShell(tester, regularSnapshot(), size: const Size(390, 2400));
       showAskSheet(tester.element(find.byType(HomeShell)));
