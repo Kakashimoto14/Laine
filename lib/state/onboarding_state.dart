@@ -67,7 +67,7 @@ class OnboardingNotifier extends Notifier<OnboardingState> {
   void setBiometric(bool on) => state = state.copyWith(biometric: on);
 
   Future<void> choosePartner(bool on) async {
-    await ref.read(appPrefsProvider).setPartnerOnly(on);
     state = state.copyWith(partnerOnly: on, step: OnboardingStep.welcome);
+    await ref.read(appPrefsProvider).setPartnerOnly(on);
   }
 }

@@ -232,8 +232,10 @@ class _LockScreenState extends ConsumerState<LockScreen> {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.lock_outline, size: 15, color: c.sageInk),
             const SizedBox(width: 6),
-            Text('Private · Stored only on this phone',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.sageInk)),
+            Flexible(
+              child: Text('Private · Stored only on this phone',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.sageInk)),
+            ),
           ]),
         ),
         PinKeypad(
