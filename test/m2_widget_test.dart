@@ -116,7 +116,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('0 selected'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(LaineChip, 'Mood').first);
+      final moodChip = find.widgetWithText(LaineChip, 'Mood').first;
+      await tester.ensureVisible(moodChip);
+      await tester.pumpAndSettle();
+      await tester.tap(moodChip);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('mood-weight-0')));
       await tester.pumpAndSettle();

@@ -128,20 +128,22 @@ class _PillButtonState extends State<PillButton> {
                   ? [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 4))]
                   : null,
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (widget.icon != null) ...[Icon(widget.icon, size: 18, color: fg), const SizedBox(width: 6)],
-                Flexible(
-                  child: Text(
-                    widget.label,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: fg, fontSize: widget.big ? 17 : 15, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
+            // Works both in bounded parents (the label wraps) and in a Row's unbounded slot.
+            child: LayoutBuilder(builder: (context, box) {
+              final text = Text(
+                widget.label,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: fg, fontSize: widget.big ? 17 : 15, fontWeight: FontWeight.w700),
+              );
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (widget.icon != null) ...[Icon(widget.icon, size: 18, color: fg), const SizedBox(width: 6)],
+                  if (box.hasBoundedWidth) Flexible(child: text) else text,
+                ],
+              );
+            }),
           ),
         ),
       ),
@@ -337,14 +339,10 @@ class LaineChip extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: on ? solid : c.line),
           ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Flexible(
-              child: Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: on ? onColor : c.ink)),
-            ),
-          ]),
+          child: Text(label,
+              maxLines: 2,
+              softWrap: true,
+              style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: on ? onColor : c.ink)),
         ),
       ),
     );

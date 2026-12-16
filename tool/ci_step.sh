@@ -12,5 +12,9 @@ if [ "$code" -ne 0 ]; then
   # One annotation with the tail of the log (newlines encoded for the workflow command).
   tail -n 80 "$log" | sed -e 's/%/%25/g' -e 's/\r//g' | awk 'BEGIN{ORS="%0A"} {print}' > "$log.tail"
   echo "::error title=${name} failed (exit ${code})::$(cat "$log.tail")"
+  # A second annotation with the key error lines from anywhere in the log.
+  grep -nE -A6 "EXCEPTION CAUGHT|overflowed|Expected:|Which:|error •|Error:|Unhandled" "$log" | head -n 160 \
+    | sed -e 's/%/%25/g' -e 's/\r//g' | awk 'BEGIN{ORS="%0A"} {print}' > "$log.keys"
+  [ -s "$log.keys" ] && echo "::error title=${name} key lines::$(cat "$log.keys")"
 fi
 exit "$code"
