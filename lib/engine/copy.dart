@@ -1,0 +1,258 @@
+/// Today-screen copy: the hero (phase eyebrow, headline, countdown, CTA) and "Your body today".
+/// US/Philippine English. Draft wording pending OB-GYN review; it never diagnoses.
+library;
+
+import 'dates.dart';
+import 'models.dart';
+import 'predictor.dart';
+import 'rules.dart';
+
+enum Tone { rose, sage, peach, mauve }
+
+enum HeroCta { logPeriod, logBleed, editPeriod, logSymptoms }
+
+enum UiPhase { period, follicular, fertile, luteal, premenstrual }
+
+class PhaseInfo {
+  const PhaseInfo(this.phase, this.cycleDay, {this.bleedDay});
+  final UiPhase phase;
+  final int? cycleDay;
+  final int? bleedDay;
+}
+
+/// Display phase for a day (UI only; the engine's statistics use [phaseOf]).
+PhaseInfo uiPhase({
+  required int day,
+  required List<int> starts,
+  required bool Function(int day) isBleeding,
+  required Prediction p,
+}) {
+  final before = starts.where((x) => x <= day).toList()..sort();
+  final s = before.isEmpty ? null : before.last;
+  final cd = s == null ? null : day - s + 1;
+  if (isBleeding(day)) {
+    var n = 0;
+    for (var x = day; isBleeding(x); x--) {
+      n++;
+    }
+    return PhaseInfo(UiPhase.period, cd, bleedDay: n);
+  }
+  if (p.fertile != null && p.fertile!.contains(day)) return PhaseInfo(UiPhase.fertile, cd);
+  final typ = p.typical;
+  if (cd != null && cd > typ - 7) return PhaseInfo(UiPhase.premenstrual, cd);
+  if (cd != null && cd > typ - 12) return PhaseInfo(UiPhase.luteal, cd);
+  if (cd != null && cd <= 5) return PhaseInfo(UiPhase.period, cd, bleedDay: cd);
+  return PhaseInfo(UiPhase.follicular, cd);
+}
+
+const Map<UiPhase, String> _phaseName = {
+  UiPhase.period: 'Period',
+  UiPhase.follicular: 'Follicular phase',
+  UiPhase.fertile: 'Fertile window',
+  UiPhase.luteal: 'Luteal phase',
+  UiPhase.premenstrual: 'Luteal phase',
+};
+
+const Map<UiPhase, Tone> phaseTone = {
+  UiPhase.period: Tone.rose,
+  UiPhase.follicular: Tone.rose,
+  UiPhase.fertile: Tone.sage,
+  UiPhase.luteal: Tone.peach,
+  UiPhase.premenstrual: Tone.peach,
+};
+
+class HeroCopy {
+  const HeroCopy({
+    required this.tone,
+    required this.eyebrow,
+    required this.head,
+    this.headSuffix,
+    required this.sub,
+    required this.cta,
+    this.pregnancyWeek,
+    this.phase,
+  });
+
+  final Tone tone;
+  final String eyebrow;
+  final String head;
+  final String? headSuffix;
+  final String sub;
+  final HeroCta cta;
+  final int? pregnancyWeek;
+  final PhaseInfo? phase;
+
+  String get ctaLabel => switch (cta) {
+        HeroCta.logPeriod => 'Log period',
+        HeroCta.logBleed => 'Log bleed',
+        HeroCta.editPeriod => 'Edit period',
+        HeroCta.logSymptoms => 'Log symptoms',
+      };
+}
+
+/// Trust-pill label under the hero.
+String trustLabel(Prediction p, int cyclesUsed) {
+  if (p.pill) return 'Pill pack schedule · Active';
+  final t = switch (p.confidence) {
+    Confidence.high => 'High-trust model',
+    Confidence.medium => 'Steady model',
+    Confidence.low => 'Still learning',
+  };
+  return '$t · $cyclesUsed ${cyclesUsed == 1 ? 'cycle' : 'cycles'}';
+}
+
+HeroCopy heroFor({
+  required LifeMode mode,
+  required Prediction p,
+  required int day,
+  required List<int> starts,
+  required bool Function(int day) isBleeding,
+  int? lmpDay,
+}) {
+  if (p.needsData) {
+    return const HeroCopy(
+      tone: Tone.rose,
+      eyebrow: 'Welcome to Laine',
+      head: 'Log your last period',
+      sub: 'Predictions start learning from day one.',
+      cta: HeroCta.logPeriod,
+    );
+  }
+  if (p.paused) {
+    if (mode == LifeMode.pregnant && lmpDay != null) {
+      final w = pregnancyWeek(lmpDay, day);
+      final tri = w <= 13
+          ? 'First trimester'
+          : w <= 27
+              ? 'Second trimester'
+              : 'Third trimester';
+      return HeroCopy(
+        tone: Tone.mauve,
+        eyebrow: 'Pregnancy · $tri',
+        head: 'Week $w',
+        headSuffix: ' of 40',
+        sub: 'Due around ${fmtDay(lmpDay + 280)} · Cycle predictions paused',
+        cta: HeroCta.logSymptoms,
+        pregnancyWeek: w,
+      );
+    }
+    return const HeroCopy(
+      tone: Tone.rose,
+      eyebrow: 'After birth',
+      head: 'Recovering gently',
+      sub: 'Predictions resume when your period returns',
+      cta: HeroCta.logSymptoms,
+    );
+  }
+  final next = p.next!;
+  if (p.pill) {
+    final cd = day - p.anchor! + 1;
+    return HeroCopy(
+      tone: Tone.rose,
+      eyebrow: 'Pill pack · Day ${cd > 0 ? cd : '–'}',
+      head: 'Bleed around ${fmtDay(next.mid)}',
+      sub: day < next.lo
+          ? 'in ${next.lo - day}–${next.hi - day} days · Window ${fmtRange(next.lo, next.hi)}'
+          : 'Window ${fmtRange(next.lo, next.hi)}',
+      cta: HeroCta.logBleed,
+    );
+  }
+  final u = uiPhase(day: day, starts: starts, isBleeding: isBleeding, p: p);
+  final teenMid = mode == LifeMode.teen && u.phase == UiPhase.fertile;
+  final eyebrow = teenMid
+      ? 'Mid-cycle · Body adjusting${u.cycleDay != null ? ' · Day ${u.cycleDay}' : ''}'
+      : '${_phaseName[u.phase]}${u.cycleDay != null ? ' · Cycle Day ${u.cycleDay}' : ''}';
+  if (isBleeding(day)) {
+    return HeroCopy(
+      tone: Tone.rose,
+      eyebrow: eyebrow,
+      head: 'Period · Day ${u.bleedDay}',
+      sub: 'Log flow and symptoms to sharpen your next window',
+      cta: HeroCta.editPeriod,
+      phase: u,
+    );
+  }
+  final sub = day < next.lo
+      ? 'in ${next.lo - day}–${next.hi - day} days · Window ${fmtRange(next.lo, next.hi)}'
+      : day <= next.hi
+          ? 'Could start any day · Window ${fmtRange(next.lo, next.hi)}'
+          : 'Window was ${fmtRange(next.lo, next.hi)}';
+  return HeroCopy(
+    tone: teenMid ? Tone.sage : phaseTone[u.phase]!,
+    eyebrow: eyebrow,
+    head: 'Period around ${fmtDay(next.mid)}',
+    sub: sub,
+    cta: HeroCta.logPeriod,
+    phase: u,
+  );
+}
+
+/// "Your body today" (teen mode: "Your body is learning").
+String bodyCardTitle(LifeMode mode) => mode == LifeMode.teen ? 'Your body is learning' : 'Your body today';
+
+String bodyToday({required LifeMode mode, required bool needsData, UiPhase? phase, int? bleedDay, int? week}) {
+  if (needsData) {
+    return 'Laine learns your rhythm from what you log. Start with the first day of your last period, and predictions begin from there, all on this phone.';
+  }
+  if (mode == LifeMode.pill) {
+    return 'On the pill, your hormone levels stay steady and ovulation is usually paused. The bleed in your break week is a withdrawal bleed, not a true period. Taking pills around the same time each day keeps protection steady.';
+  }
+  if (mode == LifeMode.pregnant) {
+    final w = week ?? 0;
+    if (w < 14) {
+      return 'Your body is building the placenta and increasing blood volume. Tiredness, nausea and tender breasts are common early on. Rest whenever you can and keep up with prenatal visits.';
+    }
+    if (w < 28) {
+      return 'Many people feel more energy in this middle stretch. Your baby is growing fast, and you may start to feel small movements. Gentle activity and good sleep help.';
+    }
+    return 'Your body is preparing for birth. Back aches, swelling and broken sleep are common now. Notice your baby’s usual movement pattern and call your care team if it changes.';
+  }
+  if (mode == LifeMode.postpartum) {
+    return 'Your body is healing after birth. Bleeding (lochia) usually lightens over a few weeks. Rest, fluids and support matter most right now, and low moods deserve care too.';
+  }
+  if (mode == LifeMode.teen) {
+    return switch (phase) {
+      UiPhase.period =>
+        'Your period is your body’s monthly reset. Cramps and tiredness are common, and warmth, water and rest can help. If pain stops you doing everyday things, tell a trusted adult.',
+      UiPhase.fertile =>
+        'Around the middle of your cycle, your hormones rise and fall as your body practices its new rhythm. In the first few years after a first period, cycles often change length, and that is completely normal.',
+      UiPhase.luteal =>
+        'In the second half of your cycle, some people feel more tired or a little emotional. That is normal, and logging it helps you spot your own pattern.',
+      UiPhase.premenstrual =>
+        'In the days before a period, mood changes, pimples or a sore tummy are common. Be kind to yourself, and talk to someone you trust if anything worries you.',
+      _ =>
+        'After your period, many people feel a bit more energy. Your body is still learning its rhythm, so cycles can be shorter or longer for a while, and that is okay.',
+    };
+  }
+  final peri = mode == LifeMode.peri
+      ? ' In perimenopause, hormone levels can rise and fall unpredictably, so this can vary more than it used to.'
+      : '';
+  final text = switch (phase) {
+    UiPhase.period => (bleedDay ?? 1) <= 2
+        ? 'Your uterus is shedding its lining, helped by prostaglandins, which is what causes cramps. Warmth, rest and gentle movement can help. Low energy today is completely okay.'
+        : 'Bleeding usually eases over the next few days as estrogen starts to rise again. Many people notice their energy slowly coming back.',
+    UiPhase.follicular =>
+      'Estrogen is gently rising as your body prepares for ovulation. Many people feel clearer energy and lighter moods right now.',
+    UiPhase.fertile =>
+      'Estrogen peaks and an LH surge triggers ovulation around this time. You may notice clear, stretchy discharge or a brief twinge on one side. This is a higher-chance time for pregnancy.',
+    UiPhase.luteal =>
+      'After ovulation, progesterone rises and your resting temperature goes up slightly. Some people feel calmer and steadier, others a little more tired.',
+    UiPhase.premenstrual =>
+      'Estrogen and progesterone fall in the days before your period. Bloating, tender breasts or a shorter fuse are common, and they are real, not imagined. Be gentle with yourself.',
+    null => 'Your body follows its own rhythm. Logging how you feel helps Laine reflect it back to you.',
+  };
+  return text + peri;
+}
+
+/// The engine's calendar-estimate reason, reworded for the "How Laine calculated this" sheet
+/// so it does not repeat the sage callout's nudge (v2.4).
+String calcReason(String r) => r.startsWith('Your fertile window is a calendar estimate')
+    ? 'Your fertile window is a calendar estimate, so it is wide on purpose: ovulation can shift by several days from one cycle to the next, even when periods are regular.'
+    : r;
+
+const String noSignalCallout =
+    'No waking temperature or LH tests logged yet — add either under Body & Meds to narrow your fertile window.';
+
+String disclaimer(LifeMode mode) => mode == LifeMode.pregnant
+    ? "Educational tracking only. Always follow your OB-GYN or midwife's guidance."
+    : 'Laine is not a method of birth control and does not diagnose.';

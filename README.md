@@ -1,6 +1,6 @@
 # Laine
 
-Laine is a private, offline-first menstrual and reproductive health tracker for Android (iOS to follow), built with Flutter. It is designed for the Philippines and Southeast Asia first.
+Laine is a private, offline-first menstrual and reproductive health tracker for Android and iOS, built with Flutter. Milestone 1 ships and CI-tests the Android build; the iOS project is included but not yet built in CI. It is designed for the Philippines and Southeast Asia first.
 
 **Design status:** v2.4 design lock. The specification and reference screens live in [`docs/`](docs/):
 
@@ -29,7 +29,9 @@ lib/
   data/      Drift schema, encrypted vault, PIN hashing, repository
   theme/     LaineTheme tokens (Dawn and Dusk)
   ui/        Lock screen, Today screen, sheets and painters
-test/        Engine, rules and PIN-hash unit tests
+test/        Engine and rules, PIN hashing, and encrypted-vault tests
+android/     Android app (com.laine.app), no INTERNET permission in release
+ios/         iOS Runner project (com.laine.app), generated from the Flutter 3.50 template
 docs/        Locked v2.4 design documents
 ```
 
@@ -51,11 +53,11 @@ The arm64 release APK is written to `build/app/outputs/flutter-apk/app-arm64-v8a
 
 `.github/workflows/build-android-apk.yml` runs on every push to `main` and on manual dispatch. It:
 
-1. Runs pub get, code generation, `flutter analyze` and `flutter test`.
-2. Checks the offline and rendering rules: no INTERNET permission in the main manifest, no `BackdropFilter` or blur, no repeating animations.
-3. Builds split-per-ABI release APKs and checks the release APK's permissions.
-4. Fails if the arm64 APK exceeds 40 MB.
-5. Uploads the arm64 APK as a build artifact.
+1. Checks the offline and rendering rules first: no INTERNET permission in the main manifest, no ad, analytics or networking packages, no `BackdropFilter` or blur, no repeating animations.
+2. Runs pub get, code generation, `flutter analyze` and `flutter test`.
+3. Builds split-per-ABI release APKs and confirms with `aapt2` that no release APK requests INTERNET.
+4. Prints the arm64 APK size and fails if it exceeds 40 MB.
+5. Uploads the release APKs as a build artifact.
 
 ## Milestone status
 
@@ -65,6 +67,6 @@ The arm64 release APK is written to `build/app/outputs/flutter-apk/app-arm64-v8a
   - Dawn and Dusk design tokens.
   - Lock screen to Today screen vertical slice.
   - APK CI.
-- **Next:** full logger, calendar, insights, doctor report, Ask Laine library, E2EE sync, and the iOS platform folder (`flutter create --platforms ios .` on macOS).
+- **Next:** full logger, calendar, insights, doctor report screen, Ask Laine screen, E2EE sync, and iOS builds in CI (on a macOS runner).
 
 Release builds are currently signed with the debug key so CI can produce an installable test APK. Production signing comes later, with the keystore kept out of the repository.

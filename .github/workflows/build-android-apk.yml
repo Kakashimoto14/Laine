@@ -1,0 +1,123 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Analyze, test and build release APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MAX_ARM64_APK_MB: 40
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Set up Flutter (latest stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Show toolchain
+        run: |
+          flutter --version
+          java -version
+
+      # ---- Privacy and performance guards (fail fast, before any build) ----
+      - name: Guard - no INTERNET permission in the main manifest
+        run: |
+          if grep -n 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml; then
+            echo "::error file=android/app/src/main/AndroidManifest.xml::INTERNET permission must not be in the main manifest"
+            exit 1
+          fi
+          echo "OK: main manifest has no INTERNET permission"
+
+      - name: Guard - no ad, analytics, telemetry or networking packages
+        run: |
+          BANNED='^\s+(http|dio|chopper|retrofit|graphql\w*|web_socket_channel|socket_io\w*|grpc|firebase\w*|cloud_\w+|google_mobile_ads|google_analytics\w*|sentry\w*|amplitude\w*|mixpanel\w*|segment\w*|appsflyer\w*|adjust_sdk|facebook\w*|onesignal\w*|posthog\w*|datadog\w*|bugsnag\w*|newrelic\w*|url_launcher\w*|webview_flutter\w*|flutter_inappwebview\w*|connectivity_plus|sqlcipher_flutter_libs|sqflite_sqlcipher)\s*:'
+          if grep -nE "$BANNED" pubspec.yaml; then
+            echo "::error file=pubspec.yaml::Banned dependency found"
+            exit 1
+          fi
+          echo "OK: dependency list is offline-only"
+
+      - name: Guard - no blur, BackdropFilter or infinite animations
+        run: |
+          if grep -rnE 'BackdropFilter|ImageFilter\.blur|\.repeat\(' lib; then
+            echo "::error::Blur widgets and infinite animations are not allowed"
+            exit 1
+          fi
+          echo "OK: no blur and no infinite animations"
+
+      # ---- Build pipeline ----
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Generate Drift code
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      - name: Build release APKs (split per ABI)
+        run: flutter build apk --release --split-per-abi
+
+      - name: Check arm64 APK size
+        run: |
+          APK=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          test -f "$APK" || { echo "::error::$APK not found"; ls -la build/app/outputs/flutter-apk || true; exit 1; }
+          BYTES=$(stat -c%s "$APK")
+          MB=$(awk "BEGIN { printf \"%.2f\", $BYTES / 1048576 }")
+          echo "arm64-v8a release APK: ${MB} MB (${BYTES} bytes)"
+          echo "### arm64-v8a release APK: ${MB} MB" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$BYTES" -gt $((MAX_ARM64_APK_MB * 1048576)) ]; then
+            echo "::error::APK is larger than ${MAX_ARM64_APK_MB} MB"
+            exit 1
+          fi
+
+      - name: Guard - release APK requests no INTERNET permission
+        run: |
+          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)
+          if [ -z "$AAPT2" ]; then
+            echo "::warning::aapt2 not found; skipped merged-manifest permission check"
+            exit 0
+          fi
+          for APK in build/app/outputs/flutter-apk/*-release.apk; do
+            echo "== $APK"
+            "$AAPT2" dump permissions "$APK" | tee perms.txt
+            if grep -q 'android.permission.INTERNET' perms.txt; then
+              echo "::error::$APK requests INTERNET (merged from a dependency?)"
+              exit 1
+            fi
+          done
+          echo "OK: release APKs request no INTERNET permission"
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: laine-release-apks-${{ github.sha }}
+          path: build/app/outputs/flutter-apk/*-release.apk
+          if-no-files-found: error
+          retention-days: 14

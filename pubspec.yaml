@@ -1,0 +1,39 @@
+name: laine
+description: "Laine: a private, offline-first cycle tracker."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.10.0 <4.0.0"
+
+# Minimal, offline-only dependencies. No ad, analytics, telemetry or HTTP packages.
+dependencies:
+  flutter:
+    sdk: flutter
+  # Flutter's official Material library (decoupled from the SDK in Flutter 3.47).
+  material_ui: ^1.1.0
+  flutter_riverpod: ^3.0.0
+  drift: ^2.32.0
+  sqlite3: ^3.0.0
+  path_provider: ^2.1.5
+  path: ^1.9.0
+  flutter_secure_storage: ^11.2.0
+  crypto: ^3.0.6
+  intl: ">=0.19.0 <1.0.0"
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  drift_dev: ^2.32.0
+  build_runner: ^2.4.0
+
+flutter:
+  uses-material-design: true
+
+# Bundle SQLite3MultipleCiphers (encryption) through the sqlite3 package's build hooks.
+# Replaces the deprecated sqlcipher_flutter_libs / android-database-sqlcipher route and is 16 KB page-size safe.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc

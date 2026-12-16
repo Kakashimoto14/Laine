@@ -1,0 +1,202 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../engine/copy.dart' show Tone;
+
+/// Laine v2.4 design tokens ("Silk Rosewood & Champagne"). Dawn uses no pure black anywhere.
+@immutable
+class LaineColors extends ThemeExtension<LaineColors> {
+  const LaineColors({
+    required this.bg,
+    required this.card,
+    required this.surface,
+    required this.ink,
+    required this.mute,
+    required this.line,
+    required this.track,
+    required this.rose,
+    required this.roseSolid,
+    required this.roseInk,
+    required this.roseTint,
+    required this.onRose,
+    required this.sage,
+    required this.sageSolid,
+    required this.sageInk,
+    required this.sageTint,
+    required this.onSage,
+    required this.peach,
+    required this.peachInk,
+    required this.peachTint,
+    required this.mauve,
+    required this.mauveInk,
+    required this.mauveTint,
+    required this.glow,
+    required this.shadow,
+  });
+
+  final Color bg, card, surface, ink, mute, line, track;
+  final Color rose, roseSolid, roseInk, roseTint, onRose;
+  final Color sage, sageSolid, sageInk, sageTint, onSage;
+  final Color peach, peachInk, peachTint;
+  final Color mauve, mauveInk, mauveTint;
+  final Color glow, shadow;
+
+  static const dawn = LaineColors(
+    bg: Color(0xFFFCF9F7),
+    card: Color(0xFFFFFFFF),
+    surface: Color(0xF7FFFFFF),
+    ink: Color(0xFF261D22),
+    mute: Color(0xFF6E5E66),
+    line: Color(0xFFEFE6E4),
+    track: Color(0xFFF3EAE8),
+    rose: Color(0xFFC9526B),
+    roseSolid: Color(0xFFB9475F),
+    roseInk: Color(0xFF9E334B),
+    roseTint: Color(0xFFFDEFF2),
+    onRose: Color(0xFFFFFFFF),
+    sage: Color(0xFF3A8E83),
+    sageSolid: Color(0xFF2C7A70),
+    sageInk: Color(0xFF246B62),
+    sageTint: Color(0xFFEBF6F4),
+    onSage: Color(0xFFFFFFFF),
+    peach: Color(0xFFD4844A),
+    peachInk: Color(0xFF8F4F1E),
+    peachTint: Color(0xFFFDF3EA),
+    mauve: Color(0xFF8A5DA8),
+    mauveInk: Color(0xFF623B7D),
+    mauveTint: Color(0xFFF5EFFA),
+    glow: Color(0xFFFBE3E8),
+    shadow: Color(0x242D1920),
+  );
+
+  static const dusk = LaineColors(
+    bg: Color(0xFF151117),
+    card: Color(0xFF1F1A23),
+    surface: Color(0xFF19161D),
+    ink: Color(0xFFF5EFF2),
+    mute: Color(0xFFBBAEB6),
+    line: Color(0xFF312936),
+    track: Color(0xFF2B2430),
+    rose: Color(0xFFE98AA0),
+    roseSolid: Color(0xFFE98AA0),
+    roseInk: Color(0xFFF4A9BA),
+    roseTint: Color(0xFF3A2430),
+    onRose: Color(0xFF1A0E14),
+    sage: Color(0xFF6CC3B6),
+    sageSolid: Color(0xFF6CC3B6),
+    sageInk: Color(0xFF8AD6CA),
+    sageTint: Color(0xFF1B302D),
+    onSage: Color(0xFF0C1D1A),
+    peach: Color(0xFFEBA77A),
+    peachInk: Color(0xFFF2BE98),
+    peachTint: Color(0xFF36271D),
+    mauve: Color(0xFFBE9BDA),
+    mauveInk: Color(0xFFD3B8EA),
+    mauveTint: Color(0xFF2D2339),
+    glow: Color(0xFF33202B),
+    shadow: Color(0x80000000),
+  );
+
+  Color inkFor(Tone t) => switch (t) {
+        Tone.rose => roseInk,
+        Tone.sage => sageInk,
+        Tone.peach => peachInk,
+        Tone.mauve => mauveInk,
+      };
+
+  Color tintFor(Tone t) => switch (t) {
+        Tone.rose => roseTint,
+        Tone.sage => sageTint,
+        Tone.peach => peachTint,
+        Tone.mauve => mauveTint,
+      };
+
+  /// Marker stroke on the Today arc (v2.4: rosewood solid for rose phases).
+  Color markFor(Tone t) => t == Tone.rose ? roseSolid : inkFor(t);
+
+  @override
+  LaineColors copyWith() => this;
+
+  @override
+  LaineColors lerp(LaineColors? other, double t) {
+    if (other == null) return this;
+    Color l(Color a, Color b) => Color.lerp(a, b, t)!;
+    return LaineColors(
+      bg: l(bg, other.bg),
+      card: l(card, other.card),
+      surface: l(surface, other.surface),
+      ink: l(ink, other.ink),
+      mute: l(mute, other.mute),
+      line: l(line, other.line),
+      track: l(track, other.track),
+      rose: l(rose, other.rose),
+      roseSolid: l(roseSolid, other.roseSolid),
+      roseInk: l(roseInk, other.roseInk),
+      roseTint: l(roseTint, other.roseTint),
+      onRose: l(onRose, other.onRose),
+      sage: l(sage, other.sage),
+      sageSolid: l(sageSolid, other.sageSolid),
+      sageInk: l(sageInk, other.sageInk),
+      sageTint: l(sageTint, other.sageTint),
+      onSage: l(onSage, other.onSage),
+      peach: l(peach, other.peach),
+      peachInk: l(peachInk, other.peachInk),
+      peachTint: l(peachTint, other.peachTint),
+      mauve: l(mauve, other.mauve),
+      mauveInk: l(mauveInk, other.mauveInk),
+      mauveTint: l(mauveTint, other.mauveTint),
+      glow: l(glow, other.glow),
+      shadow: l(shadow, other.shadow),
+    );
+  }
+}
+
+extension LaineColorsX on BuildContext {
+  LaineColors get laine => Theme.of(this).extension<LaineColors>() ?? LaineColors.dawn;
+
+  /// 220 ms, or zero when the system asks for reduced motion.
+  Duration motion([int ms = 220]) =>
+      MediaQuery.disableAnimationsOf(this) ? Duration.zero : Duration(milliseconds: ms < 180 ? 180 : (ms > 260 ? 260 : ms));
+}
+
+class LaineTheme {
+  static ThemeData of({required bool dusk}) {
+    final c = dusk ? LaineColors.dusk : LaineColors.dawn;
+    final scheme = ColorScheme(
+      brightness: dusk ? Brightness.dark : Brightness.light,
+      primary: c.roseSolid,
+      onPrimary: c.onRose,
+      secondary: c.sageSolid,
+      onSecondary: c.onSage,
+      error: c.roseInk,
+      onError: c.onRose,
+      surface: c.card,
+      onSurface: c.ink,
+    );
+    final base = ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: c.bg,
+      // Flat, fast surfaces: no splash ripples or elevation tints.
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: Colors.transparent,
+      dividerColor: c.line,
+      extensions: [c],
+    );
+    return base.copyWith(
+      textTheme: base.textTheme.apply(bodyColor: c.ink, displayColor: c.ink),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: c.surface,
+        surfaceTintColor: Colors.transparent,
+        modalBarrierColor: const Color(0x66261D22),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+        showDragHandle: true,
+        dragHandleColor: c.line,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: c.ink,
+        contentTextStyle: TextStyle(color: c.bg, fontSize: 15, fontWeight: FontWeight.w600),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+}

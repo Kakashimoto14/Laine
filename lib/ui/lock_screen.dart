@@ -1,0 +1,381 @@
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../data/vault_service.dart';
+import '../state/session.dart';
+import '../theme/laine_theme.dart';
+import 'painters.dart';
+
+enum _Step { enterPin, createPin, confirmPin, askDecoy, createDecoy, confirmDecoy }
+
+/// PIN screen for both first-time setup and unlocking.
+///
+/// Setup: create PIN → confirm → optional decoy PIN → confirm. Unlock: one PIN field; the real
+/// PIN opens your vault, the decoy PIN opens the separate decoy vault. Nothing on this screen
+/// says which one opened.
+class LockScreen extends ConsumerStatefulWidget {
+  const LockScreen({super.key, required this.setup});
+  final bool setup;
+
+  @override
+  ConsumerState<LockScreen> createState() => _LockScreenState();
+}
+
+class _LockScreenState extends ConsumerState<LockScreen> {
+  static const int _len = 4;
+  late _Step _step = widget.setup ? _Step.createPin : _Step.enterPin;
+  String _pin = '';
+  String? _first;
+  String? _realPin;
+  String? _error;
+  int _shakes = 0;
+  bool _busy = false;
+
+  String get _prompt => switch (_step) {
+        _Step.enterPin => 'Enter your PIN',
+        _Step.createPin => 'Create a 4-digit PIN',
+        _Step.confirmPin => 'Enter it once more',
+        _Step.askDecoy => 'Add a decoy PIN?',
+        _Step.createDecoy => 'Create a decoy PIN',
+        _Step.confirmDecoy => 'Enter the decoy PIN again',
+      };
+
+  void _fail(String message) {
+    HapticFeedback.mediumImpact();
+    setState(() {
+      _error = message;
+      _shakes++;
+      _pin = '';
+    });
+  }
+
+  Future<void> _press(String d) async {
+    if (_busy || _pin.length >= _len) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _pin += d;
+      _error = null;
+    });
+    if (_pin.length == _len) await _complete(_pin);
+  }
+
+  void _backspace() {
+    if (_busy || _pin.isEmpty) return;
+    setState(() => _pin = _pin.substring(0, _pin.length - 1));
+  }
+
+  Future<void> _complete(String pin) async {
+    final session = ref.read(sessionProvider.notifier);
+    switch (_step) {
+      case _Step.enterPin:
+        setState(() => _busy = true);
+        final ok = await session.unlock(pin);
+        if (!mounted) return;
+        setState(() => _busy = false);
+        if (!ok) _fail("That PIN didn't match. Try again.");
+      case _Step.createPin:
+        setState(() {
+          _first = pin;
+          _pin = '';
+          _step = _Step.confirmPin;
+        });
+      case _Step.confirmPin:
+        if (pin != _first) {
+          setState(() => _step = _Step.createPin);
+          _fail("Those PINs didn't match. Start again.");
+          return;
+        }
+        setState(() {
+          _realPin = pin;
+          _pin = '';
+          _step = _Step.askDecoy;
+        });
+      case _Step.askDecoy:
+        break;
+      case _Step.createDecoy:
+        if (pin == _realPin) {
+          _fail('Your decoy PIN must be different from your PIN.');
+          return;
+        }
+        setState(() {
+          _first = pin;
+          _pin = '';
+          _step = _Step.confirmDecoy;
+        });
+      case _Step.confirmDecoy:
+        if (pin != _first) {
+          setState(() => _step = _Step.createDecoy);
+          _fail("Those PINs didn't match. Start again.");
+          return;
+        }
+        await _finishSetup(pin);
+    }
+  }
+
+  Future<void> _finishSetup(String? decoy) async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(sessionProvider.notifier).setUp(_realPin!, decoy);
+    } on PinSetupError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _step = _Step.createPin;
+      });
+      _fail(e.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    final asking = _step == _Step.askDecoy;
+    return Scaffold(
+      backgroundColor: c.bg,
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: const Alignment(0, -0.75),
+            radius: 0.9,
+            colors: [c.glow, c.bg],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  LaineMark(color: c.rose, size: 46),
+                  const SizedBox(height: 12),
+                  Text('Laine',
+                      style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.9, color: c.ink)),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(_busy ? 'Opening your vault…' : _prompt, style: TextStyle(fontSize: 15, color: c.mute)),
+                  ),
+                  if (asking) ..._decoyChoice(c) else ..._keypadArea(c),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _decoyChoice(LaineColors c) => [
+        const SizedBox(height: 16),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: Text(
+            'A decoy PIN opens a separate, empty space. Your real entries stay locked and are never opened, so you can show the app without showing your data.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 15, height: 1.45, color: c.ink),
+          ),
+        ),
+        const SizedBox(height: 20),
+        _ChoiceButton(label: 'Set a decoy PIN', solid: true, onTap: () => setState(() => _step = _Step.createDecoy)),
+        const SizedBox(height: 10),
+        _ChoiceButton(label: 'Not now', solid: false, onTap: _busy ? null : () => _finishSetup(null)),
+      ];
+
+  List<Widget> _keypadArea(LaineColors c) => [
+        _ShakeDots(key: ValueKey(_shakes), filled: _pin.length, total: _len, shake: _shakes > 0),
+        Container(
+          margin: const EdgeInsets.only(bottom: 18),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: c.card,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: c.line),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.lock_outline, size: 15, color: c.sageInk),
+            const SizedBox(width: 6),
+            Text('Private · Stored only on this phone',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.sageInk)),
+          ]),
+        ),
+        _Keypad(onDigit: _press, onBackspace: _backspace),
+        const SizedBox(height: 14),
+        Semantics(
+          liveRegion: true,
+          child: SizedBox(
+            height: 40,
+            child: Text(_error ?? '',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: c.roseInk)),
+          ),
+        ),
+      ];
+}
+
+class _ChoiceButton extends StatelessWidget {
+  const _ChoiceButton({required this.label, required this.solid, required this.onTap});
+  final String label;
+  final bool solid;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 260,
+          height: 52,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: solid ? c.roseSolid : c.card,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: solid ? c.roseSolid : c.line),
+          ),
+          child: Text(label,
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: solid ? c.onRose : c.ink)),
+        ),
+      ),
+    );
+  }
+}
+
+/// PIN dots. A wrong PIN rebuilds this with a new key, which plays one 240 ms shake.
+class _ShakeDots extends StatelessWidget {
+  const _ShakeDots({super.key, required this.filled, required this.total, required this.shake});
+  final int filled;
+  final int total;
+  final bool shake;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    final d = context.motion(180);
+    final dots = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < total; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Stack(alignment: Alignment.center, children: [
+              Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.rose, width: 2)),
+              ),
+              AnimatedScale(
+                scale: i < filled ? 1 : 0,
+                duration: d,
+                curve: Curves.easeOutBack,
+                child: Container(width: 14, height: 14, decoration: BoxDecoration(shape: BoxShape.circle, color: c.rose)),
+              ),
+            ]),
+          ),
+      ],
+    );
+    final body = Semantics(
+      label: '$filled of $total digits entered',
+      child: Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: dots),
+    );
+    if (!shake || MediaQuery.disableAnimationsOf(context)) return body;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 240),
+      builder: (context, t, child) =>
+          Transform.translate(offset: Offset(math.sin(t * math.pi * 4) * 8 * (1 - t), 0), child: child),
+      child: body,
+    );
+  }
+}
+
+class _Keypad extends StatelessWidget {
+  const _Keypad({required this.onDigit, required this.onBackspace});
+  final ValueChanged<String> onDigit;
+  final VoidCallback onBackspace;
+
+  @override
+  Widget build(BuildContext context) {
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'];
+    return SizedBox(
+      width: 3 * 72 + 2 * 18,
+      child: Wrap(
+        spacing: 18,
+        runSpacing: 16,
+        children: [
+          for (final k in keys)
+            if (k.isEmpty)
+              const SizedBox(width: 72, height: 72)
+            else
+              _Key(
+                label: k == 'del' ? 'Delete digit' : k,
+                onTap: k == 'del' ? onBackspace : () => onDigit(k),
+                child: k == 'del'
+                    ? CustomPaint(
+                        size: const Size.square(26),
+                        painter: BackspacePainter(context.laine.ink, context.laine.roseTint),
+                      )
+                    : Text(k,
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w600,
+                          color: context.laine.ink,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        )),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Key extends StatefulWidget {
+  const _Key({required this.label, required this.onTap, required this.child});
+  final String label;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  State<_Key> createState() => _KeyState();
+}
+
+class _KeyState extends State<_Key> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    return Semantics(
+      button: true,
+      label: widget.label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: _down ? 0.94 : 1,
+          duration: context.motion(180),
+          child: Container(
+            width: 72,
+            height: 72,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: c.card,
+              shape: BoxShape.circle,
+              border: Border.all(color: c.line),
+              boxShadow: [BoxShadow(color: c.shadow.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 2))],
+            ),
+            child: widget.child,
+          ),
+        ),
+      ),
+    );
+  }
+}
