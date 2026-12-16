@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Laine offline guarantee: this release manifest requests NO network permissions.
-         android.permission.INTERNET exists only in src/debug and src/profile for Flutter tooling.
-         CI fails the build if INTERNET appears here or in the release APK. -->
+    <!-- Laine offline guarantee: the release app requests no network permission at all.
+         Only src/debug and src/profile add the internet permission, for Flutter tooling.
+         CI fails the build if it ever appears in this file or in a release APK. -->
     <application
         android:label="Laine"
         android:name="${applicationName}"
