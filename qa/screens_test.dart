@@ -128,7 +128,7 @@ void main() {
       await _library(tester);
       await tester.pumpAndSettle();
       await _shot(tester, '06_library_$t');
-      final item = find.byKey(const ValueKey('library-item-cramps'));
+      final item = find.byKey(const ValueKey('library-item-heavy'));
       if (item.evaluate().isNotEmpty) {
         await tester.tap(item.first);
         await tester.pumpAndSettle();

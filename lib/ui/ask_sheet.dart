@@ -143,7 +143,10 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
 
   void _onReveal() {
     final t = _speech;
-    if (t != null && _typing.isAnimating) _bot.speak(t.openAt(_typing.value), round: t.roundOpenAt(_typing.value));
+    if (t != null && _typing.isAnimating) {
+      final v = _typing.value;
+      _bot.speak(t.openAt(v), round: t.roundnessAt(v), wide: t.widthAt(v));
+    }
     setState(() {});
   }
 
@@ -326,12 +329,27 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
       SheetHeader(
         title: 'Ask Laine',
         leading: Row(children: [
-          LaineCompanion(key: const ValueKey('chat-companion'), mood: CompanionMood.curious, size: 48, controller: _bot, onTap: () => _bot.react(BotState.happy)),
+          LaineCompanion(key: const ValueKey('chat-companion'), mood: CompanionMood.curious, size: 56, controller: _bot, onTap: () => _bot.react(BotReaction.cheer)),
           const SizedBox(width: 8),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Ask Laine', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: c.ink)),
-              Text('Private · Stays on this phone', key: const ValueKey('chat-subtitle'), style: TextStyle(fontSize: 13, color: c.mute)),
+              // A live status line that names what the companion is doing, in words, so the
+              // state never depends on animation alone.
+              ListenableBuilder(
+                listenable: _bot,
+                builder: (context, _) => Text(
+                  switch (_bot.state) {
+                    BotState.listening => 'Listening…',
+                    BotState.thinking => 'Looking in the library…',
+                    BotState.speaking => 'Answering',
+                    BotState.concerned => 'Here with you',
+                    _ => 'Private · Stays on this phone',
+                  },
+                  key: const ValueKey('chat-subtitle'),
+                  style: TextStyle(fontSize: 13, color: c.mute),
+                ),
+              ),
             ]),
           ),
           if (lib.hasValue) const SizedBox.shrink(key: ValueKey('chat-ready')),

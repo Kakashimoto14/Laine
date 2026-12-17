@@ -109,6 +109,8 @@ class CheckInView extends StatelessWidget {
             key: const ValueKey('checkin-companion'),
             mood: check.alerts.isEmpty ? CompanionMood.happy : CompanionMood.caring,
             size: 60,
+            // A small happy hop for a finished log; no bounce when something needs care.
+            greet: check.alerts.isEmpty,
           ),
           const SizedBox(width: 12),
           Expanded(

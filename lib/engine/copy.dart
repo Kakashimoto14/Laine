@@ -212,7 +212,7 @@ HeroCopy heroFor({
     );
   }
   final sub = day < next.lo
-      ? 'in ${next.lo - day}–${next.hi - day} days · Window ${fmtRange(next.lo, next.hi)}'
+      ? 'Could start in ${next.lo - day}–${next.hi - day} days'
       : day <= next.hi
           ? 'Could start any day · Window ${fmtRange(next.lo, next.hi)}'
           : 'Window was ${fmtRange(next.lo, next.hi)}';
