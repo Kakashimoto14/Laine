@@ -24,6 +24,31 @@ extension ConfidenceLabel on Confidence {
 
 /// One logged day. `moodWeight` is the 0–4 PMDD diary scale
 /// (0 None, 1 Mild, 2 Moderate, 3 Heavy, 4 Very heavy).
+/// How a logged symptom felt that day. Every field is optional: one tap logs the symptom,
+/// details can be added later.
+class SymptomDetail {
+  const SymptomDetail({this.severity, this.timeOfDay, this.note});
+
+  /// 1 mild, 2 moderate, 3 severe.
+  final int? severity;
+
+  /// 'morning', 'afternoon', 'evening', 'night' or 'all day'.
+  final String? timeOfDay;
+  final String? note;
+
+  bool get isEmpty => severity == null && timeOfDay == null && (note == null || note!.trim().isEmpty);
+
+  @override
+  bool operator ==(Object other) =>
+      other is SymptomDetail && other.severity == severity && other.timeOfDay == timeOfDay && other.note == note;
+
+  @override
+  int get hashCode => Object.hash(severity, timeOfDay, note);
+}
+
+const List<String> severityLabels = ['Mild', 'Moderate', 'Severe'];
+const List<String> timesOfDay = ['morning', 'afternoon', 'evening', 'night', 'all day'];
+
 class DayLog {
   const DayLog({
     required this.day,
@@ -41,9 +66,13 @@ class DayLog {
     this.discharge,
     this.sleep,
     this.note,
+    this.details = const {},
   });
 
   final int day;
+
+  /// Optional severity, time of day and note per logged symptom code.
+  final Map<String, SymptomDetail> details;
   final FlowLevel flow;
   final bool flooding;
   final int pain;
@@ -105,6 +134,7 @@ class DayLog {
         discharge: discharge,
         sleep: sleep,
         note: note,
+        details: details,
       );
 }
 

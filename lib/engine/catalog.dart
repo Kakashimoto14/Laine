@@ -92,7 +92,8 @@ const Map<String, List<String>> symptomsBySection = {
     'Pain with bowel movements', 'Leg pain', 'Tender belly', 'Sore muscles', 'Ovulation pain', 'Hot flashes',
     'Night sweats', 'Chills', 'Cravings', 'More appetite', 'Less appetite', 'Trouble sleeping', 'Oversleeping',
     'Hair loss', 'Extra hair growth', 'Weight change', 'Heart racing', 'Vaginal dryness', 'Vaginal itching',
-    'Unusual odor', 'Spotting between periods', 'Clots', 'Heavy flow at night',
+    'Unusual odor', 'Spotting between periods', 'Clots', 'Heavy flow at night', 'Pelvic pressure',
+    'Frequent peeing',
   ],
   'Mood': [
     'Calm', 'Happy', 'Energetic', 'Confident', 'Focused', 'Sensitive', 'Irritable', 'Anxious', 'Sad', //
@@ -100,6 +101,78 @@ const Map<String, List<String>> symptomsBySection = {
     'Restless', 'Numb', 'Hopeless',
   ],
   'Life': ['Stress', 'Travel', 'Illness', 'Alcohol', 'Exercise', 'Poor sleep', 'Took medicine', 'Missed school or work'],
+};
+
+/// One plain line per symptom, shown when she adds details. Describes the feeling only.
+const Map<String, String> symptomDescriptions = {
+  'Cramps': 'Aching or squeezing pain low in the belly',
+  'Back pain': 'Ache in the lower back',
+  'Headache': 'Pain or pressure in the head',
+  'Migraine': 'Severe headache, often with light sensitivity or nausea',
+  'Breast tenderness': 'Sore, heavy or swollen breasts',
+  'Bloating': 'Full, swollen or gassy belly',
+  'Nausea': 'Feeling like you might throw up',
+  'Diarrhea': 'Loose or frequent stools',
+  'Constipation': 'Hard or infrequent stools',
+  'Acne': 'Spots or breakouts',
+  'Fatigue': 'Tired even after rest',
+  'Dizziness': 'Lightheaded or unsteady',
+  'Joint pain': 'Aching joints',
+  'Pelvic pain': 'Pain low in the pelvis, outside a normal cramp',
+  'Pain when peeing': 'Burning or pain while urinating',
+  'Pain with bowel movements': 'Pain when you poo',
+  'Leg pain': 'Aching legs, often with cramps',
+  'Tender belly': 'Belly sore to touch',
+  'Sore muscles': 'Achy muscles',
+  'Ovulation pain': 'One-sided twinge mid-cycle',
+  'Hot flashes': 'Sudden heat in the face or body',
+  'Night sweats': 'Sweating at night that wakes you',
+  'Chills': 'Feeling cold or shivery',
+  'Cravings': 'Strong urge for certain foods',
+  'More appetite': 'Hungrier than usual',
+  'Less appetite': 'Less hungry than usual',
+  'Trouble sleeping': 'Hard to fall or stay asleep',
+  'Oversleeping': 'Sleeping much more than usual',
+  'Hair loss': 'More hair shedding or thinning',
+  'Extra hair growth': 'New hair on face, chest or belly',
+  'Weight change': 'Weight going up or down without trying',
+  'Heart racing': 'Fast or pounding heartbeat',
+  'Vaginal dryness': 'Dry or uncomfortable vagina',
+  'Vaginal itching': 'Itch around the vagina',
+  'Unusual odor': 'A new or strong smell',
+  'Spotting between periods': 'Light bleeding outside your period',
+  'Clots': 'Jelly-like lumps in period blood',
+  'Heavy flow at night': 'Changing pads or tampons overnight',
+  'Pelvic pressure': 'Heaviness or fullness low in the pelvis',
+  'Frequent peeing': 'Needing to pee more often than usual',
+  'Calm': 'Settled and at ease',
+  'Happy': 'In a good mood',
+  'Energetic': 'Full of energy',
+  'Confident': 'Sure of yourself',
+  'Focused': 'Clear-headed and on task',
+  'Sensitive': 'Easily moved or hurt',
+  'Irritable': 'Easily annoyed',
+  'Anxious': 'Worried or on edge',
+  'Sad': 'Down or blue',
+  'Low mood': 'Flat or low most of the day',
+  'Mood swings': 'Moods changing quickly',
+  'Angry': 'Cross or short-tempered',
+  'Overwhelmed': 'Too much to handle',
+  'Tearful': 'Crying easily',
+  'Brain fog': 'Hard to think clearly',
+  'Low motivation': 'Hard to get going',
+  'Lonely': 'Feeling alone',
+  'Restless': 'Hard to sit still',
+  'Numb': 'Feeling flat or empty',
+  'Hopeless': 'Feeling things will not get better',
+  'Stress': 'Under pressure',
+  'Travel': 'Away from home or time zones',
+  'Illness': 'Sick with a cold or other illness',
+  'Alcohol': 'Had alcohol',
+  'Exercise': 'Worked out or moved a lot',
+  'Poor sleep': 'Slept badly',
+  'Took medicine': 'Took any medicine today',
+  'Missed school or work': 'Stayed home because of symptoms',
 };
 
 const List<LogTile> pinnedSymptomTiles = [
@@ -216,8 +289,11 @@ class LogExtras {
     this.methods = const [],
     this.feelings = const [],
     this.satisfaction,
+    this.details = const {},
   });
 
+  /// Severity, time of day and note per symptom code (without the "sym:" prefix).
+  final Map<String, SymptomDetail> details;
   final int? moodWeight;
   final int pain;
   final bool missedActivity;
@@ -238,6 +314,7 @@ class LogExtras {
     List<String>? methods,
     List<String>? feelings,
     Object? satisfaction = _keep,
+    Map<String, SymptomDetail>? details,
   }) =>
       LogExtras(
         moodWeight: identical(moodWeight, _keep) ? this.moodWeight : moodWeight as int?,
@@ -249,6 +326,7 @@ class LogExtras {
         methods: methods ?? this.methods,
         feelings: feelings ?? this.feelings,
         satisfaction: identical(satisfaction, _keep) ? this.satisfaction : satisfaction as String?,
+        details: details ?? this.details,
       );
 }
 
@@ -331,6 +409,7 @@ LogDraft draftFrom(DayLog? log, IntimacyEntry? intim) {
       methods: intim?.methods ?? const [],
       feelings: intim?.comfort.where(moreFeelings.contains).toList() ?? const [],
       satisfaction: intim?.satisfaction,
+      details: log?.details ?? const {},
     ),
   );
 }
@@ -364,6 +443,11 @@ DayEntry entryFrom(LogDraft d, int day, {bool allowIntimacy = true}) {
     bbt: e.bbt,
     sleep: e.sleep,
     note: (e.note ?? '').trim().isEmpty ? null : e.note!.trim(),
+    // Details only for symptoms still picked: unticking a symptom deletes its details too.
+    details: {
+      for (final k in p)
+        if (k.startsWith('sym:') && !(e.details[k.substring(4)]?.isEmpty ?? true)) k.substring(4): e.details[k.substring(4)]!,
+    },
   );
   IntimacyEntry? intim;
   if (allowIntimacy && d.hasSex) {

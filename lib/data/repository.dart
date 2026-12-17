@@ -128,8 +128,11 @@ class LaineRepository {
     final reminderRows = await db.select(db.reminders).get();
 
     final symptoms = <int, List<String>>{};
+    final details = <int, Map<String, SymptomDetail>>{};
     for (final s in symptomRows) {
       symptoms.putIfAbsent(s.day, () => []).add(s.symptomCode);
+      final d = SymptomDetail(severity: s.severity, timeOfDay: s.timeOfDay, note: s.note);
+      if (!d.isEmpty) details.putIfAbsent(s.day, () => {})[s.symptomCode] = d;
     }
     final m = <int, Map<String, MeasurementRow>>{};
     final weights = <(int, double)>[];
@@ -166,6 +169,7 @@ class LaineRepository {
         moodWeight: r?.moodWeight,
         selfHarm: r?.selfHarm ?? false,
         symptoms: symptoms[d] ?? const [],
+        details: details[d] ?? const {},
         bbt: mm['bbt']?.value,
         lh: mm['lh']?.textValue,
         mucus: mm['mucus']?.textValue,
@@ -293,7 +297,14 @@ class LaineRepository {
 
         await (db.delete(db.symptomEntries)..where((t) => t.day.equals(day))).go();
         for (final s in l.symptoms.toSet()) {
-          await db.into(db.symptomEntries).insert(SymptomEntriesCompanion.insert(day: day, symptomCode: s));
+          final d = l.details[s];
+          await db.into(db.symptomEntries).insert(SymptomEntriesCompanion.insert(
+                day: day,
+                symptomCode: s,
+                severity: Value(d?.severity),
+                timeOfDay: Value(d?.timeOfDay),
+                note: Value((d?.note ?? '').trim().isEmpty ? null : d!.note!.trim()),
+              ));
         }
 
         await (db.delete(db.measurements)

@@ -1,0 +1,187 @@
+// Visual QA renders, not a regression test. Run with:
+//   flutter test qa/screens_test.dart --update-goldens
+// CI renders these on every feature-branch push and publishes the PNGs to the qa/screens
+// branch so the rendered UI can be inspected. They are drawn by Flutter's engine in the
+// test environment with the real Roboto and Material Icons fonts, at a Redmi Note 14 Pro
+// 5G-class size (393 × 873 dp). This is not on-device testing.
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:laine/data/repository.dart';
+import 'package:laine/state/session.dart';
+import 'package:laine/theme/laine_theme.dart';
+import 'package:laine/ui/ask_sheet.dart';
+import 'package:laine/ui/bot/laine_bot.dart';
+import 'package:laine/ui/library_screen.dart';
+import 'package:laine/ui/shell.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../test/support.dart';
+
+const Size phone = Size(393, 873);
+const double dpr = 2;
+
+Future<void> _loadFonts() async {
+  final root = Platform.environment['FLUTTER_ROOT'] ??
+      File(Platform.resolvedExecutable).parent.parent.parent.parent.parent.parent.path;
+  final dir = Directory('$root/bin/cache/artifacts/material_fonts');
+  Future<void> load(String family, List<String> files) async {
+    final l = FontLoader(family);
+    for (final f in files) {
+      final file = File('${dir.path}/$f');
+      if (file.existsSync()) l.addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+    }
+    await l.load();
+  }
+
+  await load('Roboto', [
+    'Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf', 'Roboto-Light.ttf', 'Roboto-Black.ttf', 'Roboto-Italic.ttf',
+  ]);
+  await load('MaterialIcons', ['MaterialIcons-Regular.otf']);
+}
+
+Future<void> _shot(WidgetTester tester, String name) async {
+  await expectLater(find.byKey(const ValueKey('qa-root')), matchesGoldenFile('screens/$name.png'));
+}
+
+Widget _app(VaultSnapshot snap, {required bool dusk, Widget home = const HomeShell(), FakeSession? fake}) => ProviderScope(
+      overrides: [
+        sessionProvider.overrideWith(() => fake ?? FakeSession(unlocked(snap, dusk: dusk))),
+        todayProvider.overrideWithValue(today),
+      ],
+      child: RepaintBoundary(
+        key: const ValueKey('qa-root'),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: LaineTheme.of(dusk: dusk),
+          themeAnimationDuration: Duration.zero,
+          home: home,
+        ),
+      ),
+    );
+
+void _size(WidgetTester tester, {double height = 873}) {
+  tester.view.devicePixelRatio = dpr;
+  tester.view.physicalSize = Size(phone.width * dpr, height * dpr);
+  addTearDown(tester.view.reset);
+}
+
+Future<void> _library(WidgetTester tester) async {
+  for (var i = 0; i < 40 && find.byKey(const ValueKey('chat-ready')).evaluate().isEmpty && find.byKey(const ValueKey('library-list')).evaluate().isEmpty; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+  }
+}
+
+void main() {
+  setUpAll(_loadFonts);
+  setUp(rootBundle.clear);
+
+  for (final dusk in [false, true]) {
+    final t = dusk ? 'dusk' : 'dawn';
+
+    testWidgets('today $t', (tester) async {
+      _size(tester, height: 2000);
+      await tester.pumpWidget(_app(regularSnapshot(), dusk: dusk));
+      await tester.pumpAndSettle();
+      await _shot(tester, '01_today_full_$t');
+    });
+
+    testWidgets('today fold $t', (tester) async {
+      _size(tester);
+      await tester.pumpWidget(_app(regularSnapshot(endOffset: 1), dusk: dusk));
+      await tester.pumpAndSettle();
+      await _shot(tester, '02_today_fold_period_$t');
+    });
+
+    testWidgets('calendar $t', (tester) async {
+      _size(tester, height: 1300);
+      await tester.pumpWidget(_app(regularSnapshot(), dusk: dusk));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('nav-calendar')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '03_calendar_$t');
+    });
+
+    testWidgets('ask $t', (tester) async {
+      _size(tester);
+      await tester.pumpWidget(_app(regularSnapshot(), dusk: dusk));
+      await tester.pumpAndSettle();
+      showAskSheet(tester.element(find.byType(HomeShell)));
+      await tester.pumpAndSettle();
+      await _library(tester);
+      await _shot(tester, '04_ask_start_$t');
+      await tester.enterText(find.byKey(const ValueKey('chat-input')), 'masakit ang puson ko');
+      await tester.tap(find.byKey(const ValueKey('chat-send')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '05_ask_answer_$t');
+    });
+
+    testWidgets('library $t', (tester) async {
+      _size(tester);
+      await tester.pumpWidget(_app(regularSnapshot(), dusk: dusk));
+      await tester.pumpAndSettle();
+      showLibrary(tester.element(find.byType(HomeShell)));
+      await tester.pumpAndSettle();
+      await _library(tester);
+      await tester.pumpAndSettle();
+      await _shot(tester, '06_library_$t');
+      final item = find.byKey(const ValueKey('library-item-cramps'));
+      if (item.evaluate().isNotEmpty) {
+        await tester.tap(item.first);
+        await tester.pumpAndSettle();
+        await _shot(tester, '07_article_$t');
+      }
+    });
+
+    testWidgets('insights and you $t', (tester) async {
+      _size(tester, height: 1800);
+      await tester.pumpWidget(_app(regularSnapshot(), dusk: dusk));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('nav-insights')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '08_insights_$t');
+      await tester.tap(find.byKey(const ValueKey('nav-you')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '09_you_$t');
+    });
+
+    testWidgets('logger $t', (tester) async {
+      _size(tester);
+      await tester.pumpWidget(_app(regularSnapshot(), dusk: dusk));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('nav-fab')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '10_logger_$t');
+    });
+
+    testWidgets('companion $t', (tester) async {
+      _size(tester, height: 700);
+      await tester.pumpWidget(MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: LaineTheme.of(dusk: dusk),
+        builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(disableAnimations: true), child: child!),
+        home: RepaintBoundary(
+          key: const ValueKey('qa-root'),
+          child: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Wrap(spacing: 12, runSpacing: 16, children: [
+                for (final s in BotState.values)
+                  Column(mainAxisSize: MainAxisSize.min, children: [
+                    LaineBot(state: s, size: 104),
+                    Text(s.name, style: const TextStyle(fontSize: 12)),
+                  ]),
+                for (final sz in [32.0, 48.0, 64.0]) LaineBot(state: BotState.happy, size: sz),
+              ]),
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      await _shot(tester, '00_companion_$t');
+    });
+  }
+}

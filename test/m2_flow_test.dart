@@ -227,8 +227,8 @@ void main() {
   });
 
   group('Logger catalogue', () {
-    test('72 searchable symptoms and discharge types', () {
-      expect(symptomCount, 72);
+    test('74 searchable symptoms and discharge types', () {
+      expect(symptomCount, 74);
       expect(allTiles.map((t) => t.id).toSet().length, allTiles.length, reason: 'tile ids are unique');
     });
 
