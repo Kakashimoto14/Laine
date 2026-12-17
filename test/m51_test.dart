@@ -200,7 +200,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(MaterialApp(
         theme: LaineTheme.of(dusk: true),
-        home: Scaffold(body: Row(children: [for (final m in CompanionMood.values) LaineCompanion(mood: m, size: 80)])),
+        home: Scaffold(body: Wrap(children: [for (final m in CompanionMood.values) LaineCompanion(mood: m, size: 80)])),
       ));
       await tester.pumpAndSettle();
       for (final m in CompanionMood.values) {

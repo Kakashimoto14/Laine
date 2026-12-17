@@ -9,6 +9,7 @@ import 'package:laine/engine/catalog.dart';
 import 'package:laine/engine/models.dart';
 import 'package:laine/engine/symptoms.dart';
 import 'package:laine/theme/laine_theme.dart';
+import 'package:laine/ui/calendar_tab.dart';
 import 'package:laine/ui/bot/laine_bot.dart';
 import 'package:laine/ui/bot/speech.dart';
 import 'package:material_ui/material_ui.dart';
@@ -150,6 +151,19 @@ void main() {
         expect(st.animating, isFalse);
       }
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Calendar day panel', () {
+    test('Facts and estimates are labelled apart; severity shows on symptom chips', () {
+      bool bleed(int d) => d >= 100 && d <= 103;
+      expect(dayStatus(day: 102, today: 110, starts: [100], isBleeding: bleed), 'Cycle day 3 · Period logged');
+      expect(dayStatus(day: 112, today: 110, starts: [100], isBleeding: bleed, fertile: const DayRange(110, 115)), 'Likely fertile (estimate)');
+      expect(dayStatus(day: 129, today: 110, starts: [100], isBleeding: bleed, predicted: const PredictedWindow(127, 131, 129)),
+          'Period most likely (estimate)');
+      expect(dayStatus(day: 50, today: 110, starts: [100], isBleeding: bleed), isNull);
+      final chips = dayChips(const DayLog(day: 1, symptoms: ['Cramps'], details: {'Cramps': SymptomDetail(severity: 3, timeOfDay: 'night')}), const []);
+      expect(chips.single.label, 'Cramps · Severe · night');
     });
   });
 
