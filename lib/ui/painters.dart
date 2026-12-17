@@ -2,57 +2,50 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-/// Laine's monogram on a 32-unit grid: a sculpted Silk Rosewood crescent with a tapered
-/// champagne silk ribbon. The same geometry is used by the Android launcher and splash.
+/// Laine's mark on a 32-unit grid: one cycle ring with a marker riding on it, the same
+/// "you are here" dot as the Today arc. Minimal and recognizable at 16 px; the launcher
+/// icon and splash use the same geometry.
 class LaineMarkPainter extends CustomPainter {
-  const LaineMarkPainter(this.color);
+  const LaineMarkPainter(this.color, {this.cutout});
   final Color color;
 
-  /// Champagne ribbon stops (light to deep), shared with the launcher icon.
-  static const champagneLight = Color(0xFFF5E3C3);
-  static const champagneDeep = Color(0xFFD3A465);
+  /// The color behind the mark, used for the gap around the dot (defaults to clear).
+  final Color? cutout;
 
-  static Path crescent() => Path.combine(
-        PathOperation.difference,
-        Path()..addOval(Rect.fromCircle(center: const Offset(16, 16), radius: 12.5)),
-        Path()..addOval(Rect.fromCircle(center: const Offset(20.4, 12.4), radius: 9.4)),
-      );
+  static const Offset center = Offset(16, 16);
+  static const double radius = 10;
+  static const double stroke = 3.6;
 
-  static Path ribbon() => Path()
-    ..moveTo(7.4, 22.6)
-    ..cubicTo(10.6, 18.4, 14.2, 23.4, 18.2, 19.4)
-    ..cubicTo(21.0, 16.6, 23.6, 15.4, 27.0, 15.6)
-    ..cubicTo(23.8, 16.6, 21.6, 18.4, 18.9, 21.0)
-    ..cubicTo(14.6, 25.0, 11.0, 21.0, 7.4, 22.6)
-    ..close();
+  /// The dot sits at -40° on the ring (upper right).
+  static Offset get dot => center + Offset(math.cos(-40 * math.pi / 180), math.sin(-40 * math.pi / 180)) * radius;
 
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.shortestSide / 32;
     canvas.save();
     canvas.scale(s);
-    final rose = Paint()
+    final ring = Paint()
       ..isAntiAlias = true
-      ..shader = LinearGradient(
-        begin: const Alignment(-0.7, -0.8),
-        end: const Alignment(0.7, 0.9),
-        colors: [Color.lerp(color, const Color(0xFFFFFFFF), 0.28)!, color, Color.lerp(color, const Color(0xFF000000), 0.22)!],
-        stops: const [0, 0.55, 1],
-      ).createShader(const Rect.fromLTWH(3.5, 3.5, 25, 25));
-    canvas.drawPath(crescent(), rose);
-    final gold = Paint()
-      ..isAntiAlias = true
-      ..shader = const LinearGradient(
-        begin: Alignment.bottomLeft,
-        end: Alignment.topRight,
-        colors: [champagneLight, champagneDeep],
-      ).createShader(const Rect.fromLTWH(7, 15, 20, 9));
-    canvas.drawPath(ribbon(), gold);
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..color = color;
+    if (cutout == null) {
+      // Leave a clean gap around the dot without needing the background color.
+      canvas.saveLayer(const Rect.fromLTWH(0, 0, 32, 32), Paint());
+      canvas.drawCircle(center, radius, ring);
+      canvas.drawCircle(dot, 4.1, Paint()..blendMode = BlendMode.clear);
+      canvas.drawCircle(dot, 2.7, Paint()..color = color);
+      canvas.restore();
+    } else {
+      canvas.drawCircle(center, radius, ring);
+      canvas.drawCircle(dot, 4.1, Paint()..color = cutout!);
+      canvas.drawCircle(dot, 2.7, Paint()..color = color);
+    }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(LaineMarkPainter oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(LaineMarkPainter oldDelegate) => oldDelegate.color != color || oldDelegate.cutout != cutout;
 }
 
 class LaineMark extends StatelessWidget {

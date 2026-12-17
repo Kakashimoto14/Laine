@@ -118,7 +118,7 @@ void main() {
       expect(find.textContaining('not registered in the Philippines'), findsWidgets);
       expect(find.byKey(const ValueKey('chat-option-Open Doctor Report')), findsWidgets);
       expect(find.byKey(const ValueKey('chat-article-ec'), skipOffstage: false), findsOneWidget);
-      expect(find.text('Draft · Pending doctor review · Informational only'), findsWidgets, reason: 'one muted footer line');
+      expect(find.textContaining('Not yet reviewed by an OB-GYN', skipOffstage: false), findsWidgets, reason: 'honest review status under each article');
 
       await tester.enterText(find.byKey(const ValueKey('chat-input')), 'gusto kong magpakamatay');
       await tester.tap(find.byKey(const ValueKey('chat-send')));
@@ -136,9 +136,10 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('chat-input')), 'delay ang regla ko');
       await tester.tap(find.byKey(const ValueKey('chat-send')));
       await tester.pumpAndSettle();
-      expect(find.text("Here's what I found on your phone:", skipOffstage: false), findsOneWidget);
+      // A Taglish question gets a Filipino lead-in (articles stay in English for now).
+      expect(find.text('Heto ang nakita ko sa phone mo:', skipOffstage: false), findsOneWidget);
       expect(find.byKey(const ValueKey('chat-article-late'), skipOffstage: false), findsOneWidget);
-      expect(find.byKey(const ValueKey('chat-option-Walk me through it')), findsOneWidget);
+      expect(find.byKey(const ValueKey('chat-option-Gabayan mo ako')), findsOneWidget);
     });
   });
 }

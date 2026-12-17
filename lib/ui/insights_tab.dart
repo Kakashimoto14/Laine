@@ -9,6 +9,7 @@ import '../engine/dates.dart';
 import '../engine/models.dart';
 import '../engine/predictor.dart';
 import '../engine/rules.dart';
+import '../engine/stats.dart' show sampleSd;
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
 import 'flo_wizard.dart';
@@ -123,11 +124,18 @@ class InsightsTab extends ConsumerWidget {
               ),
           ]),
         ),
-        if (!learning || pats.isNotEmpty)
+        if (!learning) _CycleCompare(lens: lens, plens: plens),
+        if (!learning || pats.isNotEmpty) ...[
           Semantics(
             header: true,
             child: Text('Patterns found on this phone', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink)),
           ),
+          Text(
+            'From ${s.logs.length} logged days across ${lens.length} cycles. A pattern shows what tends to happen together, not what causes it.',
+            key: const ValueKey('patterns-evidence'),
+            style: TextStyle(fontSize: 13, height: 1.4, color: c.mute),
+          ),
+        ],
         if (pats.isEmpty && !learning)
           LaineCard(child: Text('Keep logging. Patterns appear after a few cycles.', style: TextStyle(fontSize: 15, color: c.mute)))
         else
@@ -280,6 +288,47 @@ class _DashedBar extends CustomPainter {
 
   @override
   bool shouldRepaint(_DashedBar oldDelegate) => oldDelegate.color != color;
+}
+
+/// Cycle to cycle: the latest cycle and period against her own usual, with how much her
+/// cycles vary. Needs at least 3 cycles to say anything about variation.
+class _CycleCompare extends StatelessWidget {
+  const _CycleCompare({required this.lens, required this.plens});
+  final List<int> lens;
+  final List<int> plens;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    int avg(List<int> xs) => (xs.reduce((a, b) => a + b) / xs.length).round();
+    String diff(int last, int usual) => last == usual ? 'same as usual' : '${(last - usual).abs()} d ${last > usual ? 'longer' : 'shorter'} than usual';
+    final sd = lens.length >= 3 ? sampleSd(lens) : null;
+    final rows = <(String, String, String)>[
+      ('Last cycle', '${lens.last} d', lens.length >= 2 ? diff(lens.last, avg(lens.sublist(0, lens.length - 1))) : ''),
+      if (plens.isNotEmpty) ('Last period', '${plens.last} d', plens.length >= 2 ? diff(plens.last, avg(plens.sublist(0, plens.length - 1))) : ''),
+      if (sd != null) ('Variation', '± ${sd.toStringAsFixed(1)} d', sd <= 2 ? 'very steady' : sd <= 4 ? 'a little variation' : 'varies a lot'),
+    ];
+    return LaineCard(
+      key: const ValueKey('cycle-compare'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const CardTitle('Cycle to cycle', icon: Icons.compare_arrows),
+        for (final (label, value, note) in rows)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(children: [
+              SizedBox(width: 96, child: Text(label, style: TextStyle(fontSize: 14, color: c.mute))),
+              Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
+              const SizedBox(width: 8),
+              Expanded(child: Text(note, style: TextStyle(fontSize: 13.5, color: c.mute))),
+            ]),
+          ),
+        Text(
+          sd == null ? 'Variation appears after 3 cycles.' : 'Based on ${lens.length} cycles you logged.',
+          style: TextStyle(fontSize: 12.5, color: c.mute),
+        ),
+      ]),
+    );
+  }
 }
 
 class _PatternCard extends StatelessWidget {

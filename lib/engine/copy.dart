@@ -186,8 +186,11 @@ HeroCopy heroFor({
     return HeroCopy(
       tone: Tone.peach,
       eyebrow: 'Long cycle gap · Day ${u.cycleDay}',
-      head: 'Late, or a missed log?',
-      sub: 'Missed logging a period, or having a late cycle?',
+      head: mode == LifeMode.peri ? 'A longer gap' : 'Late, or a missed log?',
+      // Longer gaps are expected in perimenopause, so no "late" framing there.
+      sub: mode == LifeMode.peri
+          ? 'Longer gaps are common in perimenopause. Log your period when it comes.'
+          : 'Missed logging a period, or having a late cycle?',
       cta: HeroCta.logPeriod,
       phase: u,
     );
@@ -225,6 +228,17 @@ HeroCopy heroFor({
 }
 
 /// Shown when the gap since the last logged period is far past a normal cycle.
+/// Plain reasons a prediction changes, for the "How Laine calculated this" sheet.
+List<String> whyEstimateMoves(LifeMode mode, {required int cycles}) => [
+      cycles < 3
+          ? 'With $cycles logged ${cycles == 1 ? 'cycle' : 'cycles'}, Laine leans on population averages. Each new period teaches it your rhythm.'
+          : 'Each new period updates your average and your range.',
+      'An unusually short or long cycle widens the window for a while.',
+      'Logging an ovulation sign (temperature, LH test or egg-white discharge) can narrow it.',
+      if (mode == LifeMode.teen) 'In the first years after a first period, 21 to 45 days is common, so the range stays wide.',
+      if (mode == LifeMode.peri) 'In perimenopause cycles often vary more, so the range stays wide.',
+    ];
+
 const String longGapCopy =
     'It has been a long time since your last logged period. You may have missed logging one, or your cycle may be late. If you had a period, add it on the Calendar. If not, a pregnancy test (if possible) and a doctor visit after 3 missed months are good next steps.';
 

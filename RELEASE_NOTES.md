@@ -2,6 +2,13 @@
 
 The in-app updater shows the section for the version being installed (one line per item).
 
+## v0.6.0
+- Meet Laine, your animated assistant: it listens, thinks and talks.
+- New minimalist logo and app icon.
+- Ask in Filipino or Taglish.
+- Health library with sources, saved articles and reading progress.
+- Clearer predictions, cycle-to-cycle insights.
+
 ## v0.5.1
 - Switch from Flo: tapping days 1–4 now saves one 4-day period, with a live preview.
 - Save, Done and Continue stay pinned on screen.

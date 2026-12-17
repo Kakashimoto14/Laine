@@ -39,6 +39,9 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppUpdater.cleanStaleFiles(this)
+        // Health data never appears in the recent-apps thumbnail (Android 13+). Ordinary
+        // screenshots stay possible, so she can still save her own report or a chart.
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

@@ -169,6 +169,12 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
                 _Legend(swatch: _Swatch.dot(c.peach), label: 'Symptoms'),
               ]),
             ),
+            if (showFertile)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
+                child: Text('Fertile days are estimates, not birth control.',
+                    key: const ValueKey('cal-not-contraception'), style: TextStyle(fontSize: 12.5, color: c.mute)),
+              ),
           ]),
         ),
         const SizedBox(height: 12),

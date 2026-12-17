@@ -1,6 +1,6 @@
 {
- "version": 3,
- "status": "Draft · Pending OB-GYN review",
+ "version": 4,
+ "status": "Sources linked · Pending OB-GYN review",
  "guardrail": "Laine does not diagnose.",
  "language": "en-PH",
  "articles": [
@@ -15,7 +15,25 @@
     "A few days of difference each month is normal.",
     "Teens can range from 21 to 45 days.",
     "See a doctor if cycles suddenly change a lot."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "FIGO",
+     "title": "AUB System 1: normal cycle limits (Munro et al., 2018)"
+    },
+    {
+     "org": "NHS",
+     "title": "Irregular periods",
+     "url": "https://www.nhs.uk/conditions/irregular-periods/"
+    },
+    {
+     "org": "ACOG",
+     "title": "Committee Opinion 651: Menstruation in girls and adolescents",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/26595586/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "phases",
@@ -28,7 +46,20 @@
     "Energy often lifts as estrogen climbs.",
     "The days before a period can bring bloating or mood dips.",
     "Logging helps you see your own pattern."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "npj Digital Medicine",
+     "title": "Bull et al. (2019): 600,000+ real-world cycles"
+    },
+    {
+     "org": "NHS",
+     "title": "Irregular periods",
+     "url": "https://www.nhs.uk/conditions/irregular-periods/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "ovulation",
@@ -41,7 +72,20 @@
     "Clear, stretchy discharge often comes before ovulation.",
     "Some people feel a brief twinge on one side.",
     "LH tests can confirm the surge."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "npj Digital Medicine",
+     "title": "Bull et al. (2019): 600,000+ real-world cycles"
+    },
+    {
+     "org": "WHO",
+     "title": "Family planning: a global handbook for providers (2022)",
+     "url": "https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "irregular",
@@ -54,7 +98,20 @@
     "Keep logging start dates.",
     "Take a pregnancy test if sex could be a cause.",
     "See a doctor if this keeps happening."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "NHS",
+     "title": "Irregular periods",
+     "url": "https://www.nhs.uk/conditions/irregular-periods/"
+    },
+    {
+     "org": "FIGO",
+     "title": "AUB System 1: normal cycle limits (Munro et al., 2018)"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "first",
@@ -67,7 +124,16 @@
     "Keep a pad in your bag just in case.",
     "Change pads every 4 to 6 hours.",
     "Talk to a trusted adult about any worries."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "ACOG",
+     "title": "Committee Opinion 651: Menstruation in girls and adolescents",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/26595586/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "teencycle",
@@ -80,7 +146,21 @@
     "Skipped or early periods are common at first.",
     "See a doctor if there is no period for 3 months.",
     "Very heavy bleeding needs a check."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "ACOG",
+     "title": "Committee Opinion 651: Menstruation in girls and adolescents",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/26595586/"
+    },
+    {
+     "org": "NHS",
+     "title": "Irregular periods",
+     "url": "https://www.nhs.uk/conditions/irregular-periods/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "products",
@@ -93,7 +173,16 @@
     "Use the lowest tampon absorbency you need.",
     "Empty and rinse a cup every 12 hours.",
     "Wash your hands before and after."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "ACOG",
+     "title": "Committee Opinion 651: Menstruation in girls and adolescents",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/26595586/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "schoolpain",
@@ -106,7 +195,21 @@
     "Ask the school clinic for a warm compress.",
     "Eat something before taking pain relief.",
     "Log the pain so you can show a doctor."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "ACOG",
+     "title": "Committee Opinion 760: Dysmenorrhea and endometriosis in the adolescent",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/30461694/"
+    },
+    {
+     "org": "AAFP",
+     "title": "Dysmenorrhea (American Family Physician, 2021)",
+     "url": "https://www.aafp.org/pubs/afp/issues/2021/0800/p164.html"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "late",
@@ -119,7 +222,16 @@
     "If you had sex, take a pregnancy test.",
     "Retest in a week if it is negative and still no period.",
     "See a doctor after 3 missed months."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "NHS",
+     "title": "Irregular periods",
+     "url": "https://www.nhs.uk/conditions/irregular-periods/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "heavy",
@@ -132,7 +244,21 @@
     "Heavy periods can lower your iron.",
     "Log flooding so it goes in your report.",
     "Go to an emergency room if you feel faint or dizzy."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "NHS",
+     "title": "Heavy periods",
+     "url": "https://www.nhs.uk/conditions/heavy-periods/"
+    },
+    {
+     "org": "WHO",
+     "title": "Anaemia",
+     "url": "https://www.who.int/news-room/fact-sheets/detail/anaemia"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "clots",
@@ -145,7 +271,16 @@
     "Note how big and how often they are.",
     "Frequent large clots can mean heavy bleeding.",
     "Mention them to an OB-GYN."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "NHS",
+     "title": "Heavy periods",
+     "url": "https://www.nhs.uk/conditions/heavy-periods/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "spotting",
@@ -158,7 +293,21 @@
     "Take a pregnancy test if pregnancy is possible.",
     "Log the days you spot.",
     "See a doctor for spotting after sex or after menopause."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "NHS",
+     "title": "Heavy periods",
+     "url": "https://www.nhs.uk/conditions/heavy-periods/"
+    },
+    {
+     "org": "NHS",
+     "title": "Vaginal discharge",
+     "url": "https://www.nhs.uk/conditions/vaginal-discharge/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "color",
@@ -171,7 +320,16 @@
     "Pink or light blood is common at the start or end.",
     "See a doctor for grey or foul-smelling discharge.",
     "Fever with pain needs care soon."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "NHS",
+     "title": "Vaginal discharge",
+     "url": "https://www.nhs.uk/conditions/vaginal-discharge/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "cramps",
@@ -184,7 +342,21 @@
     "Try a warm compress for 15 to 20 minutes.",
     "Ask a pharmacist which pain reliever suits you.",
     "See a doctor if pain stops your day."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "AAFP",
+     "title": "Dysmenorrhea (American Family Physician, 2021)",
+     "url": "https://www.aafp.org/pubs/afp/issues/2021/0800/p164.html"
+    },
+    {
+     "org": "ACOG",
+     "title": "Committee Opinion 760: Dysmenorrhea and endometriosis in the adolescent",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/30461694/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "severepain",
@@ -197,7 +369,21 @@
     "Log pain scores and missed days.",
     "Go to an emergency room for fainting or sudden severe pain.",
     "Ask your OB-GYN about endometriosis."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "ACOG",
+     "title": "Committee Opinion 760: Dysmenorrhea and endometriosis in the adolescent",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/30461694/"
+    },
+    {
+     "org": "WHO",
+     "title": "Endometriosis",
+     "url": "https://www.who.int/news-room/fact-sheets/detail/endometriosis"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "pelvic",
@@ -210,7 +396,21 @@
     "Log which side and when it happens.",
     "Take a pregnancy test if pregnancy is possible.",
     "Go to an emergency room for severe pain with fever or fainting."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "AAFP",
+     "title": "Dysmenorrhea (American Family Physician, 2021)",
+     "url": "https://www.aafp.org/pubs/afp/issues/2021/0800/p164.html"
+    },
+    {
+     "org": "WHO",
+     "title": "Endometriosis",
+     "url": "https://www.who.int/news-room/fact-sheets/detail/endometriosis"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "pms",
@@ -223,7 +423,16 @@
     "Sleep, movement and regular meals can help.",
     "Cut back on caffeine and salt that week.",
     "Log moods to spot your pattern."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "AAFP",
+     "title": "PMS and PMDD: common questions (2025)",
+     "url": "https://www.aafp.org/pubs/afp/issues/2025/0400/premenstrual-syndrome-premenstrual-dysphoric-disorder.html"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "pmdd",
@@ -236,7 +445,16 @@
     "Rate your mood daily in Laine.",
     "Your report shows before-and-after mood.",
     "Treatment options exist, so ask a doctor."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "AAFP",
+     "title": "PMS and PMDD: common questions (2025)",
+     "url": "https://www.aafp.org/pubs/afp/issues/2025/0400/premenstrual-syndrome-premenstrual-dysphoric-disorder.html"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "lowmood",
@@ -249,7 +467,16 @@
     "Reach out to a friend or family member today.",
     "The NCMH crisis line is 1553, free and 24/7.",
     "A doctor can help with depression or anxiety."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "AAFP",
+     "title": "PMS and PMDD: common questions (2025)",
+     "url": "https://www.aafp.org/pubs/afp/issues/2025/0400/premenstrual-syndrome-premenstrual-dysphoric-disorder.html"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "dysp",
@@ -262,7 +489,21 @@
     "Slow down and use a water-based lubricant.",
     "Log when it happens.",
     "Talk to an OB-GYN if it keeps happening."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "WHO",
+     "title": "Endometriosis",
+     "url": "https://www.who.int/news-room/fact-sheets/detail/endometriosis"
+    },
+    {
+     "org": "NHS",
+     "title": "Endometriosis",
+     "url": "https://www.nhs.uk/conditions/endometriosis/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "postcoital",
@@ -275,7 +516,16 @@
     "Log each time it happens.",
     "Ask for a Pap smear or cervical check.",
     "Get checked sooner if you have pain or unusual discharge."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "NHS",
+     "title": "Heavy periods",
+     "url": "https://www.nhs.uk/conditions/heavy-periods/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "libido",
@@ -288,7 +538,10 @@
     "Many people feel more desire around ovulation.",
     "Some medicines can lower desire.",
     "Talk to a doctor if a change bothers you."
-   ]
+   ],
+   "sources": [],
+   "review": "needs-sources",
+   "checked": "2026-12"
   },
   {
    "id": "consent",
@@ -301,7 +554,10 @@
     "Trust how you feel.",
     "Talk to someone you trust.",
     "In danger, call 911. For violence against women, PNP hotline 911 or local barangay VAW desk."
-   ]
+   ],
+   "sources": [],
+   "review": "needs-sources",
+   "checked": "2026-12"
   },
   {
    "id": "pill",
@@ -314,7 +570,21 @@
     "Use condoms for the next 7 days after 2 or more misses.",
     "Check your pill leaflet for your brand.",
     "Ask a doctor about emergency options after unprotected sex."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "WHO",
+     "title": "Oral contraceptives",
+     "url": "https://www.who.int/news-room/fact-sheets/detail/oral-contraceptives"
+    },
+    {
+     "org": "WHO",
+     "title": "Family planning: a global handbook for providers (2022)",
+     "url": "https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "ec",
@@ -327,7 +597,21 @@
     "See a doctor, midwife or family planning clinic today.",
     "A copper IUD can be an option.",
     "Test for pregnancy 3 weeks after sex."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "NHS",
+     "title": "Emergency contraception",
+     "url": "https://www.nhs.uk/contraception/emergency-contraception/"
+    },
+    {
+     "org": "WHO",
+     "title": "Family planning: a global handbook for providers (2022)",
+     "url": "https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "methods",
@@ -340,7 +624,16 @@
     "Implants and IUDs last years.",
     "Only condoms protect against STIs.",
     "Ask your barangay health center or an OB-GYN."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "WHO",
+     "title": "Family planning: a global handbook for providers (2022)",
+     "url": "https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "condom",
@@ -353,7 +646,21 @@
     "Use a new condom each time.",
     "Oil-based products can break latex.",
     "If one breaks, ask a doctor about emergency options."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "WHO",
+     "title": "Family planning: a global handbook for providers (2022)",
+     "url": "https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed"
+    },
+    {
+     "org": "WHO",
+     "title": "Sexually transmitted infections",
+     "url": "https://www.who.int/news-room/fact-sheets/detail/sexually-transmitted-infections-(stis)"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "discharge",
@@ -366,7 +673,16 @@
     "Log discharge to see your pattern.",
     "Avoid douching and scented washes.",
     "See a doctor for itching, odor or pain."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "NHS",
+     "title": "Vaginal discharge",
+     "url": "https://www.nhs.uk/conditions/vaginal-discharge/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "yeast",
@@ -379,7 +695,16 @@
     "See a doctor if it is your first time.",
     "Wear cotton underwear.",
     "Get checked if it keeps coming back."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "NHS",
+     "title": "Vaginal discharge",
+     "url": "https://www.nhs.uk/conditions/vaginal-discharge/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "sti",
@@ -392,7 +717,16 @@
     "Get tested with a new partner.",
     "Condoms lower the risk.",
     "See a doctor for sores, unusual discharge or pain."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "WHO",
+     "title": "Sexually transmitted infections",
+     "url": "https://www.who.int/news-room/fact-sheets/detail/sexually-transmitted-infections-(stis)"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "uti",
@@ -405,7 +739,10 @@
     "Drink plenty of water.",
     "Pee after sex.",
     "Get care quickly for fever, back pain or blood in urine."
-   ]
+   ],
+   "sources": [],
+   "review": "needs-sources",
+   "checked": "2026-12"
   },
   {
    "id": "ttc",
@@ -418,7 +755,10 @@
     "Start folic acid now.",
     "Track discharge or LH tests.",
     "See a doctor after 12 months of trying, or 6 if you are over 35."
-   ]
+   ],
+   "sources": [],
+   "review": "needs-sources",
+   "checked": "2026-12"
   },
   {
    "id": "lh",
@@ -431,7 +771,10 @@
     "Test in the afternoon on the days before expected ovulation.",
     "Take your temperature at the same time each morning.",
     "Log results in Laine."
-   ]
+   ],
+   "sources": [],
+   "review": "needs-sources",
+   "checked": "2026-12"
   },
   {
    "id": "test",
@@ -444,7 +787,10 @@
     "Use first-morning urine.",
     "Retest in a few days if negative and still no period.",
     "See a doctor to confirm a positive test."
-   ]
+   ],
+   "sources": [],
+   "review": "needs-sources",
+   "checked": "2026-12"
   },
   {
    "id": "pregwarn",
@@ -457,7 +803,16 @@
     "Know your nearest hospital with a delivery room.",
     "Keep your prenatal booklet with you.",
     "Call 911 in an emergency."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "NHS",
+     "title": "Your baby's movements",
+     "url": "https://www.nhs.uk/pregnancy/keeping-well/your-babys-movements/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "prenatal",
@@ -470,7 +825,10 @@
     "Take folic acid and iron as advised.",
     "Bring your list of questions.",
     "Visits are available at health centers."
-   ]
+   ],
+   "sources": [],
+   "review": "needs-sources",
+   "checked": "2026-12"
   },
   {
    "id": "kicks",
@@ -483,7 +841,16 @@
     "Lie on your side and count kicks.",
     "Call your care team if movements slow down.",
     "Do not wait until the next day."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "NHS",
+     "title": "Your baby's movements",
+     "url": "https://www.nhs.uk/pregnancy/keeping-well/your-babys-movements/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "lochia",
@@ -496,7 +863,10 @@
     "Use pads, not tampons.",
     "Get care for soaking a pad an hour or large clots.",
     "Fever or a bad smell needs a check."
-   ]
+   ],
+   "sources": [],
+   "review": "needs-sources",
+   "checked": "2026-12"
   },
   {
    "id": "ppmood",
@@ -509,7 +879,16 @@
     "Tell someone you trust how you feel.",
     "Ask your doctor about support.",
     "NCMH crisis line: 1553, free and 24/7."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "NHS",
+     "title": "Postnatal depression",
+     "url": "https://www.nhs.uk/mental-health/conditions/post-natal-depression/overview/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "ppreturn",
@@ -522,20 +901,43 @@
     "Use contraception if you want to avoid pregnancy.",
     "Early cycles can be irregular.",
     "See a doctor for very heavy bleeding."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "WHO",
+     "title": "Family planning: a global handbook for providers (2022)",
+     "url": "https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "pcos",
    "branch": "Conditions",
-   "title": "Signs worth asking about PCOS",
-   "tags": "pcos irregular acne hair weight polycystic",
-   "body": "Irregular or missing periods, acne, extra hair growth or weight changes together are worth asking a doctor about. PCOS is common and manageable. Log cycle lengths and symptoms. Laine never diagnoses PCOS. A doctor may suggest blood tests or an ultrasound.",
-   "answer": "Irregular or missing periods, acne, extra hair growth or weight changes together are worth asking a doctor about. PCOS is common and manageable.",
+   "title": "Signs worth asking about PMOS (PCOS)",
+   "tags": "pcos irregular acne hair weight polycystic pmos polyendocrine metabolic",
+   "body": "Irregular or missing periods, acne, extra hair growth or weight changes together are worth asking a doctor about. PCOS was renamed PMOS (polyendocrine metabolic ovarian syndrome) in 2026, and many records still say PCOS. It is common and manageable. Log cycle lengths and symptoms. Laine never diagnoses it. A doctor may suggest blood tests or an ultrasound.",
+   "answer": "Irregular or missing periods, acne, extra hair growth or weight changes together are worth asking a doctor about. PMOS, the new name for PCOS since 2026, is common and manageable.",
    "points": [
     "Log cycle lengths and symptoms.",
-    "Laine never diagnoses PCOS.",
+    "Laine never diagnoses it.",
     "A doctor may suggest blood tests or an ultrasound."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "Yale Medicine",
+     "title": "PCOS is renamed PMOS (2026 Lancet consensus)",
+     "url": "https://www.yalemedicine.org/news/pcos-is-renamed-pmos"
+    },
+    {
+     "org": "NHS",
+     "title": "Irregular periods",
+     "url": "https://www.nhs.uk/conditions/irregular-periods/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "endo",
@@ -548,7 +950,21 @@
     "Log pain scores and missed days.",
     "Share your report with an OB-GYN.",
     "Treatment options exist."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "WHO",
+     "title": "Endometriosis",
+     "url": "https://www.who.int/news-room/fact-sheets/detail/endometriosis"
+    },
+    {
+     "org": "NHS",
+     "title": "Endometriosis",
+     "url": "https://www.nhs.uk/conditions/endometriosis/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "fibroids",
@@ -561,7 +977,21 @@
     "Log heavy days and clots.",
     "An ultrasound can check for them.",
     "Ask an OB-GYN about options if symptoms bother you."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "NHS",
+     "title": "Fibroids",
+     "url": "https://www.nhs.uk/conditions/fibroids/"
+    },
+    {
+     "org": "NHS",
+     "title": "Heavy periods",
+     "url": "https://www.nhs.uk/conditions/heavy-periods/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "thyroid",
@@ -574,7 +1004,16 @@
     "Note tiredness, weight or hair changes.",
     "Mention cycle changes to your doctor.",
     "Treatment usually helps cycles settle."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "NHS",
+     "title": "Irregular periods",
+     "url": "https://www.nhs.uk/conditions/irregular-periods/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "anemia",
@@ -587,7 +1026,21 @@
     "Eat iron-rich foods like malunggay, monggo and liver.",
     "Ask a doctor before starting iron tablets.",
     "Treat the heavy bleeding too."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "WHO",
+     "title": "Anaemia",
+     "url": "https://www.who.int/news-room/fact-sheets/detail/anaemia"
+    },
+    {
+     "org": "NHS",
+     "title": "Heavy periods",
+     "url": "https://www.nhs.uk/conditions/heavy-periods/"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "peri",
@@ -600,7 +1053,16 @@
     "Log symptoms with the perimenopause score.",
     "Pregnancy is still possible.",
     "Treatments can help, so ask a doctor."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "WHO",
+     "title": "Menopause",
+     "url": "https://www.who.int/news-room/fact-sheets/detail/menopause"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   },
   {
    "id": "menopause",
@@ -613,7 +1075,17 @@
     "Most causes are not serious.",
     "Do not wait for it to stop.",
     "Bring your report to your appointment."
-   ]
+   ],
+   "sources": [
+    {
+     "org": "WHO",
+     "title": "Menopause",
+     "url": "https://www.who.int/news-room/fact-sheets/detail/menopause"
+    }
+   ],
+   "review": "sources-linked",
+   "checked": "2026-12"
   }
- ]
+ ],
+ "reviewWorkflow": "docs/CONTENT_REVIEW.md"
 }

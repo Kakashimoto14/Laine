@@ -16,6 +16,7 @@ import '../state/ui_state.dart';
 import '../theme/laine_theme.dart';
 import 'ask_sheet.dart';
 import 'check_in_sheet.dart';
+import 'companion.dart';
 import 'glyphs.dart';
 import 'logger_sheet.dart';
 import 'native.dart';
@@ -942,7 +943,39 @@ class _DailyInsightsState extends ConsumerState<_DailyInsights> {
       _InsightCardData('ask', Tone.rose, Icons.chat_bubble_outline, 'Ask Laine offline', 'Built-in health library',
           () => showAskSheet(context)),
     ];
+    final recovering = s.lossRecovery(m.today);
+    final w = widget.week;
+    final hello = recovering
+        ? "I'm here whenever you need me."
+        : s.mode == LifeMode.pregnant && w != null
+            ? 'Week $w. Ask me about this week.'
+            : switch (phase) {
+                UiPhase.period => 'Go easy today. Need cramp tips?',
+                UiPhase.follicular => 'Energy is rising. Ask me anything.',
+                UiPhase.fertile => 'Fertile days are near. Questions?',
+                UiPhase.luteal || UiPhase.premenstrual => 'PMS days may come soon. I can help.',
+                _ => 'Ask me anything. It stays on your phone.',
+              };
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      LaineCard(
+        key: const ValueKey('today-companion'),
+        tone: Tone.rose,
+        onTap: () => showAskSheet(context),
+        padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
+        child: Row(children: [
+          LaineCompanion(mood: recovering ? CompanionMood.caring : CompanionMood.calm, size: 60),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Laine', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.roseInk)),
+              const SizedBox(height: 2),
+              Text(hello, style: TextStyle(fontSize: 15.5, height: 1.3, fontWeight: FontWeight.w600, color: c.ink)),
+            ]),
+          ),
+          Icon(Icons.chevron_right, color: c.mute),
+        ]),
+      ),
+      const SizedBox(height: 16),
       Semantics(
         header: true,
         child: Text('My daily insights', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink)),

@@ -131,6 +131,30 @@ class _WhyView extends ConsumerWidget {
         ),
       ],
       const SizedBox(height: 12),
+      LaineCard(
+        key: const ValueKey('why-changes'),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const CardTitle('Why the estimate moves', icon: Icons.sync_alt),
+          for (final line in whyEstimateMoves(m.snapshot.mode, cycles: lens.length))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Padding(padding: EdgeInsets.only(right: 8), child: Text('•', style: TextStyle(fontSize: 15))),
+                Expanded(child: Text(line, style: const TextStyle(fontSize: 15, height: 1.45))),
+              ]),
+            ),
+        ]),
+      ),
+      if (!p.pill && m.snapshot.mode != LifeMode.teen) ...[
+        const SizedBox(height: 12),
+        LaineCard(
+          key: const ValueKey('why-not-contraception'),
+          tone: Tone.peach,
+          child: Text('Fertile-window and ovulation estimates are not birth control. Ovulation can happen earlier or later than predicted.',
+              style: TextStyle(fontSize: 14.5, height: 1.45, fontWeight: FontWeight.w600, color: c.ink)),
+        ),
+      ],
+      const SizedBox(height: 12),
       Text(
         'Laine uses a Bayesian model of your cycle lengths that learns from your own history, starting from a '
         'population average. It runs only on this phone. Confidence is High when the window is 5 days or less, '
