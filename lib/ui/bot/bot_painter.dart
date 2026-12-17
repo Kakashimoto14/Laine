@@ -222,13 +222,24 @@ class LaineBotPainter extends CustomPainter {
     }
     canvas.restore();
 
-    // Sleeping: a small static "z" beside the head.
+    // Sleeping: two small static "z" strokes beside the head, drawn as paths so they never
+    // depend on a font.
     if (p.sleep > 0.5 && !small) {
-      final tp = TextPainter(
-        text: TextSpan(text: 'z', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: rosewood.withValues(alpha: 0.7 * p.sleep))),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(canvas, const Offset(98, 8));
+      final zp = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = rosewood.withValues(alpha: 0.7 * p.sleep);
+      void z(double x, double y, double w) => canvas.drawPath(
+          Path()
+            ..moveTo(x, y)
+            ..lineTo(x + w, y)
+            ..lineTo(x, y + w)
+            ..lineTo(x + w, y + w),
+          zp);
+      z(100, 14, 8);
+      z(110, 4, 6);
     }
     canvas.restore();
   }

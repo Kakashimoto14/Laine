@@ -15,7 +15,9 @@ import 'package:laine/theme/laine_theme.dart';
 import 'package:laine/ui/ask_sheet.dart';
 import 'package:laine/ui/bot/laine_bot.dart';
 import 'package:laine/ui/library_screen.dart';
+import 'package:laine/ui/logger_sheet.dart';
 import 'package:laine/ui/shell.dart';
+import 'package:laine/ui/symptom_history.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support.dart';
@@ -43,6 +45,14 @@ Future<void> _loadFonts() async {
 }
 
 Future<void> _shot(WidgetTester tester, String name) async {
+  // Widget tests do not decode images on their own; decode every visible one first so the
+  // render shows what a phone shows.
+  await tester.runAsync(() async {
+    for (final el in find.byType(Image).evaluate()) {
+      await precacheImage((el.widget as Image).image, el);
+    }
+  });
+  await tester.pump();
   await expectLater(find.byKey(const ValueKey('qa-root')), matchesGoldenFile('screens/$name.png'));
 }
 
@@ -155,6 +165,44 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('nav-fab')));
       await tester.pumpAndSettle();
       await _shot(tester, '10_logger_$t');
+    });
+
+    testWidgets('symptom details and history $t', (tester) async {
+      _size(tester);
+      await tester.pumpWidget(_app(regularSnapshot(), dusk: dusk));
+      await tester.pumpAndSettle();
+      showLogger(tester.element(find.byType(HomeShell)), day: today);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tile-sym:Headache'), skipOffstage: false).first, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      final chip = find.byKey(const ValueKey('logger-detail-Headache'), skipOffstage: false);
+      await tester.ensureVisible(chip);
+      await tester.pumpAndSettle();
+      await _shot(tester, '11_logger_details_$t');
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('detail-sev-2')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '12_symptom_detail_sheet_$t');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_app(regularSnapshot(), dusk: dusk));
+      await tester.pumpAndSettle();
+      showSymptomHistory(tester.element(find.byType(HomeShell)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('history-item-Cramps')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '13_symptom_history_$t');
+    });
+
+    testWidgets('calendar period day $t', (tester) async {
+      _size(tester);
+      await tester.pumpWidget(_app(regularSnapshot(), dusk: dusk));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('nav-calendar')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('4').first);
+      await tester.pumpAndSettle();
+      await _shot(tester, '14_calendar_period_day_$t');
     });
 
     testWidgets('companion $t', (tester) async {

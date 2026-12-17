@@ -540,12 +540,16 @@ class _BotMessage extends StatelessWidget {
         if (msg.starter)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: LaineChip(
+            // Sized to its label, like the other suggestions (the column stretches).
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: LaineChip(
               key: const ValueKey('chat-pattern-check'),
               label: 'Check your symptom patterns',
               on: false,
               tone: Tone.sage,
               onTap: () => onOption(const ChatOption('Check your symptom patterns', action: ChatAction.patternCheck)),
+            ),
             ),
           ),
         if (msg.starter)
@@ -558,10 +562,18 @@ class _BotMessage extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 4, bottom: 4),
                 child: Text('More topics', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.mute)),
               ),
-              SizedBox(
+              // The right edge fades so a cut-off chip reads as "scroll for more".
+              ShaderMask(
+                shaderCallback: (r) => const LinearGradient(
+                  colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+                  stops: [0, 0.86, 1],
+                ).createShader(r),
+                blendMode: BlendMode.dstIn,
+                child: SizedBox(
                 height: 48,
                 child: ListView.separated(
                   key: const ValueKey('chat-more-topics'),
+                  padding: const EdgeInsets.only(right: 40),
                   scrollDirection: Axis.horizontal,
                   itemCount: more.length,
                   separatorBuilder: (_, _) => const SizedBox(width: 8),
@@ -574,6 +586,7 @@ class _BotMessage extends StatelessWidget {
                     ),
                   ),
                 ),
+              ),
               ),
             ]);
           }),

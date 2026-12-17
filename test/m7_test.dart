@@ -10,6 +10,9 @@ import 'package:laine/engine/models.dart';
 import 'package:laine/engine/symptoms.dart';
 import 'package:laine/theme/laine_theme.dart';
 import 'package:laine/ui/calendar_tab.dart';
+import 'package:laine/ui/logger_sheet.dart';
+import 'package:laine/ui/shell.dart';
+import 'package:laine/ui/symptom_history.dart';
 import 'package:laine/ui/bot/laine_bot.dart';
 import 'package:laine/ui/bot/speech.dart';
 import 'package:material_ui/material_ui.dart';
@@ -199,6 +202,46 @@ void main() {
       await pumpShell(tester, VaultSnapshot(mode: snap.mode, starts: snap.starts, logs: logs), size: const Size(390, 2400));
       expect(find.byKey(const ValueKey('body-more')), findsNothing);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Symptom detail and history screens', () {
+    testWidgets('Pick a symptom, add severity and a note, and it is saved with the log', (tester) async {
+      final fake = await pumpShell(tester, regularSnapshot(), size: const Size(390, 1400));
+      showLogger(tester.element(find.byType(HomeShell)), day: today);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tile-sym:Headache'), skipOffstage: false).first, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      final chip = find.byKey(const ValueKey('logger-detail-Headache'), skipOffstage: false);
+      await tester.ensureVisible(chip);
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('detail-sev-2')));
+      await tester.tap(find.byKey(const ValueKey('detail-time-evening')));
+      await tester.enterText(find.byKey(const ValueKey('detail-note')), 'after screen time');
+      await tester.tap(find.byKey(const ValueKey('detail-done')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Headache · Moderate', skipOffstage: false), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('logger-save')));
+      await tester.pumpAndSettle();
+      final d = fake.saved.last.log.details['Headache']!;
+      expect((d.severity, d.timeOfDay, d.note), (2, 'evening', 'after screen time'));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Symptom history lists logged symptoms and opens a comparison', (tester) async {
+      await pumpShell(tester, regularSnapshot(), size: const Size(390, 1400));
+      showSymptomHistory(tester.element(find.byType(HomeShell)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('history-item-Cramps')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('history-compare')), findsOneWidget);
+      expect(find.textContaining('your usual'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('history-back')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('history-search')), 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('history-empty')), findsOneWidget);
     });
   });
 }
