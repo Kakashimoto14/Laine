@@ -177,7 +177,7 @@ void main() {
 
   group('Pregnancy gating on Today', () {
     testWidgets('Week 10: kick counter locked and no reduced-movement bullet', (tester) async {
-      await pumpShell(tester, regularSnapshot(mode: LifeMode.pregnant, lmpDay: today - 70), size: const Size(390, 2600));
+      await pumpShell(tester, regularSnapshot(mode: LifeMode.pregnant, lmpDay: today - 70), size: const Size(390, 3400));
       expect(find.text('Week 10 of 40', findRichText: true), findsOneWidget);
       expect(find.text('Kick counter · Unlocks around Week 28'), findsOneWidget);
       expect(find.text('I felt a movement'), findsNothing);

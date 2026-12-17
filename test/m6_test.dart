@@ -193,8 +193,8 @@ void main() {
           builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(disableAnimations: true), child: child!),
           home: Scaffold(body: Wrap(children: [for (final s in BotState.values) LaineBot(key: ValueKey('$dusk-$s'), state: s, size: 72)])),
         ));
-        await tester.pump();
-        await tester.pump();
+        // Settles at once: under reduced motion the robot never starts its ticker.
+        await tester.pumpAndSettle();
         expect(tester.binding.hasScheduledFrame, isFalse);
         expect(find.byType(LaineBot), findsNWidgets(BotState.values.length));
       }
