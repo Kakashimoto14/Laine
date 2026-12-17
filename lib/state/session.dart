@@ -435,6 +435,17 @@ class SessionNotifier extends Notifier<SessionState> {
         toast: loss ? 'Pregnancy content is paused. Take care of yourself.' : 'Congratulations. Switched to After birth.',
       );
 
+  /// Library: save or unsave an article.
+  Future<void> setBookmark(String id, bool on) =>
+      _mutate((r) => r.setArticleState(id, bookmarked: on, day: ref.read(todayProvider)), toast: on ? 'Saved to your library' : null);
+
+  /// Library: 1 when opened, 2 when read to the end. Never moves backward.
+  Future<void> markArticle(String id, int progress) {
+    final cur = state.snapshot?.articles[id]?.$2 ?? 0;
+    if (progress <= cur) return Future.value();
+    return _mutate((r) => r.setArticleState(id, progress: progress, day: ref.read(todayProvider)));
+  }
+
   Future<void> addTag(String name) {
     final clean = name.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (clean.isEmpty || clean.length > 30) return Future.value();

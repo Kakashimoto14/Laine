@@ -197,6 +197,20 @@ class CustomTags extends Table {
   IntColumn get createdDay => integer()();
 }
 
+/// Library bookmarks and reading progress (v5), per article id.
+@DataClassName('ArticleStateRow')
+class ArticleStates extends Table {
+  TextColumn get articleId => text()();
+  BoolColumn get bookmarked => boolean().withDefault(const Constant(false))();
+
+  /// 0 not opened, 1 started, 2 finished.
+  IntColumn get progress => integer().withDefault(const Constant(0))();
+  IntColumn get updatedDay => integer()();
+
+  @override
+  Set<Column> get primaryKey => {articleId};
+}
+
 @DriftDatabase(tables: [
   Profiles,
   DayLogs,
@@ -212,12 +226,13 @@ class CustomTags extends Table {
   PatternChecks,
   Contractions,
   CustomTags,
+  ArticleStates,
 ])
 class LaineDatabase extends _$LaineDatabase {
   LaineDatabase(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -233,6 +248,7 @@ class LaineDatabase extends _$LaineDatabase {
             await m.createTable(contractions);
             await m.createTable(customTags);
           }
+          if (from < 5) await m.createTable(articleStates);
         },
       );
 }

@@ -1,8 +1,10 @@
 # Laine: technical, clinical and QA blueprint (v2)
 
-Version 2.7 · 17 Dec 2026 · **Native Flutter app, Milestone 5** (renamed from Sinag in v2.1; v2.2 performance and palette overhaul; v2.3 audit polish; v2.4 design lock; v2.5 Milestone 3; v2.6 Milestone 4: zero-knowledge Partner Mode, Care Signals, Laine Check-In, fast-typing Ask Laine, cycle and baby visualizers, Switch from Flo, decluttered You; v2.7 Milestone 5 (v0.5.0–v0.5.1): hero and date-sync fixes, 3D WebP cycle scrubber, Daily Insight Stories, Guided Symptom Pattern Check, pregnancy tools, loss support and custom tags; engine unchanged)
+Version 2.8 · 18 Dec 2026 · **Native Flutter app, Milestone 6** (renamed from Sinag in v2.1; v2.2 performance and palette overhaul; v2.3 audit polish; v2.4 design lock; v2.5 Milestone 3; v2.6 Milestone 4: zero-knowledge Partner Mode, Care Signals, Laine Check-In, fast-typing Ask Laine, cycle and baby visualizers, Switch from Flo, decluttered You; v2.7 Milestone 5 (v0.5.0–v0.5.1): hero and date-sync fixes, 3D WebP cycle scrubber, Daily Insight Stories, Guided Symptom Pattern Check, pregnancy tools, loss support and custom tags; engine unchanged)
 
 **Bottom line.** v2 matches every paid feature of Flo Premium, Clue Plus, Stardust's social layer and Natural Cycles' symptothermal tracking, and runs all of it offline on the phone. It keeps every v1 guardrail unchanged: no ad or analytics SDKs, Philippine Data Privacy Act (RA 10173) compliance, General Wellness positioning (not software as a medical device), and the "not a method of birth control" and "does not diagnose" rules. A working prototype ("Laine prototype", published as an artifact) shows the core experience. It makes zero network requests and passes the QA gate in Section 6.
+
+> **v2.8 (Milestone 6)** gives Laine a new minimalist identity and an animated robot companion, makes Ask Laine bilingual-aware, gives the library sources, review states, bookmarks and progress, and adds prediction and insight transparency (Section 10).
 
 > **v2.7 (Milestone 5)** fixes the hero overlap and date sync, adds a 3D WebP cycle scrubber, Daily Insight Stories, a Guided Symptom Pattern Check, a contraction timer and weight log, compassionate pregnancy-loss support and custom tags (Section 9). Nothing new leaves the phone.
 
@@ -543,6 +545,34 @@ Six 640 × 640 WebP renders (q82, about 20 KB each) in `assets/visuals/cycle/`. 
 - **Pregnancy:** contraction timer (from week 34, or turned on earlier) with durations, start-to-start intervals and 5-1-1 guidance, saved in the vault; weight log on Today and in the report. You → Health offers "Baby was born" (After birth) and "Pregnancy ended / loss".
 - **Loss support:** leaves pregnancy mode at once, hides all baby content, pauses period reminders and partner sharing until her first period, and shows a gentle "Recovery" hero plus grief and recovery guidance with NCMH and emergency numbers for 12 weeks.
 - **Custom tags:** created in the logger (My tags), stored in the vault (schema v4, backup schema 3) and logged as `tag:<name>`, so they count in Insights pattern lift like any symptom.
+
+## 10. Milestone 6 (v2.8)
+
+### 10.1 Identity and companion
+- **Logo:** a single cycle ring with a marker riding on it (the Today "you are here" dot), in Silk Rosewood. Used by the in-app LaineMark, the adaptive launcher icon (with monochrome layer) and the splash. The disguised "Notes" icon is unchanged. The logo is separate from the companion.
+- **Companion:** a small pearl-pink robot with a dark visor, glowing digital eyes and a digital mouth (`lib/ui/bot/`). The states are idle, happy, excited, thinking, listening, speaking and concerned, and every pose value eases toward its target, so changes are smooth.
+  - **Idle life:** breathing, floating, natural blinks every 2.5 to 6 seconds (sometimes doubled) and small glances.
+  - **Battery:** one ticker runs only while it is busy, or for 8 seconds after it appears or is tapped. Then it rests and stops ticking. Hidden routes mute it, reduced motion shows a still pose, and painting is gradients only, with no blur.
+- **Talking mouth:** Ask Laine has no audio, so the mouth follows the exact word-by-word reveal of each reply. Open vowels open it, lip consonants close it, and gaps between words rest it (`SpeechTrack`). This is tied to the text timeline, not a loop. If audio output is ever added, the same `BotController.speak` input can take amplitude.
+- **Context:**
+  - Ask Laine: listens while she types, thinks for a short beat (none for crisis help), speaks the answer, and looks concerned after urgent or crisis replies.
+  - Check-In: concerned when there are alerts. Welcome screen: happy.
+  - Today: a companion card with a phase-aware line ("Go easy today. Need cramp tips?").
+
+### 10.2 Ask Laine and the library
+- **Filipino and Taglish:** phrase and word maps (for example "masakit ang puson", "malakas ang regla", "may lumalabas") are added to the English query before ranking. Taglish questions get Filipino lead-ins. Articles stay in English until translated and reviewed.
+- **Content quality** (`docs/CONTENT_REVIEW.md`):
+  - Each article records its sources (WHO, NHS, ACOG, AAFP, FIGO), the month they were checked, and a review state: needs sources, sources linked, or clinically reviewed.
+  - The app shows the honest state, for example "Sources checked Dec 2026 · Not yet reviewed by an OB-GYN". 39 articles have sources and 8 are queued. None claims OB-GYN review.
+  - PCOS is updated to its 2026 name, PMOS.
+- **Library:** search (English or Taglish), category filters, saved articles, reading progress (opened, then read at the end), related articles, and source links you can copy. Bookmarks and progress are stored in the vault (schema v5) and in encrypted backups (backup schema 4).
+
+### 10.3 Transparency and insights
+- "How Laine calculated this" adds "Why the estimate moves" (adapted for teens and perimenopause) and a "not birth control" card. The calendar notes that fertile days are estimates, not birth control. Long gaps in perimenopause say longer gaps are common, rather than "late".
+- Insights add Cycle to cycle (last cycle and period against her usual, and variation after 3 cycles) and an evidence line under patterns: logged days, cycles, and "what tends to happen together, not what causes it".
+
+### 10.4 Security
+- Android 13+ hides Laine from recent-apps thumbnails. A full review and threat model is in `docs/SECURITY_REVIEW.md`, and a competitor snapshot is in `docs/COMPETITOR_ANALYSIS.md`.
 
 ---
 

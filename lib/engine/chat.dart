@@ -325,7 +325,8 @@ class ChatReply {
 /// Answers free text: crisis help first, then a matching guided topic, then library articles.
 ChatReply replyTo(String text, List<LibraryArticle> library, ChatContext c) {
   if (isCrisisQuestion(text)) return ChatReply(node: chatNodes['crisis']!);
-  final q = text.toLowerCase();
+  final q = normalizeTaglish(text).toLowerCase();
+  final fil = looksFilipino(text);
   final found = ask(text, library).results;
   String? topic;
   for (final e in _topicWords.entries) {
@@ -335,14 +336,20 @@ ChatReply replyTo(String text, List<LibraryArticle> library, ChatContext c) {
     }
   }
   final options = <ChatOption>[
-    if (topic != null) ChatOption('Walk me through it', next: topic),
+    if (topic != null) ChatOption(fil ? 'Gabayan mo ako' : 'Walk me through it', next: topic),
     _another,
   ];
   if (found.isEmpty) {
     return ChatReply(
-      node: ChatNode('none', "That isn't in my library yet. A doctor, midwife or pharmacist is the best next step for this question.",
+      node: ChatNode(
+          'none',
+          fil
+              ? 'Wala pa ito sa library ko. Mas mabuting itanong ito sa doktor, midwife o pharmacist.'
+              : "That isn't in my library yet. A doctor, midwife or pharmacist is the best next step for this question.",
           options: options),
     );
   }
-  return ChatReply(node: ChatNode('found', "Here's what I found on your phone:", options: options), articles: found);
+  return ChatReply(
+      node: ChatNode('found', fil ? 'Heto ang nakita ko sa phone mo:' : "Here's what I found on your phone:", options: options),
+      articles: found);
 }

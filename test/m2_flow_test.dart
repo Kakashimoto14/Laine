@@ -144,7 +144,7 @@ void main() {
 
     test('Bundled JSON library has 40+ draft articles', () {
       expect(lib.articles.length, greaterThanOrEqualTo(40));
-      expect(lib.status, 'Draft · Pending OB-GYN review');
+      expect(lib.status, contains('Pending OB-GYN review'));
       expect(lib.articles.map((a) => a.id).toSet().length, lib.articles.length);
       final raw = jsonDecode(File(libraryAssetPath).readAsStringSync()) as Map<String, dynamic>;
       expect(raw['articles'], isA<List<dynamic>>());

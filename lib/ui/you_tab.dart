@@ -14,6 +14,7 @@ import '../theme/laine_theme.dart';
 import 'ask_sheet.dart';
 import 'flo_wizard.dart';
 import 'glyphs.dart';
+import 'library_screen.dart';
 import 'lock_screen.dart' show PinDots, PinKeypad;
 import 'native.dart';
 import 'painters.dart';
@@ -90,6 +91,14 @@ class YouTab extends ConsumerWidget {
             title: 'Ask Laine',
             sub: 'Private · Stays on this phone',
             onTap: () => showAskSheet(context),
+          ),
+          LinkRow(
+            key: const ValueKey('you-library'),
+            icon: Icons.menu_book_outlined,
+            tone: Tone.mauve,
+            title: 'Health library',
+            sub: '47 articles with sources',
+            onTap: () => showLibrary(context),
           ),
         ]),
       ),

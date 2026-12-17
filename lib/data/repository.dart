@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:drift/drift.dart';
 
@@ -35,7 +36,11 @@ class VaultSnapshot {
     this.customTags = const [],
     this.patternChecks = const {},
     this.contractions = const [],
+    this.articles = const {},
   });
+
+  /// Library bookmarks and reading progress, by article id: (bookmarked, progress 0–2).
+  final Map<String, (bool, int)> articles;
 
   final LifeMode mode;
   final Set<String> conditions;
@@ -144,6 +149,7 @@ class LaineRepository {
     final tagRows = await (db.select(db.customTags)..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
     final checkRows = await db.select(db.patternChecks).get();
     final contractionRows = await (db.select(db.contractions)..orderBy([(t) => OrderingTerm.asc(t.startMs)])).get();
+    final articleRows = await db.select(db.articleStates).get();
 
     final days = <int>{...dayRows.map((r) => r.day), ...symptoms.keys, ...m.keys};
     final byDay = {for (final r in dayRows) r.day: r};
@@ -224,6 +230,7 @@ class LaineRepository {
                 r.day,
               ),
       },
+      articles: {for (final r in articleRows) r.articleId: (r.bookmarked, r.progress)},
       contractions: [
         for (final r in contractionRows)
           Contraction(DateTime.fromMillisecondsSinceEpoch(r.startMs), r.endMs == null ? null : DateTime.fromMillisecondsSinceEpoch(r.endMs!)),
@@ -374,7 +381,7 @@ class LaineRepository {
 
   // ---- Encrypted backup snapshot ------------------------------------------
 
-  static const int snapshotSchema = 3;
+  static const int snapshotSchema = 4;
 
   /// Everything in this vault as plain JSON-ready maps (for the encrypted .laine backup).
   Future<Map<String, Object?>> exportVault() async {
@@ -395,6 +402,7 @@ class LaineRepository {
         'pattern_checks': await rows(db.patternChecks),
         'contractions': await rows(db.contractions),
         'custom_tags': await rows(db.customTags),
+        'article_states': await rows(db.articleStates),
       },
     };
   }
@@ -418,12 +426,13 @@ class LaineRepository {
     final checks = list('pattern_checks').map(PatternCheckRow.fromJson).toList();
     final contractions = list('contractions').map(ContractionRow.fromJson).toList();
     final tags = list('custom_tags').map(CustomTagRow.fromJson).toList();
+    final articleStates = list('article_states').map(ArticleStateRow.fromJson).toList();
     if (profiles.isEmpty) throw const FormatException('Backup has no profile');
 
     await db.transaction(() async {
       for (final table in <TableInfo<Table, DataClass>>[
         db.profiles, db.dayLogs, db.symptomEntries, db.sexEntries, db.measurements, //
-        db.medications, db.cycles, db.predictions, db.reminders, db.patternChecks, db.contractions, db.customTags,
+        db.medications, db.cycles, db.predictions, db.reminders, db.patternChecks, db.contractions, db.customTags, db.articleStates,
       ]) {
         await db.delete(table).go();
       }
@@ -440,6 +449,7 @@ class LaineRepository {
         b.insertAll(db.patternChecks, checks);
         b.insertAll(db.contractions, contractions);
         b.insertAll(db.customTags, tags);
+        b.insertAll(db.articleStates, articleStates);
       });
     });
   }
@@ -561,6 +571,17 @@ class LaineRepository {
               answers: jsonEncode(answers),
               questions: jsonEncode(questions),
               day: day,
+            ));
+      });
+
+  /// Saves a library bookmark or reading progress. Progress only moves forward.
+  Future<void> setArticleState(String id, {bool? bookmarked, int? progress, required int day}) => db.transaction(() async {
+        final cur = await (db.select(db.articleStates)..where((t) => t.articleId.equals(id))).getSingleOrNull();
+        await db.into(db.articleStates).insertOnConflictUpdate(ArticleStatesCompanion.insert(
+              articleId: id,
+              bookmarked: Value(bookmarked ?? cur?.bookmarked ?? false),
+              progress: Value(math.max(progress ?? 0, cur?.progress ?? 0)),
+              updatedDay: day,
             ));
       });
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,7 +12,9 @@ import '../engine/models.dart';
 import '../engine/rules.dart' show pregnancyWeek;
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
+import 'bot/speech.dart';
 import 'companion.dart';
+import 'library_screen.dart';
 import 'logger_sheet.dart';
 import 'pattern_check_sheet.dart';
 import 'report_sheet.dart';
@@ -100,7 +104,8 @@ class _Msg {
 /// Typing speed: ~16 ms per word, never more than 800 ms for a whole reply.
 Duration typingDuration(int words) => Duration(milliseconds: (words * 16).clamp(200, 800));
 
-const String articleFooter = 'Draft · Pending doctor review · Informational only';
+/// Shown under every article: educational, never a diagnosis.
+const String articleFooter = 'Educational only · Not a diagnosis';
 
 class AskChat extends ConsumerStatefulWidget {
   const AskChat({super.key, required this.onAction, this.query});
@@ -120,14 +125,54 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
 
   /// Reveals the newest bot reply once, then stops. Never repeats.
   late final AnimationController _typing = AnimationController(vsync: this, value: 1)
-    ..addListener(() => setState(() {}))
+    ..addListener(_onReveal)
     ..addStatusListener((s) {
-      if (s == AnimationStatus.completed) _toBottom();
+      if (s == AnimationStatus.completed) {
+        _toBottom();
+        _settleBot();
+      }
     });
   int _typingIndex = -1;
 
+  /// Laine's companion: listens while she types, thinks for a beat, then speaks each
+  /// reply with its mouth following the words as they appear.
+  final BotController _bot = BotController(BotState.happy);
+  SpeechTrack? _speech;
+  Timer? _listenTimer;
+  Timer? _thinkTimer;
+
+  void _onReveal() {
+    final t = _speech;
+    if (t != null && _typing.isAnimating) _bot.speak(t.openAt(_typing.value), round: t.roundOpenAt(_typing.value));
+    setState(() {});
+  }
+
+  /// After speaking: concern for urgent or crisis replies, otherwise calm.
+  void _settleBot() {
+    _speech = null;
+    final i = _msgs.lastIndexWhere((m) => !m.user);
+    final last = i < 0 ? null : _msgs[i];
+    _bot.state = (last?.urgent ?? false) || (last?.crisis ?? false) ? BotState.concerned : BotState.idle;
+  }
+
+  void _onTyping(String text) {
+    _listenTimer?.cancel();
+    if (text.trim().isEmpty) {
+      if (_bot.state == BotState.listening) _bot.state = BotState.idle;
+      return;
+    }
+    _bot.state = BotState.listening;
+    // Listening relaxes after a pause in typing, so nothing keeps animating.
+    _listenTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted && _bot.state == BotState.listening) _bot.state = BotState.idle;
+    });
+  }
+
   @override
   void dispose() {
+    _listenTimer?.cancel();
+    _thinkTimer?.cancel();
+    _bot.dispose();
     _typing.dispose();
     _input.dispose();
     _scroll.dispose();
@@ -190,9 +235,12 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
     _msgs.add(m);
     _typingIndex = _msgs.length - 1;
     final instant = m.crisis || MediaQuery.disableAnimationsOf(context);
+    _speech = instant ? null : SpeechTrack.forReply(m.text, m.points);
     if (instant) {
       _typing.value = 1;
+      _bot.state = m.crisis || m.urgent ? BotState.concerned : BotState.idle;
     } else {
+      _bot.state = BotState.speaking;
       _typing
         ..duration = typingDuration(m.words)
         ..forward(from: 0);
@@ -236,12 +284,23 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
     final text = _input.text.trim();
     if (text.isEmpty) return;
     _input.clear();
+    _listenTimer?.cancel();
+    _thinkTimer?.cancel();
     _finishTyping();
-    setState(() {
-      _msgs.add(_Msg.user(text));
-      final r = replyTo(text, _library, _context());
-      _addNode(r.node, found: r.node.crisis ? const [] : r.articles);
-    });
+    final r = replyTo(text, _library, _context());
+    setState(() => _msgs.add(_Msg.user(text)));
+    void answer() {
+      if (!mounted) return;
+      setState(() => _addNode(r.node, found: r.node.crisis ? const [] : r.articles));
+    }
+
+    // Crisis help appears at once; otherwise Laine "reads" for a short beat first.
+    if (r.node.crisis || MediaQuery.disableAnimationsOf(context)) {
+      answer();
+    } else {
+      _bot.state = BotState.thinking;
+      _thinkTimer = Timer(const Duration(milliseconds: 320), answer);
+    }
   }
 
   void _toBottom() {
@@ -267,7 +326,7 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
       SheetHeader(
         title: 'Ask Laine',
         leading: Row(children: [
-          const LaineCompanion(key: ValueKey('chat-companion'), mood: CompanionMood.curious, size: 44),
+          LaineCompanion(key: const ValueKey('chat-companion'), mood: CompanionMood.curious, size: 48, controller: _bot, onTap: () => _bot.react(BotState.happy)),
           const SizedBox(width: 8),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -276,6 +335,12 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
             ]),
           ),
           if (lib.hasValue) const SizedBox.shrink(key: ValueKey('chat-ready')),
+          IconButton(
+            key: const ValueKey('chat-library'),
+            tooltip: 'Health library',
+            onPressed: () => showLibrary(context),
+            icon: Icon(Icons.menu_book_outlined, color: c.roseInk),
+          ),
         ]),
       ),
       Divider(height: 1, thickness: 1, color: c.line),
@@ -311,6 +376,7 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
             child: TextField(
               key: const ValueKey('chat-input'),
               controller: _input,
+              onChanged: _onTyping,
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _send(),
               minLines: 1,
@@ -529,7 +595,25 @@ class _ArticleCard extends StatelessWidget {
         ] else
           Text(a.body, style: body),
         const SizedBox(height: 8),
-        Text(articleFooter, style: TextStyle(fontSize: 12, color: c.mute)),
+        InkWell(
+          key: ValueKey('chat-article-open-${a.id}'),
+          onTap: () => showArticle(context, a),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(children: [
+              Icon(Icons.menu_book_outlined, size: 16, color: c.sageInk),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  a.sources.isEmpty ? 'Sources being added' : 'Sources: ${a.sources.map((s) => s.org).toSet().join(' · ')}',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.sageInk),
+                ),
+              ),
+              Icon(Icons.chevron_right, size: 18, color: c.sageInk),
+            ]),
+          ),
+        ),
+        Text('${a.reviewLine} · $articleFooter', style: TextStyle(fontSize: 12, color: c.mute)),
       ]),
     );
   }
