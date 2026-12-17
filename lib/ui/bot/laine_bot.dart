@@ -89,7 +89,7 @@ class LaineBotState extends State<LaineBot> with SingleTickerProviderStateMixin 
 
   @override
   void didUpdateWidget(LaineBot oldWidget) {
-    super.didUpdateWidget(old);
+    super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller?.removeListener(_onController);
       widget.controller?.addListener(_onController);
