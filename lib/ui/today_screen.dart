@@ -1109,7 +1109,7 @@ class _DailyInsightsState extends ConsumerState<_DailyInsights> {
       // Two columns: every quick action is visible at once, nothing hides off-screen.
       LayoutBuilder(builder: (context, box) {
         final w = (box.maxWidth - 12) / 2;
-        final h = 60 + MediaQuery.textScalerOf(context).scale(64);
+        final h = 66 + MediaQuery.textScalerOf(context).scale(66);
         return Wrap(
           key: const ValueKey('daily-insights'),
           spacing: 12,
