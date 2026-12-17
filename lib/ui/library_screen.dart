@@ -51,7 +51,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
     final lib = ref.watch(askLibraryProvider);
     final states = ref.watch(sessionProvider.select((s) => s.snapshot?.articles ?? const <String, (bool, int)>{}));
     final all = lib.value?.articles ?? const <LibraryArticle>[];
-    final branches = [for (final a in all) a.branch].toSet().where((b) => b.isNotEmpty).toList();
+    final branches = <String>{for (final a in all) if (a.branch.isNotEmpty) a.branch}.toList();
     var shown = searchLibrary(_q.text, all);
     if (_branch != null) shown = [for (final a in shown) if (a.branch == _branch) a];
     if (_saved) shown = [for (final a in shown) if (states[a.id]?.$1 ?? false) a];
