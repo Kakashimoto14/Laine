@@ -495,7 +495,8 @@ class _Legend extends StatelessWidget {
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
         swatch,
         const SizedBox(width: 6),
-        Text(label, style: TextStyle(fontSize: 13, color: context.laine.ink)),
+        // Flexible so a legend label wraps instead of overflowing at very large text sizes.
+        Flexible(child: Text(label, style: TextStyle(fontSize: 13, color: context.laine.ink))),
       ]);
 }
 

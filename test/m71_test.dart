@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:laine/data/repository.dart';
+import 'package:laine/data/database.dart';
 import 'package:laine/data/vault_service.dart';
 import 'package:laine/engine/ask.dart';
 import 'package:laine/engine/chat.dart';
@@ -158,6 +159,39 @@ void main() {
 
     test('Lockout steps', () {
       expect([for (final f in [1, 4, 5, 9, 10, 14, 15, 40]) pinLockoutFor(f).inSeconds], [0, 0, 30, 30, 300, 300, 900, 900]);
+    });
+  });
+
+  group('Symptom database operations (real encrypted database)', () {
+    late Directory dir;
+    setUp(() async => dir = await Directory.systemTemp.createTemp('laine_m71db'));
+    tearDown(() async {
+      if (await dir.exists()) await dir.delete(recursive: true);
+    });
+
+    test('Editing one day replaces only that day; clearing a day removes its symptoms and details', () async {
+      final db = openEncryptedDatabase(File('${dir.path}/s.db'), '7a' * 32);
+      final repo = LaineRepository(db);
+      await repo.saveDay(const DayEntry(DayLog(day: 500, symptoms: ['Cramps', 'Headache'], details: {'Cramps': SymptomDetail(severity: 3, note: 'bad')}), null));
+      await repo.saveDay(const DayEntry(DayLog(day: 501, symptoms: ['Cramps'], details: {'Cramps': SymptomDetail(severity: 1)}), null));
+      // Edit day 500: drop Headache, lower Cramps, add a time.
+      await repo.saveDay(const DayEntry(DayLog(day: 500, symptoms: ['Cramps'], details: {'Cramps': SymptomDetail(severity: 2, timeOfDay: 'night')}), null));
+      var snap = await repo.load();
+      expect(snap.logs[500]!.symptoms, ['Cramps']);
+      expect((snap.logs[500]!.details['Cramps']!.severity, snap.logs[500]!.details['Cramps']!.note), (2, null), reason: 'old note gone with the edit');
+      expect(snap.logs[501]!.details['Cramps']!.severity, 1, reason: 'other days untouched');
+      // Clear day 500 entirely.
+      await repo.saveDay(const DayEntry(DayLog(day: 500), null));
+      snap = await repo.load();
+      expect(snap.logs[500]?.symptoms ?? const [], isEmpty);
+      final rows = await db.customSelect('SELECT COUNT(*) AS n FROM symptom_entries WHERE day = 500').getSingle();
+      expect(rows.read<int>('n'), 0, reason: 'no orphan rows');
+      // Deleting a custom tag removes it from every day.
+      await repo.saveDay(const DayEntry(DayLog(day: 502, symptoms: ['tag:Coffee'], details: {'tag:Coffee': SymptomDetail(severity: 1)}), null));
+      await repo.deleteTag('Coffee');
+      snap = await repo.load();
+      expect(snap.logs[502]?.symptoms ?? const [], isNot(contains('tag:Coffee')));
+      await db.close();
     });
   });
 }
