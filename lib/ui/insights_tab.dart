@@ -16,6 +16,7 @@ import 'flo_wizard.dart';
 import 'glyphs.dart';
 import 'pattern_check_sheet.dart';
 import 'report_sheet.dart';
+import 'symptom_history.dart';
 import 'widgets.dart';
 
 const Map<String, Tone> _patternTone = {
@@ -143,6 +144,25 @@ class InsightsTab extends ConsumerWidget {
         if (!learning || pm.ready) _MoodDiary(pm: pm),
         if (s.mode == LifeMode.peri) const _PeriScore(),
       ]);
+    }
+    if (s.logs.values.any((l) => l.symptoms.isNotEmpty)) {
+      children.add(LaineCard(
+        key: const ValueKey('insights-history'),
+        onTap: () => showSymptomHistory(context),
+        child: Row(children: [
+          Icon(Icons.timeline, color: c.inkFor(Tone.rose)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Symptom history', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
+              const SizedBox(height: 2),
+              Text('Every symptom you logged: how often, how strong, and this cycle vs your usual',
+                  style: TextStyle(fontSize: 13.5, color: c.mute)),
+            ]),
+          ),
+          Icon(Icons.chevron_right, color: c.mute),
+        ]),
+      ));
     }
     children.add(LaineCard(
       key: const ValueKey('insights-pattern-check'),

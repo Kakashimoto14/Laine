@@ -10,8 +10,11 @@ import 'models.dart';
 enum ChatAction { report, restart, logger, patternCheck }
 
 class ChatOption {
-  const ChatOption(this.label, {this.next, this.action});
+  const ChatOption(this.label, {this.next, this.action, this.article});
   final String label;
+
+  /// Or one library article to show (used when Laine asks which topic she means).
+  final String? article;
 
   /// Node to show next.
   final String? next;
@@ -73,6 +76,7 @@ class ChatContext {
 
 const ChatOption _report = ChatOption('Open Doctor Report', action: ChatAction.report);
 const ChatOption _another = ChatOption('Ask another topic', action: ChatAction.restart);
+const ChatOption anotherTopic = _another;
 const List<ChatOption> _close = [_report, _another];
 
 /// The quick-start topics shown under the greeting.
@@ -327,7 +331,8 @@ ChatReply replyTo(String text, List<LibraryArticle> library, ChatContext c) {
   if (isCrisisQuestion(text)) return ChatReply(node: chatNodes['crisis']!);
   final q = normalizeTaglish(text).toLowerCase();
   final fil = looksFilipino(text);
-  final found = ask(text, library).results;
+  final res = ask(text, library);
+  final found = res.results;
   String? topic;
   for (final e in _topicWords.entries) {
     if (e.value.any((w) => RegExp('\\b${RegExp.escape(w)}\\b').hasMatch(q))) {
@@ -349,7 +354,19 @@ ChatReply replyTo(String text, List<LibraryArticle> library, ChatContext c) {
           options: options),
     );
   }
+  // Spelling Laine read differently is said out loud, so a wrong guess is easy to spot.
+  final fixes = res.corrected.entries.map((e) => '"${e.value}"').join(', ');
+  final reading = fixes.isEmpty ? '' : (fil ? ' (Binasa ko ito bilang $fixes.)' : ' (I read that as $fixes.)');
+  if (res.ambiguous) {
+    return ChatReply(
+      node: ChatNode(
+        'clarify',
+        (fil ? 'Alin dito ang ibig mong sabihin?' : 'Which of these do you mean?') + reading,
+        options: [for (final a in found) ChatOption(a.title, article: a.id), _another],
+      ),
+    );
+  }
   return ChatReply(
-      node: ChatNode('found', fil ? 'Heto ang nakita ko sa phone mo:' : "Here's what I found on your phone:", options: options),
+      node: ChatNode('found', (fil ? 'Heto ang nakita ko sa phone mo:' : "Here's what I found on your phone:") + reading, options: options),
       articles: found);
 }

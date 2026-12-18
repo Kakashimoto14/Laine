@@ -61,7 +61,15 @@ class DayLogs extends Table with SyncColumns {
 class SymptomEntries extends Table with SyncColumns {
   IntColumn get day => integer()();
   TextColumn get symptomCode => text()();
+
+  /// 1 mild, 2 moderate, 3 severe (v6 starts using it; older rows stay null).
   IntColumn get severity => integer().nullable()();
+
+  /// v6: when it happened ('morning', 'afternoon', 'evening', 'night', 'all day').
+  TextColumn get timeOfDay => text().nullable()();
+
+  /// v6: a short private note about this symptom.
+  TextColumn get note => text().nullable()();
 }
 
 /// Private intimacy entries. Hidden in First-periods mode unless turned on.
@@ -232,7 +240,7 @@ class LaineDatabase extends _$LaineDatabase {
   LaineDatabase(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -249,6 +257,11 @@ class LaineDatabase extends _$LaineDatabase {
             await m.createTable(customTags);
           }
           if (from < 5) await m.createTable(articleStates);
+          if (from < 6) {
+            // Non-destructive: existing symptom rows keep their codes and days; new columns are null.
+            await m.addColumn(symptomEntries, symptomEntries.timeOfDay);
+            await m.addColumn(symptomEntries, symptomEntries.note);
+          }
         },
       );
 }

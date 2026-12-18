@@ -204,10 +204,81 @@ String normalizeTaglish(String question) {
     }
   }
   for (final w in q.split(RegExp(r'[^a-zà-ž0-9-]+'))) {
-    final e = taglishWords[w];
+    final e = taglishWords[w] ?? _stemmed(w);
     if (e != null && e != w) extra.add(e);
   }
   return extra.isEmpty ? question : '$question ${extra.join(' ')}';
+}
+
+/// Filipino verb and noun forms reduced to a root that [taglishWords] knows:
+/// "nagdudugo" → dugo, "sumakit" → sakit, "pinapawisan" → pawis, "nahihilo" → hilo.
+/// Returns the English meaning, or null. Conservative: a root must be at least 3 letters.
+String? _stemmed(String w) {
+  if (w.length < 5) return null;
+  final seen = <String>{};
+  final queue = [w.replaceAll('-', '')];
+  const prefixes = ['nakaka', 'naka', 'nagpa', 'magpa', 'nag', 'mag', 'pag', 'ipa', 'ma', 'na', 'pa', 'pi'];
+  const suffixes = ['han', 'hin', 'an', 'in'];
+  while (queue.isNotEmpty) {
+    final x = queue.removeLast();
+    if (x.length < 3 || !seen.add(x)) continue;
+    final hit = taglishWords[x];
+    if (hit != null && x != w) return hit;
+    if (seen.length > 40) break;
+    for (final p in prefixes) {
+      if (x.startsWith(p) && x.length - p.length >= 3) queue.add(x.substring(p.length));
+    }
+    for (final s in suffixes) {
+      if (x.endsWith(s) && x.length - s.length >= 3) queue.add(x.substring(0, x.length - s.length));
+    }
+    // Infix -um- / -in- after the first consonant: sumakit → sakit, pinawisan → pawisan.
+    if (x.length > 4 && (x.substring(1, 3) == 'um' || x.substring(1, 3) == 'in')) queue.add(x[0] + x.substring(3));
+    // Reduplicated first syllable: dudugo → dugo, hihilo → hilo.
+    if (x.length > 4 && x.substring(0, 2) == x.substring(2, 4)) queue.add(x.substring(2));
+    if (x.length > 4 && x[0] == x[2] && 'aeiou'.contains(x[1]) && x[1] == x[3]) queue.add(x.substring(2));
+  }
+  return null;
+}
+
+/// Edit distance with adjacent swaps counted as one edit (so "cramsp" is 1 from "cramps").
+/// Returns [cap] + 1 as soon as the distance must exceed [cap].
+int _distance(String a, String b, int cap) {
+  if ((a.length - b.length).abs() > cap) return cap + 1;
+  var before = List<int>.filled(b.length + 1, 0);
+  var prev = List<int>.generate(b.length + 1, (i) => i);
+  for (var i = 1; i <= a.length; i++) {
+    final cur = List<int>.filled(b.length + 1, 0)..[0] = i;
+    var best = i;
+    for (var j = 1; j <= b.length; j++) {
+      final cost = a[i - 1] == b[j - 1] ? 0 : 1;
+      var d = math.min(math.min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) d = math.min(d, before[j - 2] + 1);
+      cur[j] = d;
+      best = math.min(best, d);
+    }
+    if (best > cap) return cap + 1;
+    before = prev;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/// The closest library word for a misspelling ("cramsp" → cramps, "ovualtion" → ovulation),
+/// or null. Only for words of 5+ letters: 1 edit up to 7 letters, 2 edits from 8.
+String? closestWord(String w, Set<String> vocab) {
+  if (w.length < 5 || vocab.contains(w)) return null;
+  final cap = w.length >= 8 ? 2 : 1;
+  String? best;
+  var bestD = cap + 1;
+  for (final v in vocab) {
+    if (v.length < 4 || (cap == 1 && v[0] != w[0])) continue;
+    final d = _distance(w, v, cap);
+    if (d < bestD) {
+      best = v;
+      bestD = d;
+    }
+  }
+  return best;
 }
 
 /// True when the question reads as Filipino or Taglish (used to greet in kind).
@@ -220,9 +291,16 @@ bool looksFilipino(String question) {
 }
 
 class AskResult {
-  const AskResult({this.crisis = false, this.results = const []});
+  const AskResult({this.crisis = false, this.results = const [], this.ambiguous = false, this.corrected = const {}});
   final bool crisis;
   final List<LibraryArticle> results;
+
+  /// A short question that fits two different topics about equally well. The chat asks
+  /// which one she means instead of guessing.
+  final bool ambiguous;
+
+  /// Misspelled words read as library words ("cramsp" → "cramps"), shown to her.
+  final Map<String, String> corrected;
 }
 
 final RegExp _nonWord = RegExp(r'[^a-z0-9]+');
@@ -237,10 +315,18 @@ bool isCrisisQuestion(String question) {
 /// "puson" outweigh common words). Results within half of the best score, at most 2.
 AskResult ask(String question, List<LibraryArticle> articles) {
   if (isCrisisQuestion(question)) return const AskResult(crisis: true);
-  final words = normalizeTaglish(question).toLowerCase().split(_nonWord).where((w) => w.length > 2 && !askStopwords.contains(w)).toList();
-  if (words.isEmpty || articles.isEmpty) return const AskResult();
+  final raw = normalizeTaglish(question).toLowerCase().split(_nonWord).where((w) => w.length > 2 && !askStopwords.contains(w)).toList();
+  if (raw.isEmpty || articles.isEmpty) return const AskResult();
   final titles = [for (final a in articles) a.title.toLowerCase().split(_nonWord).toSet()];
   final tags = [for (final a in articles) a.tags.toLowerCase().split(_nonWord).toSet()];
+  final vocab = {for (final t in titles) ...t, for (final t in tags) ...t}..removeAll(askStopwords);
+  final corrected = <String, String>{};
+  final words = <String>[];
+  for (final w in raw) {
+    final fix = vocab.contains(w) ? null : closestWord(w, vocab);
+    if (fix != null) corrected[w] = fix;
+    words.add(fix ?? w);
+  }
   double weight(String w) {
     var df = 0;
     for (var i = 0; i < articles.length; i++) {
@@ -258,5 +344,11 @@ AskResult ask(String question, List<LibraryArticle> articles) {
   }
   scored.sort((x, y) => y.$2.compareTo(x.$2));
   final top = scored.isEmpty ? 0.0 : scored.first.$2;
-  return AskResult(results: scored.where((x) => x.$2 >= top / 2).take(2).map((x) => x.$1).toList());
+  final results = scored.where((x) => x.$2 >= top / 2).take(2).toList();
+  // Ambiguous: one or two content words, two near-equal answers from different topics.
+  final ambiguous = results.length == 2 &&
+      words.toSet().length <= 2 &&
+      results[1].$2 >= results[0].$2 * 0.85 &&
+      results[0].$1.branch != results[1].$1.branch;
+  return AskResult(results: results.map((x) => x.$1).toList(), ambiguous: ambiguous, corrected: corrected);
 }

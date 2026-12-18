@@ -17,12 +17,12 @@ class StoriesRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.laine;
     return SizedBox(
-      height: 92 + MediaQuery.textScalerOf(context).scale(16),
+      height: 78 + MediaQuery.textScalerOf(context).scale(34),
       child: ListView.separated(
         key: const ValueKey('stories-row'),
         scrollDirection: Axis.horizontal,
         itemCount: decks.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 14),
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
           final d = decks[i];
           return Semantics(
@@ -33,7 +33,7 @@ class StoriesRow extends StatelessWidget {
               key: ValueKey('story-${d.id}-$i'),
               onTap: () => showStoryViewer(context, decks, i, onAsk: onAsk),
               child: SizedBox(
-                width: 72,
+                width: 78,
                 child: Column(children: [
                   Container(
                     width: 64,
@@ -46,11 +46,12 @@ class StoriesRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
+                  // Two lines so labels like "Sleep & cycle" are never cut off.
                   Text(d.title,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.ink)),
+                      style: TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w600, color: c.ink)),
                 ]),
               ),
             ),

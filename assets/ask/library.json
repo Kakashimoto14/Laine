@@ -1,5 +1,5 @@
 {
- "version": 4,
+ "version": 5,
  "status": "Sources linked · Pending OB-GYN review",
  "guardrail": "Laine does not diagnose.",
  "language": "en-PH",
@@ -167,11 +167,11 @@
    "branch": "Puberty and first periods",
    "title": "Pads, tampons and menstrual cups",
    "tags": "pads tampons cup napkin napkins use change how often",
-   "body": "Pads, tampons, and menstrual cups all work well, so choose what feels comfortable. Change pads every 4 to 6 hours and tampons at least every 8 hours. Use the lowest tampon absorbency you need. Empty and rinse a cup every 12 hours. Wash your hands before and after.",
-   "answer": "Pads, tampons, and menstrual cups all work well, so choose what feels comfortable. Change pads every 4 to 6 hours and tampons at least every 8 hours.",
+   "body": "Pads, tampons, and menstrual cups all work well, so choose what feels comfortable. Change tampons every 4 to 8 hours and never wear one longer than 8 hours. Use the lowest tampon absorbency you need. Change pads when they feel full, and empty a cup as often as its instructions say. Wash your hands before and after.",
+   "answer": "Pads, tampons, and menstrual cups all work well, so choose what feels comfortable. Change tampons every 4 to 8 hours and never wear one longer than 8 hours.",
    "points": [
     "Use the lowest tampon absorbency you need.",
-    "Empty and rinse a cup every 12 hours.",
+    "Change pads when they feel full, and empty a cup as often as its instructions say.",
     "Wash your hands before and after."
    ],
    "sources": [
@@ -179,6 +179,11 @@
      "org": "ACOG",
      "title": "Committee Opinion 651: Menstruation in girls and adolescents",
      "url": "https://pubmed.ncbi.nlm.nih.gov/26595586/"
+    },
+    {
+     "org": "FDA",
+     "title": "The Facts on Tampons and Tampon Safety",
+     "url": "https://www.fda.gov/consumers/consumer-updates/facts-tampons-and-tampon-safety"
     }
    ],
    "review": "sources-linked",
@@ -323,6 +328,11 @@
    ],
    "sources": [
     {
+     "org": "Cleveland Clinic",
+     "title": "What does the color of your period mean?",
+     "url": "https://health.clevelandclinic.org/what-does-the-color-of-your-period-mean"
+    },
+    {
      "org": "NHS",
      "title": "Vaginal discharge",
      "url": "https://www.nhs.uk/conditions/vaginal-discharge/"
@@ -399,9 +409,9 @@
    ],
    "sources": [
     {
-     "org": "AAFP",
-     "title": "Dysmenorrhea (American Family Physician, 2021)",
-     "url": "https://www.aafp.org/pubs/afp/issues/2021/0800/p164.html"
+     "org": "NHS",
+     "title": "Ovulation pain",
+     "url": "https://www.nhs.uk/conditions/ovulation-pain/"
     },
     {
      "org": "WHO",
@@ -470,9 +480,9 @@
    ],
    "sources": [
     {
-     "org": "AAFP",
-     "title": "PMS and PMDD: common questions (2025)",
-     "url": "https://www.aafp.org/pubs/afp/issues/2025/0400/premenstrual-syndrome-premenstrual-dysphoric-disorder.html"
+     "org": "WHO",
+     "title": "Depressive disorder (depression) fact sheet",
+     "url": "https://www.who.int/news-room/fact-sheets/detail/depression"
     }
    ],
    "review": "sources-linked",
@@ -805,6 +815,11 @@
     "Call 911 in an emergency."
    ],
    "sources": [
+    {
+     "org": "CDC",
+     "title": "Urgent Maternal Warning Signs",
+     "url": "https://www.cdc.gov/hearher/maternal-warning-signs/index.html"
+    },
     {
      "org": "NHS",
      "title": "Your baby's movements",

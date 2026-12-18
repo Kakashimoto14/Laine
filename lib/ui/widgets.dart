@@ -467,8 +467,10 @@ class LaineChip extends StatelessWidget {
         child: PressScale(
           child: AnimatedContainer(
           duration: context.motion(180),
+          // Vertical padding (not alignment) keeps the label centred at the 48 dp minimum
+          // without making the chip stretch inside a Wrap.
           constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
             color: on ? solid : c.card,
             borderRadius: BorderRadius.circular(999),
@@ -477,7 +479,7 @@ class LaineChip extends StatelessWidget {
           child: Text(label,
               maxLines: 2,
               softWrap: true,
-              style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: on ? onColor : c.ink)),
+              style: TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w600, color: on ? onColor : c.ink)),
           ),
         ),
       ),

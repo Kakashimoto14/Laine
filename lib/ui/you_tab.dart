@@ -97,7 +97,13 @@ class YouTab extends ConsumerWidget {
             icon: Icons.menu_book_outlined,
             tone: Tone.mauve,
             title: 'Health library',
-            sub: '47 articles with sources',
+            // Counted from the bundled library so it never overstates what is sourced.
+            sub: () {
+              final all = ref.watch(askLibraryProvider).value?.articles ?? const [];
+              if (all.isEmpty) return 'Health topics, sourced';
+              final sourced = all.where((a) => a.sources.isNotEmpty).length;
+              return '${all.length} articles · $sourced with sources';
+            }(),
             onTap: () => showLibrary(context),
           ),
         ]),

@@ -62,4 +62,13 @@ class SpeechTrack {
     final ch = charAt(progress);
     return ch != null && roundAt(ch);
   }
+
+  /// 0–1: how round (o, u) the mouth is at [progress].
+  double roundnessAt(double progress) => roundOpenAt(progress) ? 1 : 0;
+
+  /// 0–1: how wide and flat (e, i) the mouth is at [progress].
+  double widthAt(double progress) {
+    final ch = charAt(progress)?.toLowerCase();
+    return ch == 'e' || ch == 'i' ? 1 : 0;
+  }
 }

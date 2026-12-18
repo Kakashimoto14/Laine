@@ -534,6 +534,10 @@ class _Hero extends ConsumerWidget {
               child: Text('Fertile-window forecasts are off while you use hormonal birth control.',
                   textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: c.mute)),
             ),
+          if (showArc && !p.pill && p.next != null && sel <= p.next!.hi) ...[
+            const SizedBox(height: 12),
+            _RangeStrip(lo: p.next!.lo, mid: p.next!.mid, hi: p.next!.hi, today: sel),
+          ],
           if (showArc) ...[
             const SizedBox(height: 8),
             _TrustPill(label: trustLabel(p, model.cycleLengths.length), onTap: () => showWhySheet(context)),
@@ -623,6 +627,71 @@ class _PregnancyBar extends StatelessWidget {
                 ),
               ),
             ],
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Makes the prediction's uncertainty visible: a soft band from the earliest to the latest
+/// likely start, with the most likely day marked. Words carry the same meaning for screen readers.
+class _RangeStrip extends StatelessWidget {
+  const _RangeStrip({required this.lo, required this.mid, required this.hi, required this.today});
+  final int lo, mid, hi, today;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    final span = math.max(1, hi - lo);
+    final f = ((mid - lo) / span).clamp(0.0, 1.0);
+    final label = TextStyle(fontSize: 12.5, color: c.mute);
+    final strong = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.roseInk);
+    return Semantics(
+      key: const ValueKey('hero-range'),
+      label: 'Period likely between ${fmtDay(lo)} and ${fmtDay(hi)}. Most likely ${fmtDay(mid)}.',
+      excludeSemantics: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 300),
+        child: Column(children: [
+          LayoutBuilder(builder: (context, box) {
+            final w = box.maxWidth;
+            return SizedBox(
+              height: 14,
+              child: Stack(clipBehavior: Clip.none, children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 4,
+                  height: 6,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      gradient: LinearGradient(colors: [c.roseTint, c.rose.withValues(alpha: 0.55), c.roseTint]),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: (w * f - 7).clamp(0.0, w - 14),
+                  top: 0,
+                  width: 14,
+                  height: 14,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: c.roseSolid,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: c.card, width: 2),
+                    ),
+                  ),
+                ),
+              ]),
+            );
+          }),
+          const SizedBox(height: 6),
+          Row(children: [
+            Expanded(child: Text('Earliest\n${fmtDay(lo)}', style: label)),
+            Expanded(child: Text('Most likely\n${fmtDay(mid)}', textAlign: TextAlign.center, style: strong)),
+            Expanded(child: Text('Latest\n${fmtDay(hi)}', textAlign: TextAlign.right, style: label)),
           ]),
         ]),
       ),
@@ -785,6 +854,60 @@ class _KickCounterState extends State<_KickCounter> {
   }
 }
 
+/// Shows the first sentence of an explainer with a "More" toggle, so the card stays short.
+/// Safety copy (anything that says to see a doctor or get help) is always shown in full.
+class _ShortText extends StatefulWidget {
+  const _ShortText(this.text);
+  final String text;
+
+  @override
+  State<_ShortText> createState() => _ShortTextState();
+}
+
+class _ShortTextState extends State<_ShortText> {
+  bool _open = false;
+
+  static (String, String) split(String text) {
+    final safety = RegExp(r'doctor|care team|midwife|hospital|trusted adult|today if|urgent', caseSensitive: false);
+    if (safety.hasMatch(text)) return (text, '');
+    final i = text.indexOf('. ');
+    if (i < 0 || i > text.length - 20) return (text, '');
+    return (text.substring(0, i + 1), text.substring(i + 2));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    final (lead, rest) = split(widget.text);
+    final style = TextStyle(fontSize: 15, height: 1.45, color: c.ink);
+    if (rest.isEmpty) return Text(lead, style: style);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      AnimatedSize(
+        duration: context.motion(200),
+        alignment: Alignment.topLeft,
+        child: Text(_open ? widget.text : lead, style: style),
+      ),
+      Semantics(
+        button: true,
+        expanded: _open,
+        child: InkWell(
+          key: const ValueKey('body-more'),
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => setState(() => _open = !_open),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(_open ? 'Less' : 'More about today',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.roseInk)),
+              Icon(_open ? Icons.expand_less : Icons.expand_more, size: 20, color: c.roseInk),
+            ]),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
 class _BodyToday extends StatelessWidget {
   const _BodyToday({required this.model, required this.sel, required this.week});
   final TodayModel model;
@@ -817,9 +940,8 @@ class _BodyToday extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 8),
-        Text(
+        _ShortText(
           bodyToday(mode: s.mode, needsData: p.needsData, phase: u?.phase, bleedDay: u?.bleedDay, week: week, longGap: u?.longGap ?? false),
-          style: TextStyle(fontSize: 15, height: 1.5, color: c.ink),
         ),
         if (p.live && (u != null || p.pill) && !(u?.longGap ?? false)) ...[
           const SizedBox(height: 12),
@@ -898,15 +1020,6 @@ class _DailyInsights extends ConsumerStatefulWidget {
 }
 
 class _DailyInsightsState extends ConsumerState<_DailyInsights> {
-  static const double _cardWidth = 158;
-  final ScrollController _scroll = ScrollController();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
@@ -945,8 +1058,17 @@ class _DailyInsightsState extends ConsumerState<_DailyInsights> {
     ];
     final recovering = s.lossRecovery(m.today);
     final w = widget.week;
+    final hour = DateTime.now().hour;
+    final night = hour >= 23 || hour < 5;
+    final mood = recovering
+        ? CompanionMood.caring
+        : night
+            ? CompanionMood.sleeping
+            : CompanionMood.calm;
     final hello = recovering
         ? "I'm here whenever you need me."
+        : night
+            ? "It's late. Rest well, I'm here if you need me."
         : s.mode == LifeMode.pregnant && w != null
             ? 'Week $w. Ask me about this week.'
             : switch (phase) {
@@ -963,7 +1085,8 @@ class _DailyInsightsState extends ConsumerState<_DailyInsights> {
         onTap: () => showAskSheet(context),
         padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
         child: Row(children: [
-          LaineCompanion(mood: recovering ? CompanionMood.caring : CompanionMood.calm, size: 60),
+          // Greets once when Today opens, then rests; no idle loop on the home screen.
+          LaineCompanion(mood: mood, size: 64, greet: !recovering && !night),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -983,45 +1106,19 @@ class _DailyInsightsState extends ConsumerState<_DailyInsights> {
       const SizedBox(height: 10),
       StoriesRow(decks: decks, onAsk: (q) => showAskSheet(context, query: q)),
       const SizedBox(height: 8),
-      SizedBox(
-        // Grows with the system font size so titles never overflow the card.
-        height: 84 + MediaQuery.textScalerOf(context).scale(80),
-        child: ListView.separated(
-          key: const PageStorageKey('daily-insights'),
-          controller: _scroll,
-          scrollDirection: Axis.horizontal,
-          physics: const _SnapPhysics(_cardWidth + 12),
-          itemCount: cards.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 12),
-          itemBuilder: (context, i) => _InsightCard(data: cards[i], width: _cardWidth),
-        ),
-      ),
+      // Two columns: every quick action is visible at once, nothing hides off-screen.
+      LayoutBuilder(builder: (context, box) {
+        final w = (box.maxWidth - 12) / 2;
+        final h = 66 + MediaQuery.textScalerOf(context).scale(66);
+        return Wrap(
+          key: const ValueKey('daily-insights'),
+          spacing: 12,
+          runSpacing: 12,
+          children: [for (final d in cards) SizedBox(height: h, child: _InsightCard(data: d, width: w))],
+        );
+      }),
     ]);
   }
-}
-
-/// Snaps horizontal scrolling to whole cards.
-class _SnapPhysics extends ScrollPhysics {
-  const _SnapPhysics(this.extent, {super.parent});
-  final double extent;
-
-  @override
-  _SnapPhysics applyTo(ScrollPhysics? ancestor) => _SnapPhysics(extent, parent: buildParent(ancestor));
-
-  @override
-  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
-    if ((velocity <= 0 && position.pixels <= position.minScrollExtent) ||
-        (velocity >= 0 && position.pixels >= position.maxScrollExtent)) {
-      return super.createBallisticSimulation(position, velocity);
-    }
-    final page = position.pixels / extent + (velocity.abs() > 300 ? velocity.sign * 0.5 : 0);
-    final target = (page.round() * extent).clamp(position.minScrollExtent, position.maxScrollExtent).toDouble();
-    if ((target - position.pixels).abs() < 0.5) return null;
-    return ScrollSpringSimulation(spring, position.pixels, target, velocity, tolerance: toleranceFor(position));
-  }
-
-  @override
-  bool get allowImplicitScrolling => false;
 }
 
 class _InsightCard extends StatelessWidget {
@@ -1041,16 +1138,16 @@ class _InsightCard extends StatelessWidget {
         onTap: data.onTap,
         child: Container(
           width: width,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: c.tintFor(data.tone),
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: c.line),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16)),
               child: data.glyph != null
                   ? Center(child: Glyph(data.glyph!, key: ValueKey('glyph-${data.key}'), size: 22, color: c.inkFor(data.tone)))
@@ -1060,10 +1157,10 @@ class _InsightCard extends StatelessWidget {
             Text(data.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, height: 1.2, color: c.ink)),
-            const SizedBox(height: 4),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.2, color: c.ink)),
+            const SizedBox(height: 2),
             Text(data.text,
-                maxLines: 2,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkFor(data.tone))),
           ]),

@@ -1,8 +1,10 @@
 # Laine: technical, clinical and QA blueprint (v2)
 
-Version 2.8 · 18 Dec 2026 · **Native Flutter app, Milestone 6** (renamed from Sinag in v2.1; v2.2 performance and palette overhaul; v2.3 audit polish; v2.4 design lock; v2.5 Milestone 3; v2.6 Milestone 4: zero-knowledge Partner Mode, Care Signals, Laine Check-In, fast-typing Ask Laine, cycle and baby visualizers, Switch from Flo, decluttered You; v2.7 Milestone 5 (v0.5.0–v0.5.1): hero and date-sync fixes, 3D WebP cycle scrubber, Daily Insight Stories, Guided Symptom Pattern Check, pregnancy tools, loss support and custom tags; engine unchanged)
+Version 2.9 · 18 Dec 2026 · **Native Flutter app, v0.7.0** (renamed from Sinag in v2.1; v2.2 performance and palette overhaul; v2.3 audit polish; v2.4 design lock; v2.5 Milestone 3; v2.6 Milestone 4: zero-knowledge Partner Mode, Care Signals, Laine Check-In, fast-typing Ask Laine, cycle and baby visualizers, Switch from Flo, decluttered You; v2.7 Milestone 5 (v0.5.0–v0.5.1): hero and date-sync fixes, 3D WebP cycle scrubber, Daily Insight Stories, Guided Symptom Pattern Check, pregnancy tools, loss support and custom tags; engine unchanged)
 
 **Bottom line.** v2 matches every paid feature of Flo Premium, Clue Plus, Stardust's social layer and Natural Cycles' symptothermal tracking, and runs all of it offline on the phone. It keeps every v1 guardrail unchanged: no ad or analytics SDKs, Philippine Data Privacy Act (RA 10173) compliance, General Wellness positioning (not software as a medical device), and the "not a method of birth control" and "does not diagnose" rules. A working prototype ("Laine prototype", published as an artifact) shows the core experience. It makes zero network requests and passes the QA gate in Section 6.
+
+> **v2.9 (v0.7.0)** completes the symptom system (severity, time, notes, history, condition diaries, schema v6), gives the companion its final nine-state identity, refines Today, Ask, the library and the calendar, and adds a rendered-screen QA job (Section 11).
 
 > **v2.8 (Milestone 6)** gives Laine a new minimalist identity and an animated robot companion, makes Ask Laine bilingual-aware, gives the library sources, review states, bookmarks and progress, and adds prediction and insight transparency (Section 10).
 
@@ -573,6 +575,32 @@ Six 640 × 640 WebP renders (q82, about 20 KB each) in `assets/visuals/cycle/`. 
 
 ### 10.4 Security
 - Android 13+ hides Laine from recent-apps thumbnails. A full review and threat model is in `docs/SECURITY_REVIEW.md`, and a competitor snapshot is in `docs/COMPETITOR_ANALYSIS.md`.
+
+## 11. v0.7.0 (v2.9)
+
+### 11.1 Symptom system
+- **Details per symptom (optional):** severity (mild, moderate, severe), time of day (morning, afternoon, evening, night, all day) and a private note of up to 140 characters. A chip strip under Symptoms in the logger opens the details sheet; "Remove this symptom" unticks it and drops its details.
+- **Storage:** `symptom_entries` gains `time_of_day` and `note` (schema v6). The migration only adds nullable columns, so existing rows, codes, days and v5 severities are kept. A test on the real encrypted database turns a v6 file back into v5, reopens it and checks every row.
+- **History:** Insights › Symptom history lists every logged symptom (searchable, most frequent first). Each symptom shows days logged, episodes (consecutive days, worst severity, ongoing), severity split, usual time (only when it is most of the rated days) and "this cycle vs last cycle vs your usual", which appears only after 2 full cycles.
+- **Calendar:** symptom chips show severity and time ("Cramps · Severe · night"). The day panel has one status line that keeps facts and estimates apart ("Cycle day 3 · Period logged", "Likely fertile (estimate)").
+- **Condition diaries:** PMOS (PCOS), endometriosis, fibroids, PMDD and perimenopause each add a short list of relevant symptoms in the logger, only when she has turned that condition on (perimenopause also follows the life stage). 74 symptoms in total, each with a one-line description.
+
+### 11.2 Companion (final identity)
+- A small floating robot: warm cream body, rosewood ear pods, a dark visor with glowing pink eyes and a digital mouth. Simplified below 44 px (no arms or fine lines) so it reads at icon size.
+- **Nine states:** idle, happy (small bounce), curious (head tilt), thinking (eyes up, dots), listening (leans in), speaking, caring (soft eyes, blush), concerned (slanted lids) and sleeping (closed eyes, dim glow, two static "z" strokes; no blinking). Three short reactions sit on top: cheer, nod and greet.
+- **Separation:** `BotController` (conversation side) knows nothing about drawing; `targetPose` is a pure function; `LaineBotPainter` only paints. Every change blends from the current pose, so any state can interrupt any other (tested).
+- **Mouth:** follows the displayed text only: openness, roundness (o, u) and width (e, i) from the word-by-word reveal. There is no audio, and nothing simulates audio.
+- **Context:** greets once when Today opens, rests at night (11 pm to 5 am), is caring during loss support, cheers after a check-in with no alerts, nods (not bounces) when tapped while caring or concerned. Ask shows the state in words too ("Listening…", "Looking in the library…"). It never jokes and never comments on missed logs.
+- **Battery:** unchanged rule: the ticker runs only while busy, reacting, or for 8 seconds after it appears or is touched, then stops (tested). Reduced motion shows a still pose.
+
+### 11.3 Screens
+- **Today:** a range strip under the hero makes uncertainty visible (earliest, most likely, latest, also read aloud). The body card shows one sentence with "More about today"; safety copy (doctor, care team, urgent) always shows in full. Quick actions are a two-column grid, so none is cut off. Story labels wrap to two lines.
+- **Ask:** suggestion chips sized to their labels; the "More topics" strip fades at the edge to show it scrolls.
+- **Library:** browse mode with a featured article ("Start here" or "Continue reading"), topic tiles with progress, and list mode for a topic, search or saved. Each row shows its source organizations or "Sources being added". The reader has an "In short" box, "Good to know" points, sources, review line and related articles.
+- **Ask understanding:** misspellings of 5+ letters are read as the nearest library word (1 edit up to 7 letters, 2 from 8; adjacent swaps count as 1) and the reply says how it read them. Filipino affixes and reduplication reduce to known roots ("nagdudugo" → dugo, "sumakit" → sakit). A one- or two-word question that fits two topics equally gets "Which of these do you mean?" Crisis help still comes first.
+
+### 11.4 QA
+- A `screens` CI job renders the real screens (Roboto and Material icons loaded) in Dawn and Dusk at 393 dp and publishes them to the `qa/screens` branch. These are **test-engine renders**, not screenshots from a phone. They catch layout, clipping and contrast problems, but they do not replace testing on a real device.
 
 ---
 

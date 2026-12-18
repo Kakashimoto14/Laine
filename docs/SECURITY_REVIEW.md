@@ -1,4 +1,4 @@
-# Laine security and privacy review (v0.6.0, December 2026)
+# Laine security and privacy review (v0.6.0, updated for v0.7.0, December 2026)
 
 Scope: the code in this repository at v0.6.0. This review was done by reading the code and
 checking it with CI guards. It is not a penetration test or a formal Data Privacy Act audit.
@@ -28,6 +28,21 @@ checking it with CI guards. It is not a penetration test or a formal Data Privac
   is no microphone, audio or cloud AI.
 - **Library source links** are copied to the clipboard rather than opened by the app, so Laine
   makes no new network calls.
+
+## Changes in v0.7.0
+
+- **New data:** per-symptom severity, time of day and a note. They live in the encrypted vault
+  (`symptom_entries`, schema v6) and nowhere else. Nothing new is sent anywhere; the network
+  guard in CI still allows network code only in the updater and the partner relay.
+- **Migration integrity:** v5 → v6 only adds nullable columns. A test runs the migration on a
+  real SQLite3MultipleCiphers file and checks that every symptom row and severity survives and
+  that the file reports `user_version` 6.
+- **Notes are trimmed and capped** (140 characters in the UI). They are not shown on Today,
+  in notifications or in the disguised icon's surface.
+- **Partner Mode:** symptom details are not part of any partner scope; partners still see
+  only what their scopes allow.
+- **No controls were weakened.** Recents hiding, PIN lock, decoy vault, the cipher check, the
+  wrong-key test and the permission allowlist are unchanged.
 
 ## Threat model (sensitive workflows)
 

@@ -143,7 +143,10 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
 
   void _onReveal() {
     final t = _speech;
-    if (t != null && _typing.isAnimating) _bot.speak(t.openAt(_typing.value), round: t.roundOpenAt(_typing.value));
+    if (t != null && _typing.isAnimating) {
+      final v = _typing.value;
+      _bot.speak(t.openAt(v), round: t.roundnessAt(v), wide: t.widthAt(v));
+    }
     setState(() {});
   }
 
@@ -272,6 +275,9 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
       _msgs.add(_Msg.user(o.label));
       if (o.next != null) {
         _addNode(chatNode(o.next!, _context()));
+      } else if (o.article != null) {
+        final picked = [for (final a in _library) if (a.id == o.article) a];
+        _addNode(const ChatNode('picked', 'Here it is:', options: [anotherTopic]), found: picked);
       } else if (o.action == ChatAction.restart) {
         final ctx = _context();
         _addBot(_Msg.bot('What else can I help with?', options: starterTopics(ctx), starter: true));
@@ -326,12 +332,27 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
       SheetHeader(
         title: 'Ask Laine',
         leading: Row(children: [
-          LaineCompanion(key: const ValueKey('chat-companion'), mood: CompanionMood.curious, size: 48, controller: _bot, onTap: () => _bot.react(BotState.happy)),
+          LaineCompanion(key: const ValueKey('chat-companion'), mood: CompanionMood.curious, size: 56, controller: _bot, onTap: () => _bot.react(BotReaction.cheer)),
           const SizedBox(width: 8),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Ask Laine', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: c.ink)),
-              Text('Private · Stays on this phone', key: const ValueKey('chat-subtitle'), style: TextStyle(fontSize: 13, color: c.mute)),
+              // A live status line that names what the companion is doing, in words, so the
+              // state never depends on animation alone.
+              ListenableBuilder(
+                listenable: _bot,
+                builder: (context, _) => Text(
+                  switch (_bot.state) {
+                    BotState.listening => 'Listening…',
+                    BotState.thinking => 'Looking in the library…',
+                    BotState.speaking => 'Answering',
+                    BotState.concerned => 'Here with you',
+                    _ => 'Private · Stays on this phone',
+                  },
+                  key: const ValueKey('chat-subtitle'),
+                  style: TextStyle(fontSize: 13, color: c.mute),
+                ),
+              ),
             ]),
           ),
           if (lib.hasValue) const SizedBox.shrink(key: ValueKey('chat-ready')),
@@ -522,12 +543,16 @@ class _BotMessage extends StatelessWidget {
         if (msg.starter)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: LaineChip(
+            // Sized to its label, like the other suggestions (the column stretches).
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: LaineChip(
               key: const ValueKey('chat-pattern-check'),
               label: 'Check your symptom patterns',
               on: false,
               tone: Tone.sage,
               onTap: () => onOption(const ChatOption('Check your symptom patterns', action: ChatAction.patternCheck)),
+            ),
             ),
           ),
         if (msg.starter)
@@ -540,10 +565,18 @@ class _BotMessage extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 4, bottom: 4),
                 child: Text('More topics', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.mute)),
               ),
-              SizedBox(
+              // The right edge fades so a cut-off chip reads as "scroll for more".
+              ShaderMask(
+                shaderCallback: (r) => const LinearGradient(
+                  colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+                  stops: [0, 0.86, 1],
+                ).createShader(r),
+                blendMode: BlendMode.dstIn,
+                child: SizedBox(
                 height: 48,
                 child: ListView.separated(
                   key: const ValueKey('chat-more-topics'),
+                  padding: const EdgeInsets.only(right: 40),
                   scrollDirection: Axis.horizontal,
                   itemCount: more.length,
                   separatorBuilder: (_, _) => const SizedBox(width: 8),
@@ -556,6 +589,7 @@ class _BotMessage extends StatelessWidget {
                     ),
                   ),
                 ),
+              ),
               ),
             ]);
           }),

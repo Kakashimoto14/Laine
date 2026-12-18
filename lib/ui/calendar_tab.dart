@@ -24,6 +24,22 @@ class DayChip {
   final String label;
 }
 
+/// One line about the day itself, keeping logged facts apart from estimates.
+/// Returns null when there is nothing honest to say.
+String? dayStatus({required int day, required int today, required List<int> starts, required bool Function(int) isBleeding, PredictedWindow? predicted, DayRange? fertile}) {
+  final parts = <String>[];
+  final past = [for (final s in starts) if (s <= day) s];
+  if (past.isNotEmpty && day <= today) parts.add('Cycle day ${day - past.last + 1}');
+  if (isBleeding(day)) {
+    parts.add('Period logged');
+  } else if (predicted != null && day > today && day >= predicted.lo && day <= predicted.hi) {
+    parts.add(day == predicted.mid ? 'Period most likely (estimate)' : 'Period may start (estimate)');
+  } else if (fertile != null && day >= fertile.lo && day <= fertile.hi) {
+    parts.add('Likely fertile (estimate)');
+  }
+  return parts.isEmpty ? null : parts.join(' · ');
+}
+
 /// What the calendar shows for a day. Never shows "Mood: None" (mood weight 0 is not an item).
 List<DayChip> dayChips(DayLog? log, List<IntimacyEntry> sex) {
   final out = <DayChip>[];
@@ -33,7 +49,12 @@ List<DayChip> dayChips(DayLog? log, List<IntimacyEntry> sex) {
       out.add(DayChip(Tone.rose, 'drop2', '${f[0].toUpperCase()}${f.substring(1)} flow${log.flooding ? ' · flooding' : ''}'));
     }
     for (final s in log.symptoms) {
-      out.add(DayChip(toneOf(toneOfTile('sym:$s')), iconForSymptom(s), symptomLabel(s)));
+      final d = log.details[s];
+      final extra = [
+        if (d?.severity != null && d!.severity! >= 1 && d.severity! <= 3) severityLabels[d.severity! - 1],
+        if (d?.timeOfDay != null) d!.timeOfDay!,
+      ];
+      out.add(DayChip(toneOf(toneOfTile('sym:$s')), iconForSymptom(s), [symptomLabel(s), ...extra].join(' · ')));
     }
     if (log.pain > 0) out.add(DayChip(Tone.peach, 'zap', 'Pain ${log.pain}/10'));
     final w = log.moodWeight;
@@ -190,7 +211,12 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
                     Text('${weekdayShort(sel)}, ${fmtDay(sel)}',
                         key: const ValueKey('calendar-selected'),
                         style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink)),
-                    if (sel == today) Text('Today', style: TextStyle(fontSize: 13, color: c.mute)),
+                    if (dayStatus(day: sel, today: today, starts: s.starts, isBleeding: s.isBleeding, predicted: live ? p.next : null, fertile: showFertile ? p.fertile : null)
+                        case final st?)
+                      Text(sel == today ? 'Today · $st' : st,
+                          key: const ValueKey('calendar-status'), style: TextStyle(fontSize: 13.5, height: 1.35, color: c.mute))
+                    else if (sel == today)
+                      Text('Today', style: TextStyle(fontSize: 13, color: c.mute)),
                   ]),
                 ),
                 if (sel <= today)
@@ -362,6 +388,16 @@ class _CalDay extends StatelessWidget {
           )),
     );
     if (predicted) circle = CustomPaint(foregroundPainter: _DashedCircle(c.rose), child: circle);
+    // Selection is a ring outside the day's circle, so it reads clearly on period, predicted
+    // and plain days alike (a tinted square disappeared behind a filled period circle).
+    if (selected) {
+      circle = Container(
+        key: const ValueKey('cal-selected-ring'),
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.ink, width: 2)),
+        child: circle,
+      );
+    }
     return Semantics(
       button: true,
       selected: selected,
@@ -373,7 +409,7 @@ class _CalDay extends StatelessWidget {
         child: Container(
           height: 48,
           margin: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
-          decoration: BoxDecoration(color: selected ? c.roseTint : null, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: selected ? c.roseTint.withValues(alpha: 0.6) : null, borderRadius: BorderRadius.circular(16)),
           child: Stack(alignment: Alignment.center, children: [
             circle,
             if (fertile)

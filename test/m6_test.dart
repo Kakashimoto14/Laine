@@ -237,8 +237,10 @@ void main() {
   group('Library and transparency screens', () {
     testWidgets('Search, open an article with sources and review line, save it', (tester) async {
       final fake = await pumpOpen(tester, showLibrary);
-      await waitFor(tester, find.byKey(const ValueKey('library-item-cycle')));
+      // Browse first: a featured article and topic tiles; search switches to a list.
+      await waitFor(tester, find.byKey(const ValueKey('library-featured')));
       expect(find.textContaining('47 articles'), findsOneWidget);
+      expect(find.byKey(const ValueKey('library-branch-Pain')), findsOneWidget);
       await tester.enterText(find.byKey(const ValueKey('library-search')), 'puson');
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('library-item-cramps')), findsOneWidget);

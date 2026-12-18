@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../engine/catalog.dart';
 import '../engine/copy.dart' show Tone;
 import '../engine/dates.dart';
+import '../engine/models.dart' show SymptomDetail, severityLabels, timesOfDay;
+import '../engine/symptoms.dart' show ConditionDiary, diariesFor;
 import '../engine/rules.dart' show moodWeightLabels;
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
@@ -279,6 +281,24 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
     ]);
   }
 
+  /// Opens the details sheet for one picked symptom: severity, time of day and a note.
+  Future<void> _editDetail(String code) async {
+    final e = _draft.extras;
+    final result = await showSymptomDetail(context, code, e.details[code] ?? const SymptomDetail());
+    if (!mounted || result == null) return;
+    if (result.$2) {
+      _toggle(tileById['sym:$code'] ?? LogTile('sym:$code', code, 'tag'));
+      return;
+    }
+    final next = {...e.details};
+    if (result.$1.isEmpty) {
+      next.remove(code);
+    } else {
+      next[code] = result.$1;
+    }
+    _extras(e.copyWith(details: next));
+  }
+
   List<Widget> _section(LogCategory id, List<LogTile> Function(List<LogTile>) match, bool searching) {
     final c = context.laine;
     final e = _draft.extras;
@@ -348,7 +368,37 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
       case LogCategory.sym:
         final tags = ref.watch(sessionProvider.select((s) => s.snapshot?.customTags ?? const <String>[]));
         final tagTiles = [for (final t in tags) LogTile('sym:tag:$t', t, 'tag')];
+        final snap = ref.watch(sessionProvider.select((s) => s.snapshot));
+        final diaries = snap == null ? const <ConditionDiary>[] : diariesFor(snap.conditions, snap.mode);
+        final picked = [for (final p in _draft.picked) if (p.startsWith('sym:')) p.substring(4)];
         return [
+          // Details are optional: tap a picked symptom to add how bad, when, and a note.
+          if (picked.isNotEmpty && !searching) ...[
+            label('Add details', 'optional · tap a symptom'),
+            Wrap(key: const ValueKey('logger-details'), spacing: 8, runSpacing: 8, children: [
+              for (final code in picked)
+                LaineChip(
+                  key: ValueKey('logger-detail-$code'),
+                  label: [
+                    code.startsWith('tag:') ? code.substring(4) : symptomLabel(code),
+                    if (e.details[code]?.severity case final s?) severityLabels[s - 1],
+                  ].join(' · '),
+                  on: !(e.details[code]?.isEmpty ?? true),
+                  tone: Tone.sage,
+                  onTap: () => _editDetail(code),
+                ),
+            ]),
+            const SizedBox(height: 16),
+          ],
+          for (final d in diaries)
+            if (!searching) ...[
+              label(d.title, 'for your condition'),
+              grid([
+                for (final name in d.symptoms)
+                  ...allSymptomTiles.where((t) => t.id == 'sym:$name').take(1),
+              ], Tone.mauve),
+              const SizedBox(height: 16),
+            ],
           grid(pinnedSymptomTiles, Tone.sage),
           if (!searching || match(tagTiles).isNotEmpty) ...[
             const SizedBox(height: 16),
@@ -693,6 +743,109 @@ class _TileState extends State<_Tile> {
           ]),
         ),
       ),
+    );
+  }
+}
+
+
+/// The symptom details sheet. Returns the new details and whether to remove the symptom,
+/// or null if dismissed.
+Future<(SymptomDetail, bool)?> showSymptomDetail(BuildContext context, String code, SymptomDetail initial) {
+  final name = code.startsWith('tag:') ? code.substring(4) : symptomLabel(code);
+  return showLaineSheet<(SymptomDetail, bool)>(
+    context,
+    title: name,
+    builder: (_) => _SymptomDetailForm(code: code, initial: initial),
+  );
+}
+
+class _SymptomDetailForm extends StatefulWidget {
+  const _SymptomDetailForm({required this.code, required this.initial});
+  final String code;
+  final SymptomDetail initial;
+
+  @override
+  State<_SymptomDetailForm> createState() => _SymptomDetailFormState();
+}
+
+class _SymptomDetailFormState extends State<_SymptomDetailForm> {
+  late int? _sev = widget.initial.severity;
+  late String? _time = widget.initial.timeOfDay;
+  late final _note = TextEditingController(text: widget.initial.note ?? '');
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  SymptomDetail get _value {
+    final n = _note.text.trim();
+    return SymptomDetail(severity: _sev, timeOfDay: _time, note: n.isEmpty ? null : n);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    final desc = symptomDescriptions[widget.code];
+    Widget head(String t) => Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 8),
+          child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink)),
+        );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 4, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        if (desc != null) Text(desc, style: TextStyle(fontSize: 14, height: 1.4, color: c.mute)),
+        head('How strong?'),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final (i, l) in severityLabels.indexed)
+            LaineChip(
+              key: ValueKey('detail-sev-${i + 1}'),
+              label: l,
+              on: _sev == i + 1,
+              tone: Tone.sage,
+              onTap: () => setState(() => _sev = _sev == i + 1 ? null : i + 1),
+            ),
+        ]),
+        head('When?'),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final t in timesOfDay)
+            LaineChip(
+              key: ValueKey('detail-time-$t'),
+              label: '${t[0].toUpperCase()}${t.substring(1)}',
+              on: _time == t,
+              tone: Tone.sage,
+              onTap: () => setState(() => _time = _time == t ? null : t),
+            ),
+        ]),
+        head('Note'),
+        _InputBox(
+          child: TextField(
+            key: const ValueKey('detail-note'),
+            controller: _note,
+            maxLength: 140,
+            minLines: 1,
+            maxLines: 3,
+            textCapitalization: TextCapitalization.sentences,
+            cursorOpacityAnimates: false,
+            style: TextStyle(fontSize: 16, color: c.ink),
+            decoration: InputDecoration(
+              border: InputBorder.none,
+              hintText: 'Optional, private to this phone',
+              hintStyle: TextStyle(color: c.mute),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        PillButton(key: const ValueKey('detail-done'), label: 'Done', onPressed: () => Navigator.of(context).pop((_value, false))),
+        const SizedBox(height: 8),
+        PillButton(
+          key: const ValueKey('detail-remove'),
+          label: 'Remove this symptom',
+          kind: PillKind.line,
+          onPressed: () => Navigator.of(context).pop((const SymptomDetail(), true)),
+        ),
+      ]),
     );
   }
 }
