@@ -15,7 +15,6 @@ import 'package:laine/ui/calendar_tab.dart';
 import 'package:laine/ui/logger_sheet.dart';
 import 'package:laine/ui/shell.dart';
 import 'package:laine/ui/symptom_history.dart';
-import 'package:laine/ui/widgets.dart';
 import 'package:laine/ui/bot/laine_bot.dart';
 import 'package:laine/ui/bot/speech.dart';
 import 'package:material_ui/material_ui.dart';
@@ -249,10 +248,8 @@ void main() {
   group('Symptom detail and history screens', () {
     testWidgets('Pick a symptom, add severity and a note, and it is saved with the log', (tester) async {
       final fake = await pumpShell(tester, regularSnapshot(), size: const Size(390, 1400));
-      showLogger(tester.element(find.byType(HomeShell)), day: today);
-      await tester.pumpAndSettle();
-      // Narrow the logger to Symptoms so the tile and its details chip are both on screen.
-      await tester.tap(find.byWidgetPredicate((w) => w is LaineChip && w.label == 'Symptoms').first);
+      // Opened on Symptoms so the tile and its details chip are both on screen.
+      showLogger(tester.element(find.byType(HomeShell)), day: today, focus: LogCategory.sym);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('tile-sym:Headache')).first);
       await tester.pumpAndSettle();

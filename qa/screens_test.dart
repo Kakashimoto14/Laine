@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:laine/data/repository.dart';
+import 'package:laine/engine/catalog.dart' show LogCategory;
 import 'package:laine/state/session.dart';
 import 'package:laine/theme/laine_theme.dart';
 import 'package:laine/ui/ask_sheet.dart';
@@ -18,7 +19,6 @@ import 'package:laine/ui/library_screen.dart';
 import 'package:laine/ui/logger_sheet.dart';
 import 'package:laine/ui/shell.dart';
 import 'package:laine/ui/symptom_history.dart';
-import 'package:laine/ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support.dart';
@@ -172,10 +172,8 @@ void main() {
       _size(tester);
       await tester.pumpWidget(_app(regularSnapshot(), dusk: dusk));
       await tester.pumpAndSettle();
-      showLogger(tester.element(find.byType(HomeShell)), day: today);
-      await tester.pumpAndSettle();
-      // Narrow the logger to Symptoms so the tile and its details chip are both on screen.
-      await tester.tap(find.byWidgetPredicate((w) => w is LaineChip && w.label == 'Symptoms').first);
+      // Opened on Symptoms so the tile and its details chip are both on screen.
+      showLogger(tester.element(find.byType(HomeShell)), day: today, focus: LogCategory.sym);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('tile-sym:Headache')).first);
       await tester.pumpAndSettle();
