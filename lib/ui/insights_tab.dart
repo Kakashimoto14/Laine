@@ -145,7 +145,7 @@ class InsightsTab extends ConsumerWidget {
         if (s.mode == LifeMode.peri) const _PeriScore(),
       ]);
     }
-    if (s.logs.values.any((l) => l.symptoms.isNotEmpty))
+    if (s.logs.values.any((l) => l.symptoms.isNotEmpty)) {
       children.add(LaineCard(
         key: const ValueKey('insights-history'),
         onTap: () => showSymptomHistory(context),
@@ -163,6 +163,7 @@ class InsightsTab extends ConsumerWidget {
           Icon(Icons.chevron_right, color: c.mute),
         ]),
       ));
+    }
     children.add(LaineCard(
       key: const ValueKey('insights-pattern-check'),
       tone: Tone.sage,
