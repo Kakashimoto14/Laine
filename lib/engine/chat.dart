@@ -362,7 +362,7 @@ const _vagueWords = {
   'ganito', 'ganyan', 'normal', 'okay', 'problem', 'weird', 'strange', 'wrong', 'iba', 'kakaiba', 'mine', 'happening',
   'nangyayari', 'something', 'about', 'like', 'this', 'that', 'with', 'the', 'and', 'what', 'ano', 'ang', 'ko', 'kong',
   'akin', 'aking', 'ako', 'my', 'is', 'it', 'me', 'am', 'are', 'ba', 'po', 'na', 'sa', 'ng', 'mo', 'yung', 'yong',
-  'ganyan', 'ganoon', 'lately', 'ngayon', 'month', 'buwan', 'this month', 'parang', 'diba',
+  'ganoon', 'lately', 'ngayon', 'month', 'buwan', 'this month', 'parang', 'diba',
 };
 const _periodWords = {'period', 'periods', 'regla', 'mens', 'menstruation', 'menses', 'cycle'};
 

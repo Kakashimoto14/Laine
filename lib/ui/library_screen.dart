@@ -19,12 +19,12 @@ Future<void> showLibrary(BuildContext context) => showLaineSheet<void>(
     );
 
 /// Opens one article in the reader.
-Future<void> showArticle(BuildContext context, LibraryArticle a) => showLaineSheet<void>(
+Future<void> showArticle(BuildContext context, LibraryArticle a, {bool filipino = false}) => showLaineSheet<void>(
       context,
       title: a.branch.isEmpty ? 'Article' : a.branch,
       full: true,
       scroll: false,
-      builder: (_) => ArticleReader(article: a),
+      builder: (_) => ArticleReader(article: a, filipino: filipino),
     );
 
 /// A calm icon per library category (used in browse tiles and the reader eyebrow).
@@ -399,8 +399,11 @@ class _ArticleRow extends StatelessWidget {
 /// One article: the answer, its points, sources, review status, related articles, a save
 /// button, and reading progress (opened, then read once she reaches the end).
 class ArticleReader extends ConsumerStatefulWidget {
-  const ArticleReader({super.key, required this.article});
+  const ArticleReader({super.key, required this.article, this.filipino = false});
   final LibraryArticle article;
+
+  /// Open in Filipino (the draft translation) when the article has one.
+  final bool filipino;
 
   @override
   ConsumerState<ArticleReader> createState() => _ArticleReaderState();
@@ -409,6 +412,7 @@ class ArticleReader extends ConsumerStatefulWidget {
 class _ArticleReaderState extends ConsumerState<ArticleReader> {
   final _scroll = ScrollController();
   late LibraryArticle _a = widget.article;
+  late bool _fil = widget.filipino;
 
   @override
   void initState() {
@@ -449,6 +453,11 @@ class _ArticleReaderState extends ConsumerState<ArticleReader> {
     final related = relatedArticles(a, all);
     final body = TextStyle(fontSize: 16, height: 1.55, color: c.ink);
     final tone = branchTone(a.branch);
+    final tl = a.filipino;
+    final fil = _fil && tl != null;
+    final title = fil ? tl.title : a.title;
+    final answer = fil ? tl.answer : (a.answer ?? a.body);
+    final points = fil ? tl.points : a.points;
     return SingleChildScrollView(
       key: ValueKey('article-${a.id}'),
       controller: _scroll,
@@ -470,10 +479,34 @@ class _ArticleReaderState extends ConsumerState<ArticleReader> {
             icon: Icon(saved ? Icons.bookmark : Icons.bookmark_outline, color: c.roseSolid),
           ),
         ]),
+        if (tl != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(children: [
+              LaineChip(key: const ValueKey('article-lang-en'), label: 'English', on: !fil, onTap: () => setState(() => _fil = false)),
+              const SizedBox(width: 8),
+              LaineChip(key: const ValueKey('article-lang-fil'), label: 'Filipino', on: fil, onTap: () => setState(() => _fil = true)),
+            ]),
+          ),
         Semantics(
           header: true,
-          child: Text(a.title, style: TextStyle(fontSize: 24, height: 1.25, fontWeight: FontWeight.w800, color: c.ink)),
+          child: Text(title, style: TextStyle(fontSize: 24, height: 1.25, fontWeight: FontWeight.w800, color: c.ink)),
         ),
+        // A translation that no clinician has checked must never look like the reviewed text.
+        if (fil)
+          Padding(
+            key: const ValueKey('article-tl-draft'),
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.translate, size: 15, color: c.mute),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                    tl.reviewed ? 'Filipino' : 'Draft translation, not yet reviewed by a Filipino-speaking clinician. The English is the source text.',
+                    style: TextStyle(fontSize: 12.5, height: 1.35, color: c.mute)),
+              ),
+            ]),
+          ),
         const SizedBox(height: 8),
         _Meta(article: a),
         const SizedBox(height: 16),
@@ -486,16 +519,16 @@ class _ArticleReaderState extends ConsumerState<ArticleReader> {
             borderRadius: BorderRadius.circular(18),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('In short', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.inkFor(tone))),
+            Text(fil ? 'Sa madaling salita' : 'In short', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.inkFor(tone))),
             const SizedBox(height: 4),
-            Text(a.answer ?? a.body, style: body.copyWith(fontWeight: FontWeight.w600)),
+            Text(answer, style: body.copyWith(fontWeight: FontWeight.w600)),
           ]),
         ),
-        if (a.points.isNotEmpty) ...[
+        if (points.isNotEmpty) ...[
           const SizedBox(height: 18),
-          Text('Good to know', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
+          Text(fil ? 'Mabuting malaman' : 'Good to know', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
         ],
-        for (final p in a.points)
+        for (final p in points)
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -74,6 +74,7 @@ class _Msg {
         crisis = false,
         urgent = false,
         starter = false,
+        filipino = false,
         nodeId = null;
 
   _Msg.bot(this.text,
@@ -83,8 +84,12 @@ class _Msg {
       this.crisis = false,
       this.urgent = false,
       this.starter = false,
+      this.filipino = false,
       this.nodeId})
       : user = false;
+
+  /// Show article cards in the Filipino draft (the question was in Filipino or Taglish).
+  final bool filipino;
 
   final bool user;
   final String text;
@@ -227,6 +232,7 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
         articles: n.crisis ? const [] : (r.articles.isNotEmpty ? r.articles : [for (final id in n.articles) if (byId[id] != null) byId[id]!]),
         crisis: n.crisis,
         urgent: n.urgent,
+        filipino: looksFilipino(q),
         nodeId: n.id,
       ));
     }
@@ -260,6 +266,7 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
       articles: found ?? [for (final id in n.articles) if (byId[id] != null) byId[id]!],
       crisis: n.crisis,
       urgent: n.urgent,
+      filipino: looksFilipino(_msgs.lastWhere((m) => m.user, orElse: () => _Msg.user('')).text),
       nodeId: n.id,
     ));
   }
@@ -525,7 +532,7 @@ class _BotMessage extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Align(alignment: Alignment.centerLeft, child: bubble),
       if (!typing) ...[
-        for (final a in msg.articles) _ArticleCard(article: a),
+        for (final a in msg.articles) _ArticleCard(article: a, filipino: msg.filipino),
         if (active) ..._options(context, c),
       ],
       const SizedBox(height: 6),
@@ -598,13 +605,15 @@ class _BotMessage extends StatelessWidget {
 }
 
 class _ArticleCard extends StatelessWidget {
-  const _ArticleCard({required this.article});
+  const _ArticleCard({required this.article, this.filipino = false});
   final LibraryArticle article;
+  final bool filipino;
 
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
     final a = article;
+    final tl = filipino ? a.filipino : null;
     final body = TextStyle(fontSize: 14.5, height: 1.45, color: c.ink);
     return Container(
       key: ValueKey('chat-article-${a.id}'),
@@ -612,11 +621,18 @@ class _ArticleCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: c.line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(a.title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: c.ink)),
+        Text(tl?.title ?? a.title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: c.ink)),
+        if (tl != null)
+          Padding(
+            key: ValueKey('chat-article-tl-${a.id}'),
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(tl.reviewed ? 'Filipino' : 'Draft translation · not yet clinically reviewed',
+                style: TextStyle(fontSize: 12, color: c.mute)),
+          ),
         const SizedBox(height: 4),
         if (a.answer != null) ...[
-          Text(a.answer!, style: body),
-          for (final p in a.points)
+          Text(tl?.answer ?? a.answer!, style: body),
+          for (final p in tl?.points ?? a.points)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -632,7 +648,7 @@ class _ArticleCard extends StatelessWidget {
         const SizedBox(height: 8),
         InkWell(
           key: ValueKey('chat-article-open-${a.id}'),
-          onTap: () => showArticle(context, a),
+          onTap: () => showArticle(context, a, filipino: tl != null),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(children: [
