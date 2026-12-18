@@ -58,7 +58,7 @@ SessionState unlocked(VaultSnapshot snap, {bool dusk = false}) => SessionState(
 
 /// Pumps the unlocked app shell at a phone-sized logical [size].
 Future<FakeSession> pumpShell(WidgetTester tester, VaultSnapshot snap,
-    {Size size = const Size(390, 844), bool dusk = false}) async {
+    {Size size = const Size(390, 844), bool dusk = false, double textScale = 1}) async {
   tester.view.devicePixelRatio = 3;
   tester.view.physicalSize = Size(size.width * 3, size.height * 3);
   addTearDown(tester.view.reset);
@@ -68,7 +68,15 @@ Future<FakeSession> pumpShell(WidgetTester tester, VaultSnapshot snap,
       sessionProvider.overrideWith(() => fake = FakeSession(unlocked(snap, dusk: dusk))),
       todayProvider.overrideWithValue(today),
     ],
-    child: MaterialApp(theme: LaineTheme.of(dusk: dusk), themeAnimationDuration: Duration.zero, home: const HomeShell()),
+    child: MaterialApp(
+      theme: LaineTheme.of(dusk: dusk),
+      themeAnimationDuration: Duration.zero,
+      // System text size, as set in Android Settings › Display › Font size.
+      builder: textScale == 1
+          ? null
+          : (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)), child: child!),
+      home: const HomeShell(),
+    ),
   ));
   await tester.pumpAndSettle();
   return fake;
