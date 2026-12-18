@@ -301,8 +301,70 @@ jobs:
           echo "${GITHUB_SHA}" > latest/SOURCE_COMMIT.txt
           git add -A
           git commit -q -m "screens for ${GITHUB_SHA::7}" || echo "no changes"
-          git push -q origin qa/screens
+          git push -q origin qa/screens || { git pull -q --rebase origin qa/screens && git push -q origin qa/screens; }
           echo "::notice title=Screens::Published $(ls latest/*.png | wc -l) renders for ${GITHUB_SHA::7} to qa/screens"
+
+  emulator:
+    name: Emulator smoke test (release APK, Android 14, x86_64)
+    needs: build
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Download release APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: laine-release-${{ github.sha }}
+          path: apk
+
+      - name: Boot emulator, install, launch, check for crashes
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tool/emulator_smoke.sh apk emulator-out
+
+      - name: Keep emulator output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-${{ github.sha }}
+          path: emulator-out/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Publish the launch screenshot to qa/screens (no force-push)
+        if: always()
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [ -f emulator-out/launch.png ] || exit 0
+          SRC="$PWD/emulator-out"
+          REMOTE="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          cd "$RUNNER_TEMP"
+          git clone -q --depth 1 --branch qa/screens "$REMOTE" emu || exit 0
+          cd emu
+          git config user.name "laine-ci"
+          git config user.email "ci@users.noreply.github.com"
+          mkdir -p emulator && cp "$SRC"/launch.png emulator/ && cp "$SRC"/crashes.txt emulator/ 2>/dev/null || true
+          echo "${GITHUB_SHA}" > emulator/SOURCE_COMMIT.txt
+          git add -A
+          git commit -q -m "emulator launch for ${GITHUB_SHA::7}" || exit 0
+          git push -q origin qa/screens || { git pull -q --rebase origin qa/screens && git push -q origin qa/screens; }
 
   release:
     name: Publish live GitHub Release
