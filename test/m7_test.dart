@@ -5,7 +5,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:laine/data/database.dart';
 import 'package:laine/data/repository.dart';
+import 'package:laine/engine/ask.dart';
 import 'package:laine/engine/catalog.dart';
+import 'package:laine/engine/chat.dart';
 import 'package:laine/engine/models.dart';
 import 'package:laine/engine/symptoms.dart';
 import 'package:laine/theme/laine_theme.dart';
@@ -13,6 +15,7 @@ import 'package:laine/ui/calendar_tab.dart';
 import 'package:laine/ui/logger_sheet.dart';
 import 'package:laine/ui/shell.dart';
 import 'package:laine/ui/symptom_history.dart';
+import 'package:laine/ui/widgets.dart';
 import 'package:laine/ui/bot/laine_bot.dart';
 import 'package:laine/ui/bot/speech.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,6 +62,44 @@ void main() {
       final user = await db.customSelect('PRAGMA user_version').getSingle();
       expect(user.read<int>('user_version'), 6);
       await db.close();
+    });
+  });
+
+  group('Ask Laine understands more', () {
+    const lib = [
+      LibraryArticle('cramps', 'Period cramps', 'cramps pain belly heat', 'x', branch: 'Pain'),
+      LibraryArticle('ovulation', 'When do I ovulate?', 'ovulation egg fertile', 'x', branch: 'Cycle basics'),
+      LibraryArticle('heavy', 'How heavy is too heavy?', 'heavy bleeding soaking', 'x', branch: 'Bleeding and flow'),
+      LibraryArticle('school', 'Pain at school', 'pain school class', 'x', branch: 'Puberty'),
+      LibraryArticle('pelvic', 'Pain between periods', 'pain pelvic side', 'x', branch: 'Pain2'),
+    ];
+
+    test('Misspellings are read as the nearest library word, and said out loud', () {
+      final r = ask('cramsp relief', lib);
+      expect(r.results.first.id, 'cramps');
+      expect(r.corrected, {'cramsp': 'cramps'});
+      expect(ask('ovualtion', lib).results.first.id, 'ovulation');
+      expect(closestWord('banana', {'cramps', 'heavy'}), isNull, reason: 'no wild guesses');
+      expect(closestWord('pain', {'rain'}), isNull, reason: 'short words are never "corrected"');
+    });
+
+    test('Filipino verb forms reach their root word', () {
+      expect(normalizeTaglish('nagdudugo ako'), contains('bleeding'));
+      expect(normalizeTaglish('sumakit ang tiyan'), contains('pain'));
+      expect(normalizeTaglish('nahihilo ako'), contains('dizzy'));
+      expect(normalizeTaglish('nagpapawis ako sa gabi'), contains('sweats'));
+      expect(ask('nagdudugo ng malakas', lib).results.first.id, 'heavy');
+    });
+
+    test('A short question that fits two topics gets a "which one?" instead of a guess', () {
+      final r = ask('pain', lib);
+      expect(r.ambiguous, isTrue);
+      final reply = replyTo('pain', lib, const ChatContext(mode: LifeMode.cycling));
+      expect(reply.node.id, 'clarify');
+      expect(reply.node.options.where((o) => o.article != null), hasLength(2));
+      expect(ask('heavy bleeding soaking', lib).ambiguous, isFalse);
+      // Crisis help is never replaced by a clarifying question.
+      expect(replyTo('i want to die', lib, const ChatContext(mode: LifeMode.cycling)).node.crisis, isTrue);
     });
   });
 
@@ -210,10 +251,12 @@ void main() {
       final fake = await pumpShell(tester, regularSnapshot(), size: const Size(390, 1400));
       showLogger(tester.element(find.byType(HomeShell)), day: today);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('tile-sym:Headache'), skipOffstage: false).first, warnIfMissed: false);
+      // Narrow the logger to Symptoms so the tile and its details chip are both on screen.
+      await tester.tap(find.byWidgetPredicate((w) => w is LaineChip && w.label == 'Symptoms').first);
       await tester.pumpAndSettle();
-      final chip = find.byKey(const ValueKey('logger-detail-Headache'), skipOffstage: false);
-      await tester.ensureVisible(chip);
+      await tester.tap(find.byKey(const ValueKey('tile-sym:Headache')).first);
+      await tester.pumpAndSettle();
+      final chip = find.byKey(const ValueKey('logger-detail-Headache'));
       await tester.tap(chip);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('detail-sev-2')));

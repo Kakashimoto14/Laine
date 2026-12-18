@@ -18,6 +18,7 @@ import 'package:laine/ui/library_screen.dart';
 import 'package:laine/ui/logger_sheet.dart';
 import 'package:laine/ui/shell.dart';
 import 'package:laine/ui/symptom_history.dart';
+import 'package:laine/ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support.dart';
@@ -173,10 +174,12 @@ void main() {
       await tester.pumpAndSettle();
       showLogger(tester.element(find.byType(HomeShell)), day: today);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('tile-sym:Headache'), skipOffstage: false).first, warnIfMissed: false);
+      // Narrow the logger to Symptoms so the tile and its details chip are both on screen.
+      await tester.tap(find.byWidgetPredicate((w) => w is LaineChip && w.label == 'Symptoms').first);
       await tester.pumpAndSettle();
-      final chip = find.byKey(const ValueKey('logger-detail-Headache'), skipOffstage: false);
-      await tester.ensureVisible(chip);
+      await tester.tap(find.byKey(const ValueKey('tile-sym:Headache')).first);
+      await tester.pumpAndSettle();
+      final chip = find.byKey(const ValueKey('logger-detail-Headache'));
       await tester.pumpAndSettle();
       await _shot(tester, '11_logger_details_$t');
       await tester.tap(chip);
