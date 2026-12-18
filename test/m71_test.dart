@@ -7,6 +7,7 @@ import 'package:laine/data/repository.dart';
 import 'package:laine/data/database.dart';
 import 'package:laine/data/vault_service.dart';
 import 'package:laine/engine/ask.dart';
+import 'package:laine/engine/catalog.dart' show DayEntry;
 import 'package:laine/engine/chat.dart';
 import 'package:laine/engine/copy.dart';
 import 'package:laine/engine/models.dart';
@@ -192,6 +193,30 @@ void main() {
       snap = await repo.load();
       expect(snap.logs[502]?.symptoms ?? const [], isNot(contains('tag:Coffee')));
       await db.close();
+    });
+  });
+
+  group('Library content integrity (v0.7.1)', () {
+    final lib = AskLibrary.fromJson(File(libraryAssetPath).readAsStringSync());
+    test('Every article has sources, a check date and no claim of clinical review', () {
+      expect(lib.articles, hasLength(47));
+      for (final a in lib.articles) {
+        expect(a.sources, isNotEmpty, reason: a.id);
+        expect(a.checked, isNotNull, reason: a.id);
+        expect(a.review, isNot(ReviewStatus.clinicallyReviewed), reason: 'no OB-GYN has reviewed ${a.id} yet');
+      }
+      expect(lib.status.toLowerCase(), contains('pending ob-gyn review'));
+    });
+    test('Every article has a Filipino draft that is labelled as a draft', () {
+      for (final a in lib.articles) {
+        final tl = a.filipino;
+        expect(tl, isNotNull, reason: a.id);
+        expect(tl!.reviewed, isFalse, reason: a.id);
+        expect(tl.label, contains('draft'));
+        expect(tl.title.trim(), isNotEmpty, reason: a.id);
+        expect(tl.answer.trim(), isNotEmpty, reason: a.id);
+        expect(tl.points.length, a.points.length, reason: '${a.id}: same number of points as English');
+      }
     });
   });
 }
