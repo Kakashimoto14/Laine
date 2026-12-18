@@ -1,4 +1,4 @@
-# Laine security and privacy review (v0.6.0, updated for v0.7.0, December 2026)
+# Laine security and privacy review (v0.6.0, updated for v0.7.0 and v0.7.1, December 2026)
 
 Scope: the code in this repository at v0.6.0. This review was done by reading the code and
 checking it with CI guards. It is not a penetration test or a formal Data Privacy Act audit.
@@ -43,6 +43,39 @@ checking it with CI guards. It is not a penetration test or a formal Data Privac
   only what their scopes allow.
 - **No controls were weakened.** Recents hiding, PIN lock, decoy vault, the cipher check, the
   wrong-key test and the permission allowlist are unchanged.
+
+## v0.7.1 deeper assessment
+
+Each row says how it was checked. **Verified** means a test or CI guard runs on every build.
+**Code review** means it was read in the source but has no automated check. Nothing here
+replaces an independent security audit, which has not happened.
+
+| Area | What Laine does | How checked | Residual risk / needs independent audit |
+| --- | --- | --- | --- |
+| Local encryption | SQLite3MultipleCiphers database, random 256-bit key per vault | Verified: cipher check at open, wrong-key test, migration test on a real encrypted file | Cipher configuration and page-level crypto not audited by a third party |
+| Key management | DB keys and PIN hashes in flutter_secure_storage (Android Keystore-wrapped). The PIN gates the app; **it does not derive the database key** | Code review | Someone with root or forensic access to an unlocked phone and its keystore could decrypt without the PIN. Wrapping the key with a PIN-derived key would not add much with 4–6 digit PINs. Audit item |
+| PIN guessing | **New:** 5 wrong PINs → 30 s, 10 → 5 min, 15 → 15 min; persisted in the keystore; clock changes capped; decoy and real count together | Verified (m71 test) | An attacker who copies the keystore can still guess offline (10,000 values for 4 digits). Recommend 6-digit PINs |
+| Biometrics | Android BiometricPrompt unwraps the real-vault key; never opens the decoy; success resets the PIN counter | Code review + existing tests | Device-level biometric strength is the phone's |
+| Backups | .laine file: PBKDF2-HMAC-SHA256 (210,000 iterations) from a 12-word phrase, AES-256-GCM, header bound as AAD | Verified: known vectors, tamper and wrong-phrase tests; symptom details round-trip (m7) | Phrase strength is good (128-bit); file location is her choice |
+| Restore | Decrypts, validates, replaces the vault in one transaction | Verified (existing tests) | — |
+| Partner Mode | AES-256-GCM room blobs with room id as AAD; write token stored only as SHA-256; pairing handshake sealed with a PBKDF2 key from a 6-digit code; pairings expire in 10 min; 5 failed claims delete all pending pairings | Code review + crypto unit tests | **Main known weakness:** whoever operates the relay database (or holds its backups) can brute-force a 6-digit code against a pending handshake and get the room key. Database backups may keep a pairing longer than 10 minutes. Fix proposed: QR pairing with a 128-bit secret, or an asymmetric key exchange after claim. The failed-claim rule also lets anyone cancel everyone's pending pairings (denial of service). Audit item |
+| Data deletion | **Changed:** Delete everything now also erases the relay room (best effort, 8 s timeout) and the cached report PDF, then deletes both databases (with WAL/SHM) and every key | Code review; wipe covered by existing tests | Flash storage may keep old blocks, but they are encrypted and the key is gone (crypto-shredding). Offline, the relay copy stays until "stop sharing" can reach it; the partner still holds the room key for the last shared state |
+| Shared files | **New:** report PDFs left in the share cache are deleted after 10 minutes (on next launch) and on Delete everything | Code review | A receiving app keeps its own copy |
+| Clipboard | **New:** copied report text is marked sensitive (EXTRA_IS_SENSITIVE) | Code review (native) | Older keyboards may ignore the flag |
+| Keyboard learning | **New:** every text field sets `enableIMEPersonalizedLearning: false` | Verified by search in review; no test yet | Keyboards that ignore the flag can still learn |
+| Permissions | INTERNET, REQUEST_INSTALL_PACKAGES, POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED (+ biometric) | Verified: CI permission allowlist on the release APK | — |
+| Network | Only AppUpdater.kt (GitHub) and PartnerRelay.kt (Supabase) may open connections | Verified: CI source guard, non-GitHub URL guard | Guard is source-level; an audit should confirm at runtime (for example with a proxy) |
+| Update integrity | SHA-256 of the APK checked against the manifest; Android rejects an APK not signed with Laine's key | Code review + CI signing check | Manifest and APK share one origin (GitHub); the signing key is the real protection. Keep it offline |
+| Sensitive exposure | Recents thumbnail hidden (Android 13+); neutral reminder text; disguise icon; no logging of health data (no print/debugPrint in lib/) | Verified: search in review; reminder text test | Screenshots remain possible by design |
+| Cloud backup | allowBackup=false, data extraction rules exclude every domain | Verified: manifest in repo | — |
+
+### Needs an independent security audit before a wide launch
+
+1. Partner Mode pairing (relay-operator brute force; backup retention; denial of service).
+2. Keystore usage and behaviour on rooted or compromised phones.
+3. Runtime network behaviour of the release APK.
+4. The SQL relay functions (SECURITY DEFINER, input limits, rate limits).
+5. The native Kotlin layer (FileProvider paths, intents, update installer).
 
 ## Threat model (sensitive workflows)
 

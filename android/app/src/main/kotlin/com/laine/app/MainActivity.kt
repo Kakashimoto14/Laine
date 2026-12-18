@@ -39,6 +39,8 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppUpdater.cleanStaleFiles(this)
+        // A shared report is plain health data in the cache; keep it only briefly.
+        clearReports(olderThanMs = 10 * 60 * 1000L)
         // Health data never appears in the recent-apps thumbnail (Android 13+). Ordinary
         // screenshots stay possible, so she can still save her own report or a chart.
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
@@ -69,6 +71,10 @@ class MainActivity : FlutterFragmentActivity() {
                         result.success(null)
                     }
                     "getDisguise" -> result.success(isDisguised())
+                    "clearExports" -> {
+                        clearReports(0L)
+                        result.success(null)
+                    }
                     "copySensitive" -> {
                         copySensitive(call.arguments as? String ?: "")
                         result.success(null)
@@ -330,5 +336,11 @@ class MainActivity : FlutterFragmentActivity() {
             putBoolean(if (Build.VERSION.SDK_INT >= 33) android.content.ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE", true)
         }
         cm.setPrimaryClip(clip)
+    }
+
+    /** Deletes shared report PDFs in the cache that are older than [olderThanMs]. */
+    private fun clearReports(olderThanMs: Long) {
+        val cutoff = System.currentTimeMillis() - olderThanMs
+        File(cacheDir, "reports").listFiles()?.forEach { if (it.lastModified() <= cutoff) it.delete() }
     }
 }

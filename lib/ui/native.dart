@@ -220,3 +220,14 @@ Future<void> copySensitive(String text) async {
     await Clipboard.setData(ClipboardData(text: text));
   }
 }
+
+/// Deletes report PDFs left in the app cache for sharing (used by "Delete everything").
+Future<void> clearExports() async {
+  try {
+    await _native.invokeMethod<void>('clearExports');
+  } on MissingPluginException {
+    // Not on Android.
+  } on PlatformException {
+    // Nothing to delete.
+  }
+}

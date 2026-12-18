@@ -44,7 +44,7 @@ class PartnerModeCard extends ConsumerWidget {
     } else if (!st.linked) {
       children.addAll([
         Text(
-          'Your partner sees only what you choose: your phase, mood and comfort signals. Notes, intimacy entries and private logs are never shared. The relay stores only encrypted data it cannot read.',
+          'Your partner sees only what you choose: your phase, mood and comfort signals. Notes, intimacy entries and private logs are never shared. The relay stores only encrypted data. Pair in person: the 6-digit code works for 10 minutes.',
           style: TextStyle(fontSize: 14.5, height: 1.45, color: c.ink),
         ),
         const SizedBox(height: 12),
