@@ -325,6 +325,8 @@ class _DayCell extends StatelessWidget {
     final numColor = logged ? (selected ? c.roseInk : c.onRose) : predicted ? c.roseInk : (selected ? c.onRose : c.ink);
     Widget number = Text(
       '${dayOfMonth(day)}',
+      maxLines: 1,
+      softWrap: false,
       style: TextStyle(
         fontSize: 16,
         fontWeight: FontWeight.w600,
@@ -336,11 +338,13 @@ class _DayCell extends StatelessWidget {
       width: 32,
       height: 32,
       alignment: Alignment.center,
+      padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: logged ? (selected ? c.onRose : c.roseSolid) : predicted ? c.roseTint : null,
       ),
-      child: number,
+      // Large system text must shrink the date to fit the circle, never cut "15" down to "1".
+      child: FittedBox(fit: BoxFit.scaleDown, child: number),
     );
     if (predicted) {
       number = CustomPaint(foregroundPainter: _DashedRing(c.rose), child: number);
@@ -363,13 +367,17 @@ class _DayCell extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
               weekdayShort(day).substring(0, 2),
+              maxLines: 1,
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
                 color: selected ? c.onRose : (isToday ? c.roseInk : c.mute),
               ),
+            ),
             ),
             const SizedBox(height: 4),
             number,

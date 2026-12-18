@@ -602,6 +602,30 @@ Six 640 × 640 WebP renders (q82, about 20 KB each) in `assets/visuals/cycle/`. 
 ### 11.4 QA
 - A `screens` CI job renders the real screens (Roboto and Material icons loaded) in Dawn and Dusk at 393 dp and publishes them to the `qa/screens` branch. These are **test-engine renders**, not screenshots from a phone. They catch layout, clipping and contrast problems, but they do not replace testing on a real device.
 
+## 12. v0.7.1 (v3.0): hardening and real-device validation
+
+No major features. Fixes come from screenshots taken on a Redmi Note 14 Pro 5G (HyperOS 3)
+and from a deeper review. Evidence for each check, and what is still missing, is in
+`docs/VALIDATION_v0.7.1.md`.
+
+### 12.1 Fixes from the phone
+- **Estimated period days.** When only day 1 of a period is logged, days 2–5 read "Period · Day N (estimated)" with "Still bleeding? Log today's flow", the arc shows a faint estimate instead of a one-day stub, and the calendar says "Period likely, not logged" instead of "Nothing logged". The hero says "Next period around …" so it is not confused with the current one.
+- **Ask Laine.** Greetings, thanks, help and goodbye get a friendly reply with topics, not a see-a-doctor message. Vague period questions in English or Taglish ("bakit ganon ang regla ko?") get "Which one?" with late, heavy, cramps, color, irregular and spotting. Crisis help still comes first. Article cards and the reader can show the Filipino draft, labelled as a draft.
+- **Layout.** "Cycle day N" never splits across lines; library topic tiles are equal height; the calendar selection is a ring only; the logger's category bar fades at the edge; dates in the week strip and calendar shrink to fit at very large text instead of being cut off.
+- **Symptoms.** Long-press any symptom to add severity, time and a note.
+
+### 12.2 Privacy and security
+- PIN attempt limits: 5 wrong → 30 s, 10 → 5 min, 15+ → 15 min, kept across restarts.
+- Report text is copied as sensitive, so Android hides it from clipboard previews. Text fields turn off keyboard learning.
+- Delete everything also removes cached report files and revokes the partner room. Cached reports older than 10 minutes are cleared on start.
+- A full privacy notice in You, and `docs/PRIVACY_NOTICE.md`, `docs/PH_DATA_PRIVACY_REVIEW.md`. Both say they need a lawyer's review.
+
+### 12.3 Content
+- All 47 articles have sources and were claim-checked (14 sentences changed); every article has a Filipino draft. `docs/OBGYN_REVIEW_PACKET.md` is ready for a clinician. No clinical review has happened.
+
+### 12.4 Integrations
+- Wearables are not implemented. `docs/WEARABLE_INTEGRATION_PROPOSAL.md` proposes an optional, read-only, on-device Health Connect import of temperature, pending a decision and a check of what Mi Fitness writes.
+
 ---
 
 ## Assumptions and verification

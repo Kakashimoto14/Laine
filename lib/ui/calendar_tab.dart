@@ -381,13 +381,20 @@ class _CalDay extends StatelessWidget {
             ? Border.all(color: c.roseSolid, width: 2)
             : (edit && !future && !logged ? Border.all(color: c.line) : null),
       ),
-      child: Text('${dayOfMonth(day)}',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: predicted ? FontWeight.w700 : FontWeight.w600,
-            color: numColor,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          )),
+      padding: const EdgeInsets.all(2),
+      // Shrinks with very large system text instead of wrapping "15" out of the circle.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text('${dayOfMonth(day)}',
+            maxLines: 1,
+            softWrap: false,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: predicted ? FontWeight.w700 : FontWeight.w600,
+              color: numColor,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            )),
+      ),
     );
     if (predicted) circle = CustomPaint(foregroundPainter: _DashedCircle(c.rose), child: circle);
     // Selection is a ring outside the day's circle, so it reads clearly on period, predicted
