@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/catalog.dart';
-import '../engine/copy.dart' show Tone;
+import '../engine/copy.dart' show Tone, periodLikelyUnlogged;
 import '../engine/dates.dart';
 import '../engine/models.dart';
 import '../engine/rules.dart' show moodWeightLabels;
@@ -32,6 +32,8 @@ String? dayStatus({required int day, required int today, required List<int> star
   if (past.isNotEmpty && day <= today) parts.add('Cycle day ${day - past.last + 1}');
   if (isBleeding(day)) {
     parts.add('Period logged');
+  } else if (day <= today && periodLikelyUnlogged(day, starts, isBleeding)) {
+    parts.add('Period likely, not logged');
   } else if (predicted != null && day > today && day >= predicted.lo && day <= predicted.hi) {
     parts.add(day == predicted.mid ? 'Period most likely (estimate)' : 'Period may start (estimate)');
   } else if (fertile != null && day >= fertile.lo && day <= fertile.hi) {
@@ -409,7 +411,8 @@ class _CalDay extends StatelessWidget {
         child: Container(
           height: 48,
           margin: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
-          decoration: BoxDecoration(color: selected ? c.roseTint.withValues(alpha: 0.6) : null, borderRadius: BorderRadius.circular(16)),
+          // The ring alone marks the selected day; a tinted square behind it looked like a
+          // rendering glitch on device (v0.7.1).
           child: Stack(alignment: Alignment.center, children: [
             circle,
             if (fertile)

@@ -207,10 +207,19 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
             onChanged: (v) => setState(() => _query = v),
           ),
           const SizedBox(height: 8),
-          SizedBox(
+          // The right edge fades so a cut-off category reads as "scroll for more".
+          ShaderMask(
+            shaderCallback: (r) => const LinearGradient(
+              colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+              stops: [0, 0.88, 1],
+            ).createShader(r),
+            blendMode: BlendMode.dstIn,
+            child: SizedBox(
             height: 48,
             child: ListView(
+              key: const ValueKey('logger-categories'),
               scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(right: 32),
               children: [
                 for (final (id, name) in <(LogCategory?, String)>[(null, 'All'), ...cats.map((x) => (x.id, x.name))]) ...[
                   LaineChip(label: name, on: _cat == id, onTap: () => setState(() => _cat = id)),
@@ -218,6 +227,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
                 ],
               ],
             ),
+          ),
           ),
         ]),
       ),

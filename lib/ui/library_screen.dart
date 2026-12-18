@@ -103,7 +103,10 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
       body = Center(child: Text('Loading…', style: TextStyle(fontSize: 15, color: c.mute)));
     } else if (browsing) {
       final started = all.where((a) => prog(a) == 1).toList();
-      final featured = started.isNotEmpty ? started.first : all.firstWhere((a) => prog(a) == 0, orElse: () => all.first);
+      // "Start here" picks an unread article that has sources; "Continue reading" is hers.
+      final featured = started.isNotEmpty
+          ? started.first
+          : all.firstWhere((a) => prog(a) == 0 && a.sources.isNotEmpty, orElse: () => all.first);
       body = ListView(
         key: const ValueKey('library-browse'),
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
@@ -112,22 +115,29 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
           const SizedBox(height: 20),
           Semantics(header: true, child: Text('Topics', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink))),
           const SizedBox(height: 10),
-          LayoutBuilder(builder: (context, box) {
-            final w = (box.maxWidth - 10) / 2;
-            return Wrap(spacing: 10, runSpacing: 10, children: [
-              for (final b in branches)
-                SizedBox(
-                  width: w,
-                  child: _TopicTile(
-                    key: ValueKey('library-branch-$b'),
-                    branch: b,
-                    total: all.where((a) => a.branch == b).length,
-                    read: all.where((a) => a.branch == b && prog(a) >= 2).length,
-                    onTap: () => _openBranch(b),
-                  ),
-                ),
-            ]);
-          }),
+          // Two tiles per row, equal height within a row, so a two-line topic name does not
+          // leave its neighbour short (seen on device, v0.7.1).
+          for (var i = 0; i < branches.length; i += 2)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  for (final b in [branches[i], if (i + 1 < branches.length) branches[i + 1]]) ...[
+                    if (b != branches[i]) const SizedBox(width: 10),
+                    Expanded(
+                      child: _TopicTile(
+                        key: ValueKey('library-branch-$b'),
+                        branch: b,
+                        total: all.where((a) => a.branch == b).length,
+                        read: all.where((a) => a.branch == b && prog(a) >= 2).length,
+                        onTap: () => _openBranch(b),
+                      ),
+                    ),
+                  ],
+                  if (i + 1 >= branches.length) ...[const SizedBox(width: 10), const Expanded(child: SizedBox())],
+                ]),
+              ),
+            ),
         ],
       );
     } else if (shown.isEmpty) {

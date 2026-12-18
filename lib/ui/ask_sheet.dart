@@ -277,7 +277,8 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
         _addNode(chatNode(o.next!, _context()));
       } else if (o.article != null) {
         final picked = [for (final a in _library) if (a.id == o.article) a];
-        _addNode(const ChatNode('picked', 'Here it is:', options: [anotherTopic]), found: picked);
+        final lastUser = _msgs.lastWhere((m) => m.user, orElse: () => _Msg.user('')).text;
+        _addNode(ChatNode('picked', looksFilipino(lastUser) ? 'Heto:' : 'Here it is:', options: const [anotherTopic]), found: picked);
       } else if (o.action == ChatAction.restart) {
         final ctx = _context();
         _addBot(_Msg.bot('What else can I help with?', options: starterTopics(ctx), starter: true));

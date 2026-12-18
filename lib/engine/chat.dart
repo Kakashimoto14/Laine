@@ -326,11 +326,96 @@ class ChatReply {
   final List<LibraryArticle> articles;
 }
 
-/// Answers free text: crisis help first, then a matching guided topic, then library articles.
+/// Short social messages that deserve a social reply, not a library search.
+enum SmallTalk { greet, thanks, help, bye }
+
+String _plain(String t) => t.toLowerCase().replaceAll(RegExp(r"[^a-z0-9ñ' ]+"), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+
+const _greetings = {
+  'hi', 'hii', 'hiii', 'hello', 'helo', 'hellow', 'hey', 'heyy', 'yo', 'uy', 'hoy', 'good morning', 'good afternoon',
+  'good evening', 'morning', 'gm', 'kumusta', 'kamusta', 'musta', 'kumusta ka', 'kamusta ka', 'magandang umaga',
+  'magandang hapon', 'magandang gabi', 'hi po', 'hello po', 'helo po', 'hey there',
+};
+const _thanks = {'thanks', 'thank you', 'thankyou', 'ty', 'thx', 'tnx', 'tysm', 'salamat', 'salamat po', 'maraming salamat', 'thanks laine', 'thank you laine', 'ok thanks', 'ok salamat'};
+const _help = {
+  'help', 'tulong', 'help me', 'tulungan mo ako', 'what can you do', 'who are you', 'what are you', 'sino ka', 'ano ka',
+  'ano kaya mo', 'ano ang kaya mo', 'paano ka gamitin', 'how do you work', 'what do you know',
+};
+const _bye = {'bye', 'goodbye', 'bye bye', 'babye', 'paalam', 'sige', 'sige po', 'ok bye', 'see you', 'good night', 'goodnight'};
+
+SmallTalk? smallTalkOf(String text) {
+  var p = _plain(text);
+  for (final tail in [' laine', ' po']) {
+    if (p.endsWith(tail) && p.length > tail.length) p = p.substring(0, p.length - tail.length).trim();
+  }
+  if (p.isEmpty || p.split(' ').length > 5) return null;
+  if (_greetings.contains(p)) return SmallTalk.greet;
+  if (_thanks.contains(p)) return SmallTalk.thanks;
+  if (_help.contains(p)) return SmallTalk.help;
+  if (_bye.contains(p)) return SmallTalk.bye;
+  return null;
+}
+
+/// Words that say "something about my period" without saying what.
+const _vagueWords = {
+  'period', 'periods', 'regla', 'mens', 'menstruation', 'menses', 'cycle', 'why', 'whys', 'bakit', 'ganon', 'ganun',
+  'ganito', 'ganyan', 'normal', 'okay', 'problem', 'weird', 'strange', 'wrong', 'iba', 'kakaiba', 'mine', 'happening',
+  'nangyayari', 'something', 'about', 'like', 'this', 'that', 'with', 'the', 'and', 'what', 'ano', 'ang', 'ko', 'kong',
+  'akin', 'aking', 'ako', 'my', 'is', 'it', 'me', 'am', 'are', 'ba', 'po', 'na', 'sa', 'ng', 'mo', 'yung', 'yong',
+  'ganyan', 'ganoon', 'lately', 'ngayon', 'month', 'buwan', 'this month', 'parang', 'diba',
+};
+const _periodWords = {'period', 'periods', 'regla', 'mens', 'menstruation', 'menses', 'cycle'};
+
+/// True for "why is my period like that?" style questions: about the period, but no detail.
+bool isVaguePeriodQuestion(String text) {
+  final words = _plain(text).split(' ').where((w) => w.isNotEmpty).toList();
+  if (words.isEmpty || words.length > 10) return false;
+  return words.any(_periodWords.contains) && words.every(_vagueWords.contains);
+}
+
+ChatNode _smallTalkNode(SmallTalk t, bool fil, ChatContext c) => switch (t) {
+      SmallTalk.greet => ChatNode(
+          'greet',
+          fil
+              ? 'Hi! Ako si Laine. Kaya kong ipaliwanag ang regla, sintomas, sex, kontrasepsiyon at pagbubuntis, mula sa library na nasa phone mo. Ano ang gusto mong malaman?'
+              : "Hi! I'm Laine. I can explain periods, symptoms, sex, contraception and pregnancy, from a library on your phone. What's on your mind?",
+          options: starterTopics(c),
+        ),
+      SmallTalk.thanks => ChatNode('thanks', fil ? 'Walang anuman. Nandito lang ako.' : "You're welcome. I'm here whenever you need me.",
+          options: const [_another]),
+      SmallTalk.help => ChatNode(
+          'help',
+          fil
+              ? 'Magtanong sa sarili mong salita, sa English o Taglish, o pumili ng paksa. Sumasagot ako mula sa health library sa phone mo. Hindi ako doktor at hindi ako nagda-diagnose.'
+              : "Ask in your own words, in English or Taglish, or pick a topic. I answer from the health library on your phone. I'm not a doctor and I don't diagnose.",
+          options: starterTopics(c),
+        ),
+      SmallTalk.bye => ChatNode('bye', fil ? 'Ingat ka. Nasa phone mo lang ang lahat ng ito.' : 'Take care. Everything here stays on your phone.',
+          options: const [_another]),
+    };
+
+ChatNode _vaguePeriodNode(bool fil) => ChatNode(
+      'clarify-period',
+      fil ? 'Ano ang kakaiba sa regla mo? Piliin ang pinakamalapit:' : 'What about your period feels different? Pick the closest:',
+      options: [
+        ChatOption(fil ? 'Atrasado o hindi dumating' : 'Late or missed', next: 'late'),
+        ChatOption(fil ? 'Malakas o matagal' : 'Heavy or long', article: 'heavy'),
+        ChatOption(fil ? 'Masakit' : 'Painful', article: 'cramps'),
+        ChatOption(fil ? 'Kulay o buo-buong dugo' : 'Color or clots', article: 'color'),
+        ChatOption(fil ? 'Iba-iba ang petsa' : 'Comes at different times', article: 'irregular'),
+        ChatOption(fil ? 'Spotting sa pagitan' : 'Spotting between periods', article: 'spotting'),
+        _another,
+      ],
+    );
+
+/// Answers free text: crisis help first, then small talk, then a matching guided topic,
+/// then library articles.
 ChatReply replyTo(String text, List<LibraryArticle> library, ChatContext c) {
   if (isCrisisQuestion(text)) return ChatReply(node: chatNodes['crisis']!);
   final q = normalizeTaglish(text).toLowerCase();
   final fil = looksFilipino(text);
+  if (smallTalkOf(text) case final t?) return ChatReply(node: _smallTalkNode(t, fil || _plain(text).contains(RegExp(r'kumusta|kamusta|musta|salamat|paalam|magandang|tulong|sino ka|sige')), c));
+  if (isVaguePeriodQuestion(text)) return ChatReply(node: _vaguePeriodNode(fil || _plain(text).contains(RegExp(r'regla|bakit|ganon|ganun|ganito|ko\b'))));
   final res = ask(text, library);
   final found = res.results;
   String? topic;
@@ -349,8 +434,8 @@ ChatReply replyTo(String text, List<LibraryArticle> library, ChatContext c) {
       node: ChatNode(
           'none',
           fil
-              ? 'Wala pa ito sa library ko. Mas mabuting itanong ito sa doktor, midwife o pharmacist.'
-              : "That isn't in my library yet. A doctor, midwife or pharmacist is the best next step for this question.",
+              ? 'Hindi ko ito nahanap sa library ko. Subukan ang ibang salita o pumili ng paksa. Kung may ikinababahala ka, makakatulong ang doktor, midwife o pharmacist.'
+              : "I couldn't find that in my library. Try other words, or pick a topic. If something worries you, a doctor, midwife or pharmacist can help.",
           options: options),
     );
   }

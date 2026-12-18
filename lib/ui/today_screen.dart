@@ -561,6 +561,9 @@ class _Hero extends ConsumerWidget {
       if (snap.mode != LifeMode.teen && p.fertile != null)
         ArcSegment(p.fertile!.lo - anchor + 1, p.fertile!.hi - anchor + 1, c.sage),
       ArcSegment(next.lo - anchor + 1, next.hi - anchor + 1, c.rose.withValues(alpha: 0.35)),
+      // Only the first day logged: show the likely rest of the period as a soft band, so a
+      // lone one-day stub under the marker does not read as a strange pin shape (device, v0.7.1).
+      if (logged == 1) ArcSegment(2, 5, c.rose.withValues(alpha: 0.4)),
       ArcSegment(1, bleedLen, c.rose, roundCap: true),
     ];
     return CustomPaint(
@@ -978,8 +981,12 @@ class _BodyToday extends StatelessWidget {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text('See inside your cycle · Day $cd',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.roseInk)),
+                      // Title and day on separate lines, so "Day 2" never breaks apart.
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('See inside your cycle', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.roseInk)),
+                        const SizedBox(height: 2),
+                        Text('Cycle day\u00A0$cd', style: TextStyle(fontSize: 13.5, color: c.mute)),
+                      ]),
                     ),
                     Icon(Icons.chevron_right, color: c.mute),
                   ]),

@@ -31,6 +31,23 @@ class PhaseInfo {
 bool isLongGap(int? cycleDay, int typical) => cycleDay != null && cycleDay > math.max(45, (1.6 * typical).round());
 
 /// Display phase for a day (UI only; the engine's statistics use [phaseOf]).
+/// True on days 2–5 of a cycle when only the first day of the period was logged: she is
+/// probably still bleeding but has not logged it. Once she has logged two or more days and
+/// stopped, the period has ended and this is false.
+bool periodLikelyUnlogged(int day, List<int> starts, bool Function(int day) isBleeding) {
+  if (isBleeding(day)) return false;
+  final before = starts.where((x) => x <= day).toList()..sort();
+  if (before.isEmpty) return false;
+  final s = before.last;
+  final cd = day - s + 1;
+  if (cd < 2 || cd > 5) return false;
+  var run = 0;
+  for (var x = s; x < day && isBleeding(x); x++) {
+    run++;
+  }
+  return run <= 1;
+}
+
 PhaseInfo uiPhase({
   required int day,
   required List<int> starts,
@@ -52,7 +69,7 @@ PhaseInfo uiPhase({
   if (p.fertile != null && p.fertile!.contains(day)) return PhaseInfo(UiPhase.fertile, cd);
   if (cd != null && cd > typ - 7) return PhaseInfo(UiPhase.premenstrual, cd);
   if (cd != null && cd > typ - 12) return PhaseInfo(UiPhase.luteal, cd);
-  if (cd != null && cd <= 5) return PhaseInfo(UiPhase.period, cd, bleedDay: cd);
+  if (cd != null && periodLikelyUnlogged(day, starts, isBleeding)) return PhaseInfo(UiPhase.period, cd, bleedDay: cd);
   return PhaseInfo(UiPhase.follicular, cd);
 }
 
@@ -216,12 +233,15 @@ HeroCopy heroFor({
       : day <= next.hi
           ? 'Could start any day · Window ${fmtRange(next.lo, next.hi)}'
           : 'Window was ${fmtRange(next.lo, next.hi)}';
+  // Expected period days that are not logged yet: the dates here are an estimate, and the
+  // headline is about the NEXT period, so say both plainly (device feedback, v0.7.1).
+  final unloggedPeriod = u.phase == UiPhase.period;
   return HeroCopy(
     tone: teenMid ? Tone.sage : phaseTone[u.phase]!,
-    eyebrow: eyebrow,
-    // Two centered lines inside the arc ("Period around\nJan 15").
-    head: 'Period around\n${fmtDay(next.mid)}',
-    sub: sub,
+    eyebrow: unloggedPeriod && u.cycleDay != null ? 'Period · Day ${u.cycleDay} (estimated)' : eyebrow,
+    // Two centered lines inside the arc ("Next period\naround Jan 15").
+    head: 'Next period\naround ${fmtDay(next.mid)}',
+    sub: unloggedPeriod ? "Still bleeding? Log today's flow" : sub,
     cta: HeroCta.logPeriod,
     phase: u,
   );
