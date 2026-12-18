@@ -41,6 +41,21 @@ records its sources and review state, and the app shows that state under every a
 5. Re-check sources every 12 months, or whenever guidance changes. In 2026, for example, PCOS
    was renamed PMOS, and the `pcos` article was updated.
 
+## v0.7.0 source pass (18 December 2026)
+
+Five articles had sources that only partly supported them. Each was re-checked against the
+page itself and re-sourced:
+
+| Article | Before | After |
+| --- | --- | --- |
+| `products` | ACOG CO 651 only | + FDA, *The Facts on Tampons and Tampon Safety*. Text corrected to FDA wording: change tampons every 4 to 8 hours, never more than 8. The unsourced "pads every 4–6 hours" and "cup every 12 hours" lines were replaced by "when they feel full" and "as its instructions say". |
+| `lowmood` | AAFP PMS/PMDD | WHO, *Depressive disorder (depression)* fact sheet |
+| `pelvic` | AAFP dysmenorrhea + WHO endometriosis | NHS, *Ovulation pain* + WHO endometriosis |
+| `pregwarn` | NHS baby movements only | + CDC, *Urgent Maternal Warning Signs* (covers every sign listed) |
+| `color` | NHS vaginal discharge only | + Cleveland Clinic, *What does the color of your period mean?* |
+
+Library file version 5.
+
 ## Current queue (December 2026)
 
 - 39 articles: `sources-linked`, awaiting OB-GYN review.

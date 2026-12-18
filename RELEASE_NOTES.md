@@ -2,6 +2,13 @@
 
 The in-app updater shows the section for the version being installed (one line per item).
 
+## v0.7.0
+- Rate symptoms, add when and a note, and see each symptom's history.
+- Condition diaries for PMOS, endometriosis, fibroids, PMDD and perimenopause.
+- Laine has new moods and reacts to what you do.
+- Ask understands typos and Filipino verb forms.
+- A calmer Today, library and calendar.
+
 ## v0.6.0
 - Meet Laine, your animated assistant: it listens, thinks and talks.
 - New minimalist logo and app icon.

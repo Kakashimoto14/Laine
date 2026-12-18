@@ -388,6 +388,16 @@ class _CalDay extends StatelessWidget {
           )),
     );
     if (predicted) circle = CustomPaint(foregroundPainter: _DashedCircle(c.rose), child: circle);
+    // Selection is a ring outside the day's circle, so it reads clearly on period, predicted
+    // and plain days alike (a tinted square disappeared behind a filled period circle).
+    if (selected) {
+      circle = Container(
+        key: const ValueKey('cal-selected-ring'),
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.ink, width: 2)),
+        child: circle,
+      );
+    }
     return Semantics(
       button: true,
       selected: selected,
@@ -399,7 +409,7 @@ class _CalDay extends StatelessWidget {
         child: Container(
           height: 48,
           margin: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
-          decoration: BoxDecoration(color: selected ? c.roseTint : null, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: selected ? c.roseTint.withValues(alpha: 0.6) : null, borderRadius: BorderRadius.circular(16)),
           child: Stack(alignment: Alignment.center, children: [
             circle,
             if (fertile)

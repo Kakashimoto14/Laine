@@ -102,6 +102,34 @@ void main() {
     });
   });
 
+  group('Backups carry symptom details', () {
+    test('Export and import keep severity, time and note; old backups without them still import', () async {
+      final dir = await Directory.systemTemp.createTemp('laine_m7b');
+      addTearDown(() => dir.delete(recursive: true));
+      final a = openEncryptedDatabase(File('${dir.path}/a.db'), 'ef' * 32);
+      await LaineRepository(a).saveDay(const DayEntry(
+          DayLog(day: 300, symptoms: ['Acne'], details: {'Acne': SymptomDetail(severity: 1, timeOfDay: 'all day', note: 'chin')}), null));
+      final snap = await LaineRepository(a).exportVault();
+      await a.close();
+      final b = openEncryptedDatabase(File('${dir.path}/b.db'), '12' * 32);
+      await LaineRepository(b).importVault(snap);
+      final d = (await LaineRepository(b).load()).logs[300]!.details['Acne']!;
+      expect((d.severity, d.timeOfDay, d.note), (1, 'all day', 'chin'));
+      // A v0.6.0 backup has no time_of_day or note keys.
+      final old = Map<String, Object?>.from(snap);
+      final tables = Map<String, Object?>.from(old['tables']! as Map);
+      tables['symptom_entries'] = [
+        for (final r in tables['symptom_entries']! as List) Map<String, Object?>.from(r as Map)..remove('timeOfDay')..remove('note'),
+      ];
+      old['tables'] = tables;
+      await LaineRepository(b).importVault(old);
+      final o = (await LaineRepository(b).load()).logs[300]!;
+      expect(o.symptoms, ['Acne']);
+      expect(o.details['Acne']!.timeOfDay, isNull);
+      await b.close();
+    });
+  });
+
   group('Symptom details in the logger draft', () {
     test('Unticking a symptom drops its details; details only exist for picked symptoms', () {
       const log = DayLog(day: 10, symptoms: ['Cramps'], details: {'Cramps': SymptomDetail(severity: 1, note: 'x')});
