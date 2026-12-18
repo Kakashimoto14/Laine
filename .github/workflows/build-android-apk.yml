@@ -360,7 +360,7 @@ jobs:
           cd emu
           git config user.name "laine-ci"
           git config user.email "ci@users.noreply.github.com"
-          mkdir -p emulator && cp "$SRC"/launch.png emulator/ && cp "$SRC"/crashes.txt emulator/ 2>/dev/null || true
+          mkdir -p emulator && cp "$SRC"/*.png emulator/ && cp "$SRC"/summary.txt emulator/ 2>/dev/null || true
           echo "${GITHUB_SHA}" > emulator/SOURCE_COMMIT.txt
           git add -A
           git commit -q -m "emulator launch for ${GITHUB_SHA::7}" || exit 0

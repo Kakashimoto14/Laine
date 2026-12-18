@@ -78,7 +78,7 @@ void main() {
           final m = center + Offset(math.cos(a), math.sin(a)) * (140 * k);
           expect(_distToRect(m, text), greaterThan(markerR), reason: 'angle step $i at $w px');
         }
-        expect(find.textContaining('Period around'), findsOneWidget);
+        expect(find.textContaining('Next period'), findsOneWidget);
       });
     }
   });

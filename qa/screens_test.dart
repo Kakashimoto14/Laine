@@ -57,7 +57,7 @@ Future<void> _shot(WidgetTester tester, String name) async {
   await expectLater(find.byKey(const ValueKey('qa-root')), matchesGoldenFile('screens/$name.png'));
 }
 
-Widget _app(VaultSnapshot snap, {required bool dusk, Widget home = const HomeShell(), FakeSession? fake}) => ProviderScope(
+Widget _app(VaultSnapshot snap, {required bool dusk, Widget home = const HomeShell(), FakeSession? fake, double textScale = 1}) => ProviderScope(
       overrides: [
         sessionProvider.overrideWith(() => fake ?? FakeSession(unlocked(snap, dusk: dusk))),
         todayProvider.overrideWithValue(today),
@@ -68,6 +68,9 @@ Widget _app(VaultSnapshot snap, {required bool dusk, Widget home = const HomeShe
           debugShowCheckedModeBanner: false,
           theme: LaineTheme.of(dusk: dusk),
           themeAnimationDuration: Duration.zero,
+          builder: textScale == 1
+              ? null
+              : (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)), child: child!),
           home: home,
         ),
       ),
@@ -193,6 +196,16 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('history-item-Cramps')));
       await tester.pumpAndSettle();
       await _shot(tester, '13_symptom_history_$t');
+    });
+
+    testWidgets('large text $t', (tester) async {
+      for (final scale in [1.3, 2.0]) {
+        _size(tester, height: 1600);
+        await tester.pumpWidget(_app(regularSnapshot(), dusk: dusk, textScale: scale));
+        await tester.pumpAndSettle();
+        await _shot(tester, '15_today_text${(scale * 100).round()}_$t');
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     testWidgets('calendar period day $t', (tester) async {

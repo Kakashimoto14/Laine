@@ -40,7 +40,7 @@ void main() {
       final s = regularSnapshot(endOffset: 12);
       final m = TodayModel.from(s, today);
       final h = heroFor(mode: s.mode, p: m.prediction, day: today, starts: s.starts, isBleeding: s.isBleeding);
-      expect(h.head, startsWith('Period around\n'));
+      expect(h.head, startsWith('Next period\naround '));
     });
   });
 

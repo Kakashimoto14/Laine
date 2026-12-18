@@ -18,7 +18,9 @@ import '../engine/predictor.dart';
 import '../engine/reminders.dart';
 import '../engine/report.dart';
 import '../engine/rules.dart';
+import '../partner/partner_crypto.dart' show PartnerRoom;
 import '../ui/native.dart' as native;
+import 'partner_state.dart' show partnerRelayProvider;
 import 'ui_state.dart';
 
 enum SessionPhase { booting, setup, locked, unlocked }
@@ -160,7 +162,10 @@ class SessionNotifier extends Notifier<SessionState> {
     return res;
   }
 
-  /// Returns false for a wrong PIN.
+  /// Time left before another PIN may be tried.
+  Future<Duration> pinLockoutRemaining() => _vault.lockoutRemaining();
+
+  /// Returns false for a wrong PIN. Throws [PinLockedOut] while wrong-PIN throttling is on.
   Future<bool> unlock(String pin) async {
     final v = await _vault.unlock(pin);
     if (v == null) return false;
@@ -330,7 +335,22 @@ class SessionNotifier extends Notifier<SessionState> {
 
   /// Deletes both vaults and every key. Returns to first-time setup.
   Future<void> deleteEverything() async {
+    // While the write token still exists, erase the encrypted Partner Mode copy on the relay
+    // (best effort: offline, it stays there, unreadable to the relay, until it expires).
+    try {
+      final roomJson = await ref.read(appPrefsProvider).partnerRoom();
+      if (roomJson != null) {
+        final room = PartnerRoom.fromJson(roomJson);
+        if (room.writeTokenHex != null) {
+          await ref.read(partnerRelayProvider).revoke(room.roomId, room.writeTokenHex!).timeout(const Duration(seconds: 8));
+        }
+      }
+    } on Object {
+      // Never block deletion on the network.
+    }
     _repo = null;
+    // Shared report PDFs sit in the app cache until the next share; remove them too.
+    await native.clearExports();
     await native.biometricClear();
     await native.scheduleReminders('[]');
     if (state.disguised) await native.setLauncherDisguise(false);

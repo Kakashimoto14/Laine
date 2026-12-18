@@ -19,12 +19,12 @@ Future<void> showLibrary(BuildContext context) => showLaineSheet<void>(
     );
 
 /// Opens one article in the reader.
-Future<void> showArticle(BuildContext context, LibraryArticle a) => showLaineSheet<void>(
+Future<void> showArticle(BuildContext context, LibraryArticle a, {bool filipino = false}) => showLaineSheet<void>(
       context,
       title: a.branch.isEmpty ? 'Article' : a.branch,
       full: true,
       scroll: false,
-      builder: (_) => ArticleReader(article: a),
+      builder: (_) => ArticleReader(article: a, filipino: filipino),
     );
 
 /// A calm icon per library category (used in browse tiles and the reader eyebrow).
@@ -103,7 +103,10 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
       body = Center(child: Text('Loading…', style: TextStyle(fontSize: 15, color: c.mute)));
     } else if (browsing) {
       final started = all.where((a) => prog(a) == 1).toList();
-      final featured = started.isNotEmpty ? started.first : all.firstWhere((a) => prog(a) == 0, orElse: () => all.first);
+      // "Start here" picks an unread article that has sources; "Continue reading" is hers.
+      final featured = started.isNotEmpty
+          ? started.first
+          : all.firstWhere((a) => prog(a) == 0 && a.sources.isNotEmpty, orElse: () => all.first);
       body = ListView(
         key: const ValueKey('library-browse'),
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
@@ -112,22 +115,29 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
           const SizedBox(height: 20),
           Semantics(header: true, child: Text('Topics', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink))),
           const SizedBox(height: 10),
-          LayoutBuilder(builder: (context, box) {
-            final w = (box.maxWidth - 10) / 2;
-            return Wrap(spacing: 10, runSpacing: 10, children: [
-              for (final b in branches)
-                SizedBox(
-                  width: w,
-                  child: _TopicTile(
-                    key: ValueKey('library-branch-$b'),
-                    branch: b,
-                    total: all.where((a) => a.branch == b).length,
-                    read: all.where((a) => a.branch == b && prog(a) >= 2).length,
-                    onTap: () => _openBranch(b),
-                  ),
-                ),
-            ]);
-          }),
+          // Two tiles per row, equal height within a row, so a two-line topic name does not
+          // leave its neighbour short (seen on device, v0.7.1).
+          for (var i = 0; i < branches.length; i += 2)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  for (final b in [branches[i], if (i + 1 < branches.length) branches[i + 1]]) ...[
+                    if (b != branches[i]) const SizedBox(width: 10),
+                    Expanded(
+                      child: _TopicTile(
+                        key: ValueKey('library-branch-$b'),
+                        branch: b,
+                        total: all.where((a) => a.branch == b).length,
+                        read: all.where((a) => a.branch == b && prog(a) >= 2).length,
+                        onTap: () => _openBranch(b),
+                      ),
+                    ),
+                  ],
+                  if (i + 1 >= branches.length) ...[const SizedBox(width: 10), const Expanded(child: SizedBox())],
+                ]),
+              ),
+            ),
         ],
       );
     } else if (shown.isEmpty) {
@@ -161,6 +171,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
         child: TextField(
+          enableIMEPersonalizedLearning: false,
           key: const ValueKey('library-search'),
           controller: _q,
           onChanged: (_) => setState(() {}),
@@ -389,8 +400,11 @@ class _ArticleRow extends StatelessWidget {
 /// One article: the answer, its points, sources, review status, related articles, a save
 /// button, and reading progress (opened, then read once she reaches the end).
 class ArticleReader extends ConsumerStatefulWidget {
-  const ArticleReader({super.key, required this.article});
+  const ArticleReader({super.key, required this.article, this.filipino = false});
   final LibraryArticle article;
+
+  /// Open in Filipino (the draft translation) when the article has one.
+  final bool filipino;
 
   @override
   ConsumerState<ArticleReader> createState() => _ArticleReaderState();
@@ -399,6 +413,7 @@ class ArticleReader extends ConsumerStatefulWidget {
 class _ArticleReaderState extends ConsumerState<ArticleReader> {
   final _scroll = ScrollController();
   late LibraryArticle _a = widget.article;
+  late bool _fil = widget.filipino;
 
   @override
   void initState() {
@@ -439,6 +454,11 @@ class _ArticleReaderState extends ConsumerState<ArticleReader> {
     final related = relatedArticles(a, all);
     final body = TextStyle(fontSize: 16, height: 1.55, color: c.ink);
     final tone = branchTone(a.branch);
+    final tl = a.filipino;
+    final fil = _fil && tl != null;
+    final title = fil ? tl.title : a.title;
+    final answer = fil ? tl.answer : (a.answer ?? a.body);
+    final points = fil ? tl.points : a.points;
     return SingleChildScrollView(
       key: ValueKey('article-${a.id}'),
       controller: _scroll,
@@ -460,10 +480,34 @@ class _ArticleReaderState extends ConsumerState<ArticleReader> {
             icon: Icon(saved ? Icons.bookmark : Icons.bookmark_outline, color: c.roseSolid),
           ),
         ]),
+        if (tl != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(children: [
+              LaineChip(key: const ValueKey('article-lang-en'), label: 'English', on: !fil, onTap: () => setState(() => _fil = false)),
+              const SizedBox(width: 8),
+              LaineChip(key: const ValueKey('article-lang-fil'), label: 'Filipino', on: fil, onTap: () => setState(() => _fil = true)),
+            ]),
+          ),
         Semantics(
           header: true,
-          child: Text(a.title, style: TextStyle(fontSize: 24, height: 1.25, fontWeight: FontWeight.w800, color: c.ink)),
+          child: Text(title, style: TextStyle(fontSize: 24, height: 1.25, fontWeight: FontWeight.w800, color: c.ink)),
         ),
+        // A translation that no clinician has checked must never look like the reviewed text.
+        if (fil)
+          Padding(
+            key: const ValueKey('article-tl-draft'),
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.translate, size: 15, color: c.mute),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                    tl.reviewed ? 'Filipino' : 'Draft translation, not yet reviewed by a Filipino-speaking clinician. The English is the source text.',
+                    style: TextStyle(fontSize: 12.5, height: 1.35, color: c.mute)),
+              ),
+            ]),
+          ),
         const SizedBox(height: 8),
         _Meta(article: a),
         const SizedBox(height: 16),
@@ -476,16 +520,16 @@ class _ArticleReaderState extends ConsumerState<ArticleReader> {
             borderRadius: BorderRadius.circular(18),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('In short', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.inkFor(tone))),
+            Text(fil ? 'Sa madaling salita' : 'In short', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.inkFor(tone))),
             const SizedBox(height: 4),
-            Text(a.answer ?? a.body, style: body.copyWith(fontWeight: FontWeight.w600)),
+            Text(answer, style: body.copyWith(fontWeight: FontWeight.w600)),
           ]),
         ),
-        if (a.points.isNotEmpty) ...[
+        if (points.isNotEmpty) ...[
           const SizedBox(height: 18),
-          Text('Good to know', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
+          Text(fil ? 'Mabuting malaman' : 'Good to know', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
         ],
-        for (final p in a.points)
+        for (final p in points)
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

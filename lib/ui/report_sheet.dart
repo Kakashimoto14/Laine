@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,7 +25,7 @@ class _ReportViewState extends ConsumerState<ReportView> {
   String _status = '';
 
   Future<void> _copy(DoctorReport r) async {
-    await Clipboard.setData(ClipboardData(text: r.plainText));
+    await copySensitive(r.plainText);
     if (mounted) setState(() => _status = 'Copied. Paste it into a message or note.');
   }
 

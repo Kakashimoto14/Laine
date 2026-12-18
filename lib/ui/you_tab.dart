@@ -6,6 +6,7 @@ import '../backup/backup_codec.dart';
 import '../data/vault_service.dart';
 import '../engine/copy.dart';
 import '../engine/models.dart';
+import '../engine/privacy_notice.dart';
 import '../engine/reminders.dart';
 import '../state/partner_state.dart';
 import '../state/session.dart';
@@ -717,6 +718,7 @@ class _RestoreViewState extends ConsumerState<_RestoreView> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.line)),
         child: TextField(
+          enableIMEPersonalizedLearning: false,
           key: const ValueKey('restore-words'),
           controller: _words,
           minLines: 3,
@@ -876,10 +878,43 @@ class _PrivacyMonitor extends ConsumerWidget {
                   'against its SHA-256. Partner sync stays off until you link a partner. No account, no tracking.',
           style: TextStyle(fontSize: 13, height: 1.4, color: c.ink),
         ),
+        const SizedBox(height: 4),
+        TextButton.icon(
+          key: const ValueKey('privacy-notice-open'),
+          onPressed: () => showPrivacyNotice(context),
+          icon: Icon(Icons.description_outlined, size: 18, color: c.sageInk),
+          label: Text('Read the full privacy notice', style: TextStyle(fontWeight: FontWeight.w600, color: c.sageInk)),
+        ),
       ]),
     );
   }
 }
+
+/// The full privacy notice (lib/engine/privacy_notice.dart), readable offline.
+Future<void> showPrivacyNotice(BuildContext context) => showLaineSheet<void>(
+      context,
+      title: 'Privacy notice',
+      full: true,
+      builder: (context) {
+        final c = context.laine;
+        return Padding(
+          key: const ValueKey('privacy-notice'),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Version $privacyNoticeVersion', style: TextStyle(fontSize: 13, color: c.mute)),
+            for (final s in privacyNotice) ...[
+              const SizedBox(height: 18),
+              Semantics(header: true, child: Text(s.heading, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink))),
+              for (final p in s.paragraphs)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(p, style: TextStyle(fontSize: 15, height: 1.5, color: c.ink)),
+                ),
+            ],
+          ]),
+        );
+      },
+    );
 
 // ---------------------------------------------------------------------------
 // Decoy PIN

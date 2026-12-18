@@ -1,0 +1,1265 @@
+# Laine health library: OB-GYN review packet
+
+Generated from library version 6 by `tool/review_packet.py`. Articles awaiting clinical review: **47 of 47**.
+
+**Nothing in this packet has been clinically reviewed.** Sources were linked and each claim was compared with the linked page by the developer, who is not a clinician. Filipino text is a draft by a non-clinician and needs a native-speaking clinician.
+
+## How to review
+
+1. For each article, check every sentence against the sources and current Philippine practice.
+2. Write corrections directly under the article, or mark it "approved as is".
+3. Answer the reviewer question where there is one.
+4. Check the Filipino draft says the same thing, in words a teen would understand.
+5. Sign and date. Only signed articles may be set to `clinically-reviewed` with your name in `reviewer`.
+
+Reviewer name, licence (PRC) number and specialty: ______________________
+
+Do you agree to be named in the app as the reviewer? Yes / No
+
+## `cycle`: What is a normal cycle?
+
+**Answer:** A normal adult cycle runs 24 to 38 days, counted from the first day of one period to the next. Bleeding usually lasts 2 to 7 days.
+
+- A few days of difference each month is normal.
+- Teens can range from 21 to 45 days.
+- See a doctor if cycles suddenly change a lot.
+
+<details><summary>Full text</summary>
+
+A normal adult cycle runs 24 to 38 days, counted from the first day of one period to the next. Bleeding usually lasts 2 to 7 days. A few days of difference each month is normal. Teens can range from 21 to 45 days. See a doctor if cycles suddenly change a lot.
+
+</details>
+
+**Filipino draft (draft):** *Ano ang normal na cycle?*. Ang normal na cycle ng adulto ay 24 hanggang 38 araw, mula sa unang araw ng isang regla hanggang sa susunod. Karaniwang 2 hanggang 7 araw ang regla.
+
+- Normal ang ilang araw na pagkakaiba bawat buwan.
+- Sa mga teen, normal ang 21 hanggang 45 araw.
+- Magpatingin kung biglang nagbago nang malaki ang cycle.
+
+**Sources:**
+- FIGO, *AUB System 1: normal cycle limits (Munro et al., 2018)* <https://pubmed.ncbi.nlm.nih.gov/30198563/>
+- NHS, *Irregular periods* <https://www.nhs.uk/conditions/irregular-periods/>
+- ACOG, *Committee Opinion 651: Menstruation in girls and adolescents* <https://pubmed.ncbi.nlm.nih.gov/26595586/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `phases`: The four phases of your cycle
+
+**Answer:** Your cycle has four phases: period, follicular, ovulation and luteal. Estrogen rises before ovulation, and progesterone rises after it.
+
+- The phase before ovulation varies most in length; the phase after is steadier, about 14 days.
+- Some people notice energy, mood or bloating change across the cycle.
+- Logging helps you see your own pattern.
+
+<details><summary>Full text</summary>
+
+Your cycle has four phases: period, follicular, ovulation and luteal. Estrogen rises before ovulation, and progesterone rises after it. The phase before ovulation varies most in length; the phase after is steadier, about 14 days. Some people notice energy, mood or bloating change across the cycle. Logging helps you see your own pattern.
+
+</details>
+
+**Filipino draft (draft):** *Ang apat na yugto ng cycle*. May apat na yugto ang cycle: regla, follicular, obulasyon at luteal. Tumataas ang estrogen bago mag-obulasyon, at ang progesterone pagkatapos.
+
+- Pinakanagbabago ang haba ng yugto bago ang obulasyon; mas pare-pareho ang pagkatapos, mga 14 araw.
+- May napapansin ang iba na pagbabago sa lakas, mood o kabag sa buong cycle.
+- Makikita mo ang sarili mong pattern kapag nagla-log ka.
+
+**Sources:**
+- MSD Manual, *Menstrual cycle (consumer version)* <https://www.merckmanuals.com/home/women-s-health-issues/biology-of-the-female-reproductive-system/menstrual-cycle>
+- npj Digital Medicine, *Bull et al. (2019): 600,000+ real-world cycles* <https://www.nature.com/articles/s41746-019-0152-7>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `ovulation`: When do I ovulate?
+
+**Answer:** Ovulation usually happens about 14 days before your next period, not always on day 14. The egg lives about a day, but sperm can last up to 5.
+
+- Clear, stretchy discharge often comes before ovulation.
+- Some people feel a brief twinge on one side.
+- LH tests can confirm the surge.
+
+<details><summary>Full text</summary>
+
+Ovulation usually happens about 14 days before your next period, not always on day 14. The egg lives about a day, but sperm can last up to 5. Clear, stretchy discharge often comes before ovulation. Some people feel a brief twinge on one side. LH tests can confirm the surge.
+
+</details>
+
+**Filipino draft (draft):** *Kailan ako nag-o-obulasyon?*. Karaniwang nag-o-obulasyon mga 14 araw bago ang susunod mong regla, hindi palaging sa ika-14 na araw. Mga isang araw lang nabubuhay ang itlog, pero hanggang 5 araw ang semilya.
+
+- Malinaw at madulas na discharge ang madalas na senyales bago mag-obulasyon.
+- May nakakaramdam ng saglit na kirot sa isang tagiliran.
+- Makukumpirma ng LH test ang pagtaas ng hormone.
+
+**Sources:**
+- NHS, *Planning your pregnancy: when you ovulate* <https://www.nhs.uk/pregnancy/trying-for-a-baby/planning-another-pregnancy/>
+- MSD Manual, *Menstrual cycle (consumer version)* <https://www.merckmanuals.com/home/women-s-health-issues/biology-of-the-female-reproductive-system/menstrual-cycle>
+- WHO, *Family planning: a global handbook for providers (2022)* <https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed>
+
+**Reviewer question:** Says ovulation is about 14 days before the next period and sperm can live up to 5 days. The app shows a deliberately wide calendar-method fertile window. Please confirm the article and the window do not over-promise accuracy.
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `irregular`: Irregular cycles
+
+**Answer:** Cycles are called irregular when they vary by more than 7 to 9 days or fall outside 24 to 38 days. Stress, weight change, illness and PCOS are common causes.
+
+- Keep logging start dates.
+- Take a pregnancy test if sex could be a cause.
+- See a doctor if this keeps happening.
+
+<details><summary>Full text</summary>
+
+Cycles are called irregular when they vary by more than 7 to 9 days or fall outside 24 to 38 days. Stress, weight change, illness and PCOS are common causes. Keep logging start dates. Take a pregnancy test if sex could be a cause. See a doctor if this keeps happening.
+
+</details>
+
+**Filipino draft (draft):** *Iregular na cycle*. Iregular ang cycle kapag nagbabago nang higit 7 hanggang 9 araw o labas sa 24 hanggang 38 araw. Karaniwang dahilan ang stress, pagbabago ng timbang, sakit at PCOS.
+
+- Patuloy na i-log ang unang araw ng regla.
+- Mag-pregnancy test kung may posibilidad na buntis.
+- Magpatingin kung paulit-ulit itong nangyayari.
+
+**Sources:**
+- FIGO, *AUB System 1: normal cycle limits (Munro et al., 2018)* <https://pubmed.ncbi.nlm.nih.gov/30198563/>
+- NHS, *Irregular periods* <https://www.nhs.uk/conditions/irregular-periods/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `first`: Your first period
+
+**Answer:** A first period usually comes between ages 9 and 15, often about two years after breasts start growing. It can be light, brown and short.
+
+- Keep a pad in your bag just in case.
+- Change pads when they feel full.
+- See a doctor if there is no period by age 15.
+
+<details><summary>Full text</summary>
+
+A first period usually comes between ages 9 and 15, often about two years after breasts start growing. It can be light, brown and short. Keep a pad in your bag just in case. Change pads when they feel full. See a doctor if there is no period by age 15.
+
+</details>
+
+**Filipino draft (draft):** *Ang unang regla*. Karaniwang dumarating ang unang regla sa edad 9 hanggang 15, mga dalawang taon matapos magsimulang lumaki ang dibdib. Maaari itong mahina, kulay brown at maikli.
+
+- Magdala ng napkin sa bag para sigurado.
+- Palitan ang napkin kapag puno na.
+- Magpatingin kung wala pang regla sa edad 15.
+
+**Sources:**
+- ACOG, *Committee Opinion 651: Menstruation in girls and adolescents* <https://pubmed.ncbi.nlm.nih.gov/26595586/>
+- NHS, *Missed or late periods* <https://www.nhs.uk/symptoms/missed-or-late-periods/>
+
+**Reviewer question:** Says see a doctor if there is no period by 15. Please confirm.
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `teencycle`: Why teen cycles change a lot
+
+**Answer:** In the first few years, cycles often change length because your body is still learning its rhythm. Cycles from 21 to 45 days are normal for teens.
+
+- Skipped or early periods are common at first.
+- See a doctor if there is no period for 3 months.
+- Very heavy bleeding needs a check.
+
+<details><summary>Full text</summary>
+
+In the first few years, cycles often change length because your body is still learning its rhythm. Cycles from 21 to 45 days are normal for teens. Skipped or early periods are common at first. See a doctor if there is no period for 3 months. Very heavy bleeding needs a check.
+
+</details>
+
+**Filipino draft (draft):** *Bakit pabago-bago ang cycle ng teen*. Sa unang ilang taon, madalas magbago ang haba ng cycle dahil nag-aadjust pa ang katawan. Normal ang 21 hanggang 45 araw para sa teen.
+
+- Karaniwan sa simula ang lumaktaw o mapaagang regla.
+- Magpatingin kung 3 buwan nang walang regla.
+- Ipatingin ang napakalakas na pagdurugo.
+
+**Sources:**
+- ACOG, *Committee Opinion 651: Menstruation in girls and adolescents* <https://pubmed.ncbi.nlm.nih.gov/26595586/>
+- NHS, *Irregular periods* <https://www.nhs.uk/conditions/irregular-periods/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `products`: Pads, tampons and menstrual cups
+
+**Answer:** Pads, tampons, and menstrual cups all work well, so choose what feels comfortable. Change tampons every 4 to 8 hours and never wear one longer than 8 hours.
+
+- Use the lowest tampon absorbency you need.
+- Change pads when they feel full, and empty a cup as often as its instructions say.
+- Wash your hands before and after.
+
+<details><summary>Full text</summary>
+
+Pads, tampons, and menstrual cups all work well, so choose what feels comfortable. Change tampons every 4 to 8 hours and never wear one longer than 8 hours. Use the lowest tampon absorbency you need. Change pads when they feel full, and empty a cup as often as its instructions say. Wash your hands before and after.
+
+</details>
+
+**Filipino draft (draft):** *Napkin, tampon at menstrual cup*. Maayos ang napkin, tampon at menstrual cup, kaya piliin ang komportable sa iyo. Palitan ang tampon tuwing 4 hanggang 8 oras at huwag lalampas sa 8 oras.
+
+- Gamitin ang pinakamababang absorbency ng tampon na kailangan mo.
+- Palitan ang napkin kapag puno na, at alisan ng laman ang cup ayon sa instructions nito.
+- Maghugas ng kamay bago at pagkatapos.
+
+**Sources:**
+- ACOG, *Committee Opinion 651: Menstruation in girls and adolescents* <https://pubmed.ncbi.nlm.nih.gov/26595586/>
+- FDA, *The Facts on Tampons and Tampon Safety* <https://www.fda.gov/consumers/consumer-updates/facts-tampons-and-tampon-safety>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `schoolpain`: Period pain at school
+
+**Answer:** Mild cramps at school are common, and warmth, water and moving gently can help. Pain that makes you miss class is worth telling an adult and a doctor about.
+
+- Ask the school clinic for a warm compress.
+- Eat something before taking pain relief.
+- Log the pain so you can show a doctor.
+
+<details><summary>Full text</summary>
+
+Mild cramps at school are common, and warmth, water and moving gently can help. Pain that makes you miss class is worth telling an adult and a doctor about. Ask the school clinic for a warm compress. Eat something before taking pain relief. Log the pain so you can show a doctor.
+
+</details>
+
+**Filipino draft (draft):** *Sakit ng puson sa school*. Karaniwan ang banayad na sakit ng puson sa school, at nakakatulong ang init, tubig at banayad na paggalaw. Kung napapaliban ka sa klase dahil sa sakit, sabihin ito sa matanda at sa doktor.
+
+- Humingi ng warm compress sa school clinic.
+- Kumain muna bago uminom ng pain reliever.
+- I-log ang sakit para maipakita sa doktor.
+
+**Sources:**
+- ACOG, *Committee Opinion 760: Dysmenorrhea and endometriosis in the adolescent* <https://pubmed.ncbi.nlm.nih.gov/30461694/>
+- NHS, *Period pain* <https://www.nhs.uk/conditions/period-pain/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `late`: My period is late. What now?
+
+**Answer:** A period a week or more later than expected is worth looking into. Pregnancy, stress, illness, weight change and PCOS are common reasons.
+
+- If you had sex, take a pregnancy test.
+- Retest in a few days if it is negative and still no period.
+- See a doctor after 3 missed periods in a row.
+
+<details><summary>Full text</summary>
+
+A period a week or more later than expected is worth looking into. Pregnancy, stress, illness, weight change and PCOS are common reasons. If you had sex, take a pregnancy test. Retest in a few days if it is negative and still no period. See a doctor after 3 missed periods in a row.
+
+</details>
+
+**Filipino draft (draft):** *Delayed ang regla ko. Ano ngayon?*. Dapat alamin ang dahilan kapag isang linggo o higit pang delayed ang regla. Karaniwang dahilan ang pagbubuntis, stress, sakit, pagbabago ng timbang at PCOS.
+
+- Kung nakipagtalik ka, mag-pregnancy test.
+- Ulitin ang test makalipas ang ilang araw kung negative at wala pa ring regla.
+- Magpatingin kung 3 sunod-sunod na buwang walang regla.
+
+**Sources:**
+- NHS, *Missed or late periods* <https://www.nhs.uk/symptoms/missed-or-late-periods/>
+- NHS, *Doing a pregnancy test* <https://www.nhs.uk/pregnancy/trying-for-a-baby/doing-a-pregnancy-test/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `heavy`: How heavy is too heavy?
+
+**Answer:** Bleeding is too heavy if you soak a pad or tampon every 1 to 2 hours, pass clots bigger than a ₱5 coin, or bleed over 7 days.
+
+- Heavy periods can lower your iron.
+- Log flooding so it goes in your report.
+- Go to an emergency room if you feel faint or dizzy.
+
+<details><summary>Full text</summary>
+
+Bleeding is too heavy if you soak a pad or tampon every 1 to 2 hours, pass clots bigger than a ₱5 coin, or bleed over 7 days. Heavy periods can lower your iron. Log flooding so it goes in your report. Go to an emergency room if you feel faint or dizzy.
+
+</details>
+
+**Filipino draft (draft):** *Gaano kalakas ang sobrang lakas?*. Sobrang lakas ang regla kung napupuno mo ang napkin o tampon tuwing 1 hanggang 2 oras, may buo-buong dugo na mas malaki sa ₱5 na barya, o higit 7 araw ang regla.
+
+- Maaaring bumaba ang iron mo dahil sa malakas na regla.
+- I-log ang flooding para makasama sa report mo.
+- Pumunta sa emergency room kung nahihilo o parang mahihimatay.
+
+**Sources:**
+- NHS, *Heavy periods* <https://www.nhs.uk/conditions/heavy-periods/>
+- WHO, *Anaemia* <https://www.who.int/news-room/fact-sheets/detail/anaemia>
+
+**Reviewer question:** Thresholds use "a clot bigger than a ₱5 coin" (about 25 mm) as a local stand-in for the NHS "10p coin". Is that the right size to tell Filipino readers?
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `clots`: Blood clots in your period
+
+**Answer:** Small, dark clots on heavy days are usually normal; they form when blood pools before leaving the uterus. Clots bigger than a ₱5 coin are worth checking.
+
+- Note how big and how often they are.
+- Frequent large clots can mean heavy bleeding.
+- Mention them to an OB-GYN.
+
+<details><summary>Full text</summary>
+
+Small, dark clots on heavy days are usually normal; they form when blood pools before leaving the uterus. Clots bigger than a ₱5 coin are worth checking. Note how big and how often they are. Frequent large clots can mean heavy bleeding. Mention them to an OB-GYN.
+
+</details>
+
+**Filipino draft (draft):** *Buo-buong dugo sa regla*. Karaniwang normal ang maliliit at madilim na buo-buong dugo sa malalakas na araw; nabubuo ito kapag naiipon ang dugo bago lumabas sa matris. Ipatingin ang mas malaki sa ₱5 na barya.
+
+- Tandaan kung gaano kalaki at kadalas.
+- Ang madalas na malalaking buo ay maaaring senyales ng malakas na pagdurugo.
+- Banggitin ito sa OB-GYN.
+
+**Sources:**
+- NHS, *Heavy periods* <https://www.nhs.uk/conditions/heavy-periods/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `spotting`: Spotting between periods
+
+**Answer:** Light spotting can happen in the first months of hormonal contraception or early in pregnancy, but it can also come from infections or small growths.
+
+- Take a pregnancy test if pregnancy is possible.
+- Log the days you spot.
+- See a doctor if it keeps happening, or after sex or menopause.
+
+<details><summary>Full text</summary>
+
+Light spotting can happen in the first months of hormonal contraception or early in pregnancy, but it can also come from infections or small growths. Take a pregnancy test if pregnancy is possible. Log the days you spot. See a doctor if it keeps happening, or after sex or menopause.
+
+</details>
+
+**Filipino draft (draft):** *Spotting sa pagitan ng regla*. Maaaring magka-spotting sa unang mga buwan ng hormonal contraception o sa maagang pagbubuntis, pero maaari rin itong galing sa impeksiyon o maliliit na bukol.
+
+- Mag-pregnancy test kung posibleng buntis.
+- I-log ang mga araw na may spotting.
+- Magpatingin kung paulit-ulit, o kung pagkatapos makipagtalik o pagkatapos ng menopause.
+
+**Sources:**
+- NHS, *Bleeding between periods or after sex* <https://www.nhs.uk/conditions/vaginal-bleeding-between-periods-or-after-sex/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `color`: What period blood color means
+
+**Answer:** Bright red, dark red and brown blood are all normal; brown is simply older blood. Grey discharge or a strong bad smell is not normal.
+
+- Pink or light blood is common at the start or end.
+- See a doctor for grey or foul-smelling discharge.
+- Fever with pain needs care soon.
+
+<details><summary>Full text</summary>
+
+Bright red, dark red and brown blood are all normal; brown is simply older blood. Grey discharge or a strong bad smell is not normal. Pink or light blood is common at the start or end. See a doctor for grey or foul-smelling discharge. Fever with pain needs care soon.
+
+</details>
+
+**Filipino draft (draft):** *Ano ang ibig sabihin ng kulay ng dugo*. Normal ang matingkad na pula, madilim na pula at brown na dugo; mas lumang dugo lang ang brown. Hindi normal ang kulay abong discharge o matapang na mabahong amoy.
+
+- Karaniwan ang pink o mahinang dugo sa simula o dulo ng regla.
+- Magpatingin kung kulay abo o mabaho ang discharge.
+- Kailangang magpatingin agad kung may lagnat at sakit.
+
+**Sources:**
+- Cleveland Clinic, *What does the color of your period mean?* <https://health.clevelandclinic.org/what-does-the-color-of-your-period-mean>
+- NHS, *Vaginal discharge* <https://www.nhs.uk/conditions/vaginal-discharge/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `cramps`: Easing period cramps
+
+**Answer:** Cramps come from prostaglandins, which make the uterus squeeze. Heat on your lower belly, gentle movement and pain relief taken early usually help.
+
+- Try a heat pad, hot water bottle or warm bath.
+- Ask a pharmacist which pain reliever suits you.
+- See a doctor if pain stops your day.
+
+<details><summary>Full text</summary>
+
+Cramps come from prostaglandins, which make the uterus squeeze. Heat on your lower belly, gentle movement and pain relief taken early usually help. Try a heat pad, hot water bottle or warm bath. Ask a pharmacist which pain reliever suits you. See a doctor if pain stops your day.
+
+</details>
+
+**Filipino draft (draft):** *Pagpapagaan ng sakit ng puson*. Galing ang sakit ng puson sa prostaglandins, na nagpapapisil sa matris. Karaniwang nakakatulong ang init sa puson, banayad na paggalaw at pain reliever na maagang ininom.
+
+- Subukan ang heat pad, hot water bottle o mainit na paligo.
+- Tanungin ang pharmacist kung aling pain reliever ang bagay sa iyo.
+- Magpatingin kung napapahinto ka ng sakit sa araw mo.
+
+**Sources:**
+- NHS, *Period pain* <https://www.nhs.uk/conditions/period-pain/>
+- AAFP, *Dysmenorrhea (American Family Physician, 2021)* <https://www.aafp.org/pubs/afp/issues/2021/0800/p164.html>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `severepain`: When period pain is not normal
+
+**Answer:** Period pain that stops you from working or studying, or does not improve with pain relief, is not something you have to live with. A doctor can help find the cause.
+
+- Log pain scores and missed days.
+- Go to an emergency room for fainting or sudden severe pain.
+- Ask your OB-GYN about endometriosis.
+
+<details><summary>Full text</summary>
+
+Period pain that stops you from working or studying, or does not improve with pain relief, is not something you have to live with. A doctor can help find the cause. Log pain scores and missed days. Go to an emergency room for fainting or sudden severe pain. Ask your OB-GYN about endometriosis.
+
+</details>
+
+**Filipino draft (draft):** *Kailan hindi normal ang sakit ng regla*. Hindi mo kailangang tiisin ang sakit ng regla na pumipigil sa trabaho o pag-aaral, o hindi gumagaan sa pain reliever. Matutulungan ka ng doktor na hanapin ang sanhi.
+
+- I-log ang pain score at mga araw na lumiban ka.
+- Pumunta sa emergency room kung nahimatay o biglang matindi ang sakit.
+- Tanungin ang OB-GYN tungkol sa endometriosis.
+
+**Sources:**
+- ACOG, *Committee Opinion 760: Dysmenorrhea and endometriosis in the adolescent* <https://pubmed.ncbi.nlm.nih.gov/30461694/>
+- WHO, *Endometriosis* <https://www.who.int/news-room/fact-sheets/detail/endometriosis>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `pelvic`: Pelvic pain between periods
+
+**Answer:** A brief, one-sided ache around mid-cycle is often ovulation pain and passes within a day or two. Pain that is sudden, severe or keeps returning needs a check.
+
+- Log which side and when it happens.
+- Take a pregnancy test if pregnancy is possible.
+- Go to an emergency room for severe pain with fever or fainting.
+
+<details><summary>Full text</summary>
+
+A brief, one-sided ache around mid-cycle is often ovulation pain and passes within a day or two. Pain that is sudden, severe or keeps returning needs a check. Log which side and when it happens. Take a pregnancy test if pregnancy is possible. Go to an emergency room for severe pain with fever or fainting.
+
+</details>
+
+**Filipino draft (draft):** *Sakit sa puson sa pagitan ng regla*. Ang saglit na kirot sa isang tagiliran sa gitna ng cycle ay kadalasang ovulation pain at nawawala sa loob ng isa o dalawang araw. Ipatingin ang sakit na biglaan, matindi o paulit-ulit.
+
+- I-log kung aling tagiliran at kailan.
+- Mag-pregnancy test kung posibleng buntis.
+- Pumunta sa emergency room kung matindi ang sakit at may lagnat o pagkahimatay.
+
+**Sources:**
+- NHS, *Ovulation pain* <https://www.nhs.uk/conditions/ovulation-pain/>
+- WHO, *Endometriosis* <https://www.who.int/news-room/fact-sheets/detail/endometriosis>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `pms`: PMS: mood changes before a period
+
+**Answer:** PMS is mood and body changes in the weeks before a period, like irritability, bloating or tiredness. It eases once bleeding starts.
+
+- Regular exercise, sleep and smaller frequent meals can help.
+- Keep a symptom diary for 2 to 3 cycles.
+- See a doctor if it affects your daily life.
+
+<details><summary>Full text</summary>
+
+PMS is mood and body changes in the weeks before a period, like irritability, bloating or tiredness. It eases once bleeding starts. Regular exercise, sleep and smaller frequent meals can help. Keep a symptom diary for 2 to 3 cycles. See a doctor if it affects your daily life.
+
+</details>
+
+**Filipino draft (draft):** *PMS: pagbabago ng mood bago magregla*. Ang PMS ay pagbabago sa mood at katawan sa mga linggo bago ang regla, tulad ng pagkairita, kabag o pagod. Gumagaan ito kapag nagsimula na ang regla.
+
+- Nakakatulong ang regular na ehersisyo, tulog at maliliit na madalas na pagkain.
+- Magtala ng sintomas sa loob ng 2 hanggang 3 cycle.
+- Magpatingin kung naaapektuhan nito ang araw-araw mong buhay.
+
+**Sources:**
+- NHS, *PMS (premenstrual syndrome)* <https://www.nhs.uk/conditions/pre-menstrual-syndrome/>
+- AAFP, *PMS and PMDD: common questions (2025)* <https://www.aafp.org/pubs/afp/issues/2025/0400/premenstrual-syndrome-premenstrual-dysphoric-disorder.html>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `pmdd`: PMS or PMDD?
+
+**Answer:** PMDD is a severe form of PMS: mood symptoms are strong enough to affect work, school or relationships, then lift after your period starts. Doctors use a 2-cycle mood diary.
+
+- Rate your mood daily in Laine.
+- Your report shows before-and-after mood.
+- Treatment options exist, so ask a doctor.
+
+<details><summary>Full text</summary>
+
+PMDD is a severe form of PMS: mood symptoms are strong enough to affect work, school or relationships, then lift after your period starts. Doctors use a 2-cycle mood diary. Rate your mood daily in Laine. Your report shows before-and-after mood. Treatment options exist, so ask a doctor.
+
+</details>
+
+**Filipino draft (draft):** *PMS ba o PMDD?*. Ang PMDD ay matinding uri ng PMS: sapat na malakas ang sintomas sa mood para maapektuhan ang trabaho, pag-aaral o relasyon, at gumagaan pagkatapos magsimula ang regla. Gumagamit ang doktor ng mood diary sa loob ng 2 cycle.
+
+- I-rate ang mood mo araw-araw sa Laine.
+- Ipinapakita ng report mo ang mood bago at pagkatapos.
+- May mga gamutan, kaya magtanong sa doktor.
+
+**Sources:**
+- NHS, *PMDD (premenstrual dysphoric disorder)* <https://www.nhs.uk/conditions/pmdd-premenstrual-dysphoric-disorder/>
+- AAFP, *PMS and PMDD: common questions (2025)* <https://www.aafp.org/pubs/afp/issues/2025/0400/premenstrual-syndrome-premenstrual-dysphoric-disorder.html>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `lowmood`: Low mood that lasts
+
+**Answer:** Low mood that lasts most days for 2 weeks or more, whatever your cycle day, deserves care. Talking to someone helps, and you do not have to wait.
+
+- Reach out to a friend or family member today.
+- The NCMH crisis line is 1553 or 0917 899 8727, free and 24/7.
+- A doctor can help with depression or anxiety.
+
+<details><summary>Full text</summary>
+
+Low mood that lasts most days for 2 weeks or more, whatever your cycle day, deserves care. Talking to someone helps, and you do not have to wait. Reach out to a friend or family member today. The NCMH crisis line is 1553 or 0917 899 8727, free and 24/7. A doctor can help with depression or anxiety.
+
+</details>
+
+**Filipino draft (draft):** *Lungkot na hindi nawawala*. Kailangan ng tulong kung halos araw-araw kang malungkot nang 2 linggo o higit pa, anuman ang araw ng cycle mo. Nakakatulong ang makipag-usap, at hindi mo kailangang maghintay.
+
+- Kausapin ngayon ang kaibigan o kapamilya.
+- Ang NCMH crisis line ay 1553 o 0917 899 8727, libre at 24/7.
+- Matutulungan ka ng doktor sa depresyon o anxiety.
+
+**Sources:**
+- WHO, *Depressive disorder (depression) fact sheet* <https://www.who.int/news-room/fact-sheets/detail/depression>
+- WHO Philippines, *DOH and WHO on mental health: NCMH Crisis Hotline 1553* <https://www.who.int/philippines/news/detail/10-09-2020-doh-and-who-promote-holistic-mental-health-wellness-in-light-of-world-suicide-prevention-day>
+
+**Reviewer question:** Lists NCMH 1553 and 0917 899 8727. Please confirm both numbers are current.
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `dysp`: Pain during sex
+
+**Answer:** Pain during sex is common and often treatable, for example from dryness, tension, infection or endometriosis. You never have to keep going if something hurts.
+
+- Slow down and use a water-based lubricant.
+- Log when it happens.
+- Talk to an OB-GYN if it keeps happening.
+
+<details><summary>Full text</summary>
+
+Pain during sex is common and often treatable, for example from dryness, tension, infection or endometriosis. You never have to keep going if something hurts. Slow down and use a water-based lubricant. Log when it happens. Talk to an OB-GYN if it keeps happening.
+
+</details>
+
+**Filipino draft (draft):** *Sakit habang nakikipagtalik*. Karaniwan at kadalasang nagagamot ang sakit habang nakikipagtalik, halimbawa dahil sa pagkatuyo, tensiyon, impeksiyon o endometriosis. Hindi mo kailangang magpatuloy kapag may masakit.
+
+- Dahan-dahan at gumamit ng water-based na lubricant.
+- I-log kung kailan ito nangyayari.
+- Kausapin ang OB-GYN kung paulit-ulit.
+
+**Sources:**
+- healthdirect (Australian Government), *Painful sex for women* <https://www.healthdirect.gov.au/amp/article/painful-sex-for-women>
+- NHS, *Endometriosis* <https://www.nhs.uk/conditions/endometriosis/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `postcoital`: Bleeding after sex
+
+**Answer:** Bleeding after sex can come from dryness, a small tear, an infection or changes on the cervix. It should be checked by a doctor, even if it was light.
+
+- Log each time it happens.
+- Ask about a cervical screening test.
+- Get checked sooner if you have pain or unusual discharge.
+
+<details><summary>Full text</summary>
+
+Bleeding after sex can come from dryness, a small tear, an infection or changes on the cervix. It should be checked by a doctor, even if it was light. Log each time it happens. Ask about a cervical screening test. Get checked sooner if you have pain or unusual discharge.
+
+</details>
+
+**Filipino draft (draft):** *Pagdurugo pagkatapos makipagtalik*. Ang pagdurugo pagkatapos makipagtalik ay maaaring galing sa pagkatuyo, maliit na sugat, impeksiyon o pagbabago sa cervix. Dapat itong ipatingin sa doktor, kahit mahina lang.
+
+- I-log tuwing mangyayari.
+- Magtanong tungkol sa cervical screening test.
+- Magpatingin agad kung may sakit o kakaibang discharge.
+
+**Sources:**
+- NHS, *Bleeding between periods or after sex* <https://www.nhs.uk/conditions/vaginal-bleeding-between-periods-or-after-sex/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `libido`: Changes in sex drive
+
+**Answer:** Sex drive naturally changes with stress, sleep, health, relationships and life stages like pregnancy or menopause. Both high and low desire can be normal.
+
+- Some medicines and hormonal contraception can lower desire.
+- Talk to your partner about how you feel.
+- Talk to a doctor if a change bothers you.
+
+<details><summary>Full text</summary>
+
+Sex drive naturally changes with stress, sleep, health, relationships and life stages like pregnancy or menopause. Both high and low desire can be normal. Some medicines and hormonal contraception can lower desire. Talk to your partner about how you feel. Talk to a doctor if a change bothers you.
+
+</details>
+
+**Filipino draft (draft):** *Pagbabago ng sex drive*. Natural na nagbabago ang sex drive dahil sa stress, tulog, kalusugan, relasyon at yugto ng buhay tulad ng pagbubuntis o menopause. Maaaring normal ang mataas man o mababang pagnanasa.
+
+- Maaaring magpababa ng pagnanasa ang ilang gamot at hormonal contraception.
+- Kausapin ang partner mo tungkol sa nararamdaman mo.
+- Magpatingin kung naaabala ka ng pagbabago.
+
+**Sources:**
+- NHS, *Loss of libido* <https://www.nhs.uk/conditions/loss-of-libido/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `consent`: Consent and feeling safe
+
+**Answer:** You can always say no, change your mind or stop, with anyone, at any time. A partner who pressures or threatens you is not keeping you safe.
+
+- Trust how you feel and talk to someone you trust.
+- In danger, call 911, which also takes violence against women calls.
+- Your barangay VAW desk can help you too.
+
+<details><summary>Full text</summary>
+
+You can always say no, change your mind or stop, with anyone, at any time. A partner who pressures or threatens you is not keeping you safe. Trust how you feel and talk to someone you trust. In danger, call 911, which also takes violence against women calls. Your barangay VAW desk can help you too.
+
+</details>
+
+**Filipino draft (draft):** *Pagpayag at pakiramdam na ligtas*. Lagi kang puwedeng tumanggi, magbago ng isip o huminto, kanino man at kahit kailan. Hindi ka pinapanatiling ligtas ng partner na namimilit o nananakot.
+
+- Magtiwala sa nararamdaman mo at kausapin ang taong pinagkakatiwalaan mo.
+- Kung nasa panganib, tumawag sa 911, na tumatanggap din ng tawag tungkol sa karahasan sa kababaihan.
+- Matutulungan ka rin ng VAW desk sa barangay.
+
+**Sources:**
+- DILG, *E911 hotline now caters to VAWC calls* <https://calabarzon.dilg.gov.ph/dilg-e911-hotline-now-caters-to-vawc-calls>
+- Philippine Commission on Women, *Barangay VAW Desk* <https://pcw.gov.ph/?p=6651>
+
+**Reviewer question:** Points to 911 and the barangay VAW desk. Please confirm these are the right first contacts for a teen.
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `pill`: I missed a pill
+
+**Answer:** If you miss one pill, take it as soon as you remember, even if that means two in one day. Missing two or more can lower protection.
+
+- Use condoms for the next 7 days after 2 or more misses.
+- Check your pill leaflet for your brand.
+- Ask a doctor about emergency options after unprotected sex.
+
+<details><summary>Full text</summary>
+
+If you miss one pill, take it as soon as you remember, even if that means two in one day. Missing two or more can lower protection. Use condoms for the next 7 days after 2 or more misses. Check your pill leaflet for your brand. Ask a doctor about emergency options after unprotected sex.
+
+</details>
+
+**Filipino draft (draft):** *Nakalimutan ko ang isang pill*. Kung isang pill ang nakalimutan, inumin ito agad pagkaalala mo, kahit dalawa sa isang araw. Maaaring bumaba ang proteksiyon kapag dalawa o higit pa ang nakalimutan.
+
+- Gumamit ng condom sa susunod na 7 araw kapag 2 o higit pa ang nakalimutan.
+- Basahin ang leaflet ng brand mo.
+- Magtanong sa doktor tungkol sa emergency options pagkatapos ng unprotected sex.
+
+**Sources:**
+- WHO, *Oral contraceptives* <https://www.who.int/news-room/fact-sheets/detail/oral-contraceptives>
+- WHO, *Family planning: a global handbook for providers (2022)* <https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `ec`: Emergency contraception in the Philippines
+
+**Answer:** Emergency contraception works best the sooner it is used, within 3 to 5 days after sex, depending on the method. Dedicated emergency pills are not registered in the Philippines.
+
+- See a doctor, midwife or family planning clinic today.
+- A copper IUD can be an option.
+- Test for pregnancy 3 weeks after sex.
+
+<details><summary>Full text</summary>
+
+Emergency contraception works best the sooner it is used, within 3 to 5 days after sex, depending on the method. Dedicated emergency pills are not registered in the Philippines. See a doctor, midwife or family planning clinic today. A copper IUD can be an option. Test for pregnancy 3 weeks after sex.
+
+</details>
+
+**Filipino draft (draft):** *Emergency contraception sa Pilipinas*. Pinakamabisa ang emergency contraception kapag mas maaga, sa loob ng 3 hanggang 5 araw pagkatapos makipagtalik, depende sa paraan. Walang rehistradong emergency pill sa Pilipinas.
+
+- Pumunta ngayon sa doktor, midwife o family planning clinic.
+- Maaaring opsiyon ang copper IUD.
+- Mag-pregnancy test 3 linggo pagkatapos makipagtalik.
+
+**Sources:**
+- NHS, *Emergency contraception* <https://www.nhs.uk/contraception/emergency-contraception/>
+- WHO, *Family planning: a global handbook for providers (2022)* <https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed>
+- Asia Pacific Council on Contraception, *Emergency contraception in the Philippines* <https://apcec.fpnsw.org.au/emergency-contraception-in-the-asia-pacific/ec-philippines/>
+
+**Reviewer question:** Says dedicated emergency pills are not registered in the Philippines and points to a doctor, midwife or clinic, or a copper IUD. Please confirm the registration status is still true in 2026 and the advice is safe.
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `methods`: Birth control options
+
+**Answer:** Options include pills, injectables, implants, IUDs and condoms. Many are free or low-cost at health centers under the Responsible Parenthood law.
+
+- Implants and IUDs last years.
+- Only condoms protect against STIs.
+- Ask your barangay health center or an OB-GYN.
+
+<details><summary>Full text</summary>
+
+Options include pills, injectables, implants, IUDs and condoms. Many are free or low-cost at health centers under the Responsible Parenthood law. Implants and IUDs last years. Only condoms protect against STIs. Ask your barangay health center or an OB-GYN.
+
+</details>
+
+**Filipino draft (draft):** *Mga paraan ng birth control*. Kabilang sa mga opsiyon ang pills, injectable, implant, IUD at condom. Marami ang libre o mura sa health center dahil sa Responsible Parenthood law.
+
+- Taon ang itinatagal ng implant at IUD.
+- Condom lang ang proteksiyon laban sa STI.
+- Magtanong sa barangay health center o sa OB-GYN.
+
+**Sources:**
+- WHO, *Family planning: a global handbook for providers (2022)* <https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed>
+- Supreme Court E-Library, *Republic Act No. 10354 (Responsible Parenthood and Reproductive Health Act)* <https://elibrary.judiciary.gov.ph/thebookshelf/showdocs/2/51265>
+
+**Reviewer question:** Cites RA 10354. Please confirm what we say about access for minors and about where methods are free.
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `condom`: Condoms
+
+**Answer:** Condoms prevent both pregnancy and most STIs when used every time from start to finish. Check the expiry date and use water-based lube.
+
+- Use a new condom each time.
+- Oil-based products can break latex.
+- If one breaks, ask a doctor about emergency options.
+
+<details><summary>Full text</summary>
+
+Condoms prevent both pregnancy and most STIs when used every time from start to finish. Check the expiry date and use water-based lube. Use a new condom each time. Oil-based products can break latex. If one breaks, ask a doctor about emergency options.
+
+</details>
+
+**Filipino draft (draft):** *Condom*. Napipigilan ng condom ang pagbubuntis at karamihan ng STI kapag ginamit sa bawat pagtatalik mula simula hanggang dulo. Tingnan ang expiry date at gumamit ng water-based na lube.
+
+- Gumamit ng bagong condom bawat beses.
+- Nakakasira ng latex ang mga produktong may langis.
+- Kung pumutok, magtanong sa doktor tungkol sa emergency options.
+
+**Sources:**
+- WHO, *Family planning: a global handbook for providers (2022)* <https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed>
+- WHO, *Sexually transmitted infections* <https://www.who.int/news-room/fact-sheets/detail/sexually-transmitted-infections-(stis)>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `discharge`: What discharge is normal?
+
+**Answer:** Normal discharge changes through your cycle: sticky or creamy after a period, clear and stretchy near ovulation, then thicker. Itching, a bad smell or green, grey or yellow color is not normal.
+
+- Log discharge to see your pattern.
+- Avoid douching and scented washes.
+- See a doctor for itching, odor or pain.
+
+<details><summary>Full text</summary>
+
+Normal discharge changes through your cycle: sticky or creamy after a period, clear and stretchy near ovulation, then thicker. Itching, a bad smell or green, grey or yellow color is not normal. Log discharge to see your pattern. Avoid douching and scented washes. See a doctor for itching, odor or pain.
+
+</details>
+
+**Filipino draft (draft):** *Anong discharge ang normal?*. Nagbabago ang normal na discharge sa buong cycle: malagkit o malapot pagkatapos ng regla, malinaw at madulas malapit sa obulasyon, pagkatapos ay mas makapal. Hindi normal ang pangangati, mabahong amoy, o kulay berde, abo o dilaw.
+
+- I-log ang discharge para makita ang pattern mo.
+- Iwasan ang douching at mababangong panghugas.
+- Magpatingin kung may pangangati, amoy o sakit.
+
+**Sources:**
+- NHS, *Vaginal discharge* <https://www.nhs.uk/conditions/vaginal-discharge/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `yeast`: Itching and thick white discharge
+
+**Answer:** Itching with thick, white, clumpy discharge is often a yeast infection. It is common and treatable, but other infections can look similar.
+
+- See a doctor if it is your first time.
+- Wear cotton underwear.
+- Get checked if it keeps coming back.
+
+<details><summary>Full text</summary>
+
+Itching with thick, white, clumpy discharge is often a yeast infection. It is common and treatable, but other infections can look similar. See a doctor if it is your first time. Wear cotton underwear. Get checked if it keeps coming back.
+
+</details>
+
+**Filipino draft (draft):** *Pangangati at makapal na puting discharge*. Ang pangangati na may makapal, puti at buo-buong discharge ay madalas na yeast infection. Karaniwan ito at nagagamot, pero may ibang impeksiyon na kamukha nito.
+
+- Magpatingin kung unang beses ito.
+- Magsuot ng cotton na underwear.
+- Magpatingin kung paulit-ulit.
+
+**Sources:**
+- NHS, *Thrush* <https://www.nhs.uk/conditions/thrush/>
+- NHS, *Vaginal discharge* <https://www.nhs.uk/conditions/vaginal-discharge/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `sti`: Sexually transmitted infections
+
+**Answer:** Many sexually transmitted infections cause no symptoms, so testing is the only way to know. Most are treatable, and HIV testing is free at social hygiene clinics.
+
+- Get tested with a new partner.
+- Condoms lower the risk.
+- See a doctor for sores, unusual discharge or pain.
+
+<details><summary>Full text</summary>
+
+Many sexually transmitted infections cause no symptoms, so testing is the only way to know. Most are treatable, and HIV testing is free at social hygiene clinics. Get tested with a new partner. Condoms lower the risk. See a doctor for sores, unusual discharge or pain.
+
+</details>
+
+**Filipino draft (draft):** *Sexually transmitted infections*. Maraming STI ang walang sintomas, kaya pagpapa-test lang ang paraan para malaman. Nagagamot ang karamihan, at libre ang HIV test sa social hygiene clinic.
+
+- Magpa-test kapag may bagong partner.
+- Pinabababa ng condom ang panganib.
+- Magpatingin kung may sugat, kakaibang discharge o sakit.
+
+**Sources:**
+- WHO, *Sexually transmitted infections* <https://www.who.int/news-room/fact-sheets/detail/sexually-transmitted-infections-(stis)>
+- GMA News, *Where to get tested for HIV in the Philippines* <https://www.gmanetwork.com/news/lifestyle/healthandwellness/948323/hiv-testing-philippines/story>
+
+**Reviewer question:** One source is a news article (GMA News) for free HIV testing. Please confirm or suggest a DOH or clinic source.
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `uti`: Burning when you pee
+
+**Answer:** Burning when you pee, needing to go often or cloudy urine can mean a urinary tract infection. It usually needs treatment from a doctor.
+
+- Drink plenty of water.
+- Pee after sex.
+- Get care quickly for fever, back pain or blood in urine.
+
+<details><summary>Full text</summary>
+
+Burning when you pee, needing to go often or cloudy urine can mean a urinary tract infection. It usually needs treatment from a doctor. Drink plenty of water. Pee after sex. Get care quickly for fever, back pain or blood in urine.
+
+</details>
+
+**Filipino draft (draft):** *Mahapdi kapag umiihi*. Ang hapdi kapag umiihi, madalas na pag-ihi o malabong ihi ay maaaring UTI. Kadalasan kailangan ito ng gamutan mula sa doktor.
+
+- Uminom ng maraming tubig.
+- Umihi pagkatapos makipagtalik.
+- Magpatingin agad kung may lagnat, sakit sa likod o dugo sa ihi.
+
+**Sources:**
+- NHS, *Urinary tract infections (UTIs)* <https://www.nhs.uk/conditions/urinary-tract-infections-utis/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `ttc`: Trying to conceive
+
+**Answer:** Your best chance of pregnancy is sex in the 5 days before ovulation and on ovulation day. Sex every 2 to 3 days covers the window well.
+
+- Start folic acid now.
+- Track discharge or LH tests if you like.
+- See a doctor after 12 months of trying, or 6 if you are 35 or older.
+
+<details><summary>Full text</summary>
+
+Your best chance of pregnancy is sex in the 5 days before ovulation and on ovulation day. Sex every 2 to 3 days covers the window well. Start folic acid now. Track discharge or LH tests if you like. See a doctor after 12 months of trying, or 6 if you are 35 or older.
+
+</details>
+
+**Filipino draft (draft):** *Sinusubukang magbuntis*. Pinakamalaki ang tsansang mabuntis kapag nakipagtalik sa 5 araw bago ang obulasyon at sa araw ng obulasyon. Sakop ng pagtatalik tuwing 2 hanggang 3 araw ang fertile window.
+
+- Magsimulang uminom ng folic acid ngayon.
+- Subaybayan ang discharge o LH test kung gusto mo.
+- Magpatingin pagkatapos ng 12 buwang pagsubok, o 6 kung 35 pataas ang edad mo.
+
+**Sources:**
+- NHS, *Trying to get pregnant* <https://www.nhs.uk/pregnancy/trying-for-a-baby/trying-to-get-pregnant/>
+- MSD Manual, *Menstrual cycle (consumer version)* <https://www.merckmanuals.com/home/women-s-health-issues/biology-of-the-female-reproductive-system/menstrual-cycle>
+- CDC, *Infertility FAQs* <https://www.cdc.gov/reproductive-health/infertility-faq/index.html>
+
+**Reviewer question:** Advice to see a doctor after 6 months if 35 or older, 12 months otherwise. Please confirm.
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `lh`: LH tests and temperature
+
+**Answer:** A positive LH test usually means ovulation in the next 24 to 36 hours. Basal temperature rises slightly after ovulation, showing it happened.
+
+- Follow your kit's timing, and avoid drinking a lot right before testing.
+- Take your temperature at the same time each morning.
+- Log results in Laine.
+
+<details><summary>Full text</summary>
+
+A positive LH test usually means ovulation in the next 24 to 36 hours. Basal temperature rises slightly after ovulation, showing it happened. Follow your kit's timing, and avoid drinking a lot right before testing. Take your temperature at the same time each morning. Log results in Laine.
+
+</details>
+
+**Filipino draft (draft):** *LH test at temperatura*. Ang positive na LH test ay karaniwang nangangahulugang mag-o-obulasyon sa loob ng 24 hanggang 36 oras. Bahagyang tumataas ang basal temperature pagkatapos ng obulasyon, tanda na nangyari ito.
+
+- Sundin ang oras ng kit mo, at huwag uminom ng maraming tubig bago mag-test.
+- Kunin ang temperatura sa parehong oras tuwing umaga.
+- I-log ang resulta sa Laine.
+
+**Sources:**
+- MedlinePlus (US NLM), *Ovulation home test* <https://medlineplus.gov/ency/article/007062.htm>
+- MSD Manual, *Menstrual cycle (consumer version)* <https://www.merckmanuals.com/home/women-s-health-issues/biology-of-the-female-reproductive-system/menstrual-cycle>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `test`: When to take a pregnancy test
+
+**Answer:** Pregnancy tests are most accurate from the day your period is due, or 3 weeks after sex. Testing too early can give a false negative.
+
+- Follow the test's instructions closely.
+- Retest in a few days if negative and still no period.
+- See a doctor or midwife to confirm a positive test.
+
+<details><summary>Full text</summary>
+
+Pregnancy tests are most accurate from the day your period is due, or 3 weeks after sex. Testing too early can give a false negative. Follow the test's instructions closely. Retest in a few days if negative and still no period. See a doctor or midwife to confirm a positive test.
+
+</details>
+
+**Filipino draft (draft):** *Kailan mag-pregnancy test*. Pinakatumpak ang pregnancy test mula sa araw na dapat dumating ang regla, o 3 linggo pagkatapos makipagtalik. Maaaring magbigay ng maling negative ang masyadong maagang test.
+
+- Sundin nang mabuti ang instructions ng test.
+- Ulitin makalipas ang ilang araw kung negative at wala pa ring regla.
+- Magpatingin sa doktor o midwife para makumpirma ang positive.
+
+**Sources:**
+- NHS, *Doing a pregnancy test* <https://www.nhs.uk/pregnancy/trying-for-a-baby/doing-a-pregnancy-test/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `pregwarn`: Warning signs in pregnancy
+
+**Answer:** Get care right away for heavy bleeding, severe headache, blurry vision, sudden swelling, fever, leaking fluid or fewer baby movements.
+
+- Know your nearest hospital with a delivery room.
+- Keep your prenatal booklet with you.
+- Call 911 in an emergency.
+
+<details><summary>Full text</summary>
+
+Get care right away for heavy bleeding, severe headache, blurry vision, sudden swelling, fever, leaking fluid or fewer baby movements. Know your nearest hospital with a delivery room. Keep your prenatal booklet with you. Call 911 in an emergency.
+
+</details>
+
+**Filipino draft (draft):** *Mga babalang senyales sa pagbubuntis*. Magpatingin agad kung may malakas na pagdurugo, matinding sakit ng ulo, malabong paningin, biglang pamamaga, lagnat, tumatagas na tubig o mas kaunting galaw ng baby.
+
+- Alamin ang pinakamalapit na ospital na may delivery room.
+- Laging dalhin ang prenatal booklet mo.
+- Tumawag sa 911 kapag emergency.
+
+**Sources:**
+- CDC, *Urgent Maternal Warning Signs* <https://www.cdc.gov/hearher/maternal-warning-signs/index.html>
+- NHS, *Your baby's movements* <https://www.nhs.uk/pregnancy/keeping-well/your-babys-movements/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `prenatal`: Prenatal check-ups
+
+**Answer:** Prenatal check-ups track your health and your baby's growth. Aim for at least 8 visits, starting in the first trimester.
+
+- Take folic acid and iron as advised.
+- Bring your list of questions.
+- Visits are available at health centers.
+
+<details><summary>Full text</summary>
+
+Prenatal check-ups track your health and your baby's growth. Aim for at least 8 visits, starting in the first trimester. Take folic acid and iron as advised. Bring your list of questions. Visits are available at health centers.
+
+</details>
+
+**Filipino draft (draft):** *Prenatal check-up*. Sinusubaybayan ng prenatal check-up ang kalusugan mo at ang paglaki ng baby. Layunin ang hindi bababa sa 8 pagbisita, simula sa unang trimester.
+
+- Uminom ng folic acid at iron ayon sa payo.
+- Dalhin ang listahan ng mga tanong mo.
+- May check-up sa mga health center.
+
+**Sources:**
+- WHO, *Recommendations on antenatal care for a positive pregnancy experience (2016)* <https://www.who.int/Publications-Detail-Redirect/9789241549912>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `kicks`: Feeling your baby move
+
+**Answer:** Most people first feel their baby move between 16 and 24 weeks, sometimes after 20 weeks in a first pregnancy. Get to know your baby's usual pattern.
+
+- You do not need to count kicks; there is no set number.
+- Call your care team right away if movements slow down or stop.
+- Do not wait until the next day.
+
+<details><summary>Full text</summary>
+
+Most people first feel their baby move between 16 and 24 weeks, sometimes after 20 weeks in a first pregnancy. Get to know your baby's usual pattern. You do not need to count kicks; there is no set number. Call your care team right away if movements slow down or stop. Do not wait until the next day.
+
+</details>
+
+**Filipino draft (draft):** *Pagramdam sa galaw ng baby*. Karamihan ay unang nakakaramdam ng galaw ng baby sa pagitan ng 16 at 24 na linggo, minsan pagkatapos ng 20 linggo sa unang pagbubuntis. Kilalanin ang karaniwang pattern ng baby mo.
+
+- Hindi mo kailangang bilangin ang sipa; walang takdang bilang.
+- Tawagan agad ang care team kung bumagal o huminto ang galaw.
+- Huwag nang maghintay hanggang kinabukasan.
+
+**Sources:**
+- NHS, *Your baby's movements* <https://www.nhs.uk/pregnancy/keeping-well/your-babys-movements/>
+
+**Reviewer question:** Says first movements are usually felt at 16 to 24 weeks (NHS) and does not tell readers to count kicks. Please confirm this matches local antenatal advice.
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `lochia`: Bleeding after birth
+
+**Answer:** Bleeding after birth (lochia) is heavy at first, then turns brownish and lighter over a few weeks, often up to 6.
+
+- Use pads, not tampons, until your postnatal check.
+- Tell your care team about large clots or soaking pads quickly.
+- Fever or a bad smell needs a check.
+
+<details><summary>Full text</summary>
+
+Bleeding after birth (lochia) is heavy at first, then turns brownish and lighter over a few weeks, often up to 6. Use pads, not tampons, until your postnatal check. Tell your care team about large clots or soaking pads quickly. Fever or a bad smell needs a check.
+
+</details>
+
+**Filipino draft (draft):** *Pagdurugo pagkatapos manganak*. Malakas sa simula ang pagdurugo pagkatapos manganak (lochia), pagkatapos ay nagiging brown at humihina sa loob ng ilang linggo, kadalasan hanggang 6.
+
+- Gumamit ng napkin, hindi tampon, hanggang sa postnatal check mo.
+- Sabihin agad sa care team kung may malalaking buo o mabilis mapuno ang napkin.
+- Ipatingin kung may lagnat o mabahong amoy.
+
+**Sources:**
+- NHS, *Your body after the birth* <https://www.nhs.uk/pregnancy/labour-and-birth/after-the-birth/your-body/>
+- Cleveland Clinic, *Lochia* <https://my.clevelandclinic.org/health/articles/22485-lochia>
+- CDC, *Urgent Maternal Warning Signs* <https://www.cdc.gov/hearher/maternal-warning-signs/index.html>
+
+**Reviewer question:** No tampons until the postnatal check. Please confirm.
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `ppmood`: Mood after having a baby
+
+**Answer:** Baby blues, with tearfulness in the first two weeks, are common. Low mood that lasts longer or makes it hard to cope may be postpartum depression, which is treatable.
+
+- Tell someone you trust how you feel.
+- Ask your doctor about support.
+- NCMH crisis line: 1553, free and 24/7.
+
+<details><summary>Full text</summary>
+
+Baby blues, with tearfulness in the first two weeks, are common. Low mood that lasts longer or makes it hard to cope may be postpartum depression, which is treatable. Tell someone you trust how you feel. Ask your doctor about support. NCMH crisis line: 1553, free and 24/7.
+
+</details>
+
+**Filipino draft (draft):** *Mood pagkatapos manganak*. Karaniwan ang baby blues, na may pag-iyak sa unang dalawang linggo. Kung mas matagal ang lungkot o nahihirapan kang kumilos, maaaring postpartum depression ito, na nagagamot.
+
+- Sabihin sa taong pinagkakatiwalaan mo ang nararamdaman mo.
+- Magtanong sa doktor tungkol sa suporta.
+- NCMH crisis line: 1553, libre at 24/7.
+
+**Sources:**
+- NHS, *Postnatal depression* <https://www.nhs.uk/mental-health/conditions/post-natal-depression/overview/>
+- WHO Philippines, *DOH and WHO on mental health: NCMH Crisis Hotline 1553* <https://www.who.int/philippines/news/detail/10-09-2020-doh-and-who-promote-holistic-mental-health-wellness-in-light-of-world-suicide-prevention-day>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `ppreturn`: When periods come back after birth
+
+**Answer:** Periods can return as soon as 5 to 6 weeks after birth if you are not only breastfeeding, and often later if you are.
+
+- You can get pregnant from 3 weeks after birth, before your first period.
+- Start contraception within 21 days if you want to avoid pregnancy.
+- See a doctor for very heavy bleeding.
+
+<details><summary>Full text</summary>
+
+Periods can return as soon as 5 to 6 weeks after birth if you are not only breastfeeding, and often later if you are. You can get pregnant from 3 weeks after birth, before your first period. Start contraception within 21 days if you want to avoid pregnancy. See a doctor for very heavy bleeding.
+
+</details>
+
+**Filipino draft (draft):** *Kailan babalik ang regla pagkatapos manganak*. Maaaring bumalik ang regla kasing-aga ng 5 hanggang 6 na linggo pagkatapos manganak kung hindi puro breastfeeding, at kadalasang mas huli kung puro breastfeeding.
+
+- Puwede kang mabuntis mula 3 linggo pagkatapos manganak, bago pa ang unang regla.
+- Magsimula ng contraception sa loob ng 21 araw kung ayaw mo pang mabuntis.
+- Magpatingin kung napakalakas ng pagdurugo.
+
+**Sources:**
+- NHS, *Your body after the birth* <https://www.nhs.uk/pregnancy/labour-and-birth/after-the-birth/your-body/>
+- WHO, *Family planning: a global handbook for providers (2022)* <https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed>
+
+**Reviewer question:** States pregnancy is possible from 3 weeks after birth and contraception should start within 21 days. Please confirm for breastfeeding readers.
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `pcos`: Signs worth asking about PMOS (PCOS)
+
+**Answer:** Irregular or missing periods, acne, extra hair growth or weight changes together are worth asking a doctor about. PMOS, the new name for PCOS since 2026, is common and manageable.
+
+- Log cycle lengths and symptoms.
+- Laine never diagnoses it.
+- A doctor may suggest blood tests or an ultrasound.
+
+<details><summary>Full text</summary>
+
+Irregular or missing periods, acne, extra hair growth or weight changes together are worth asking a doctor about. PCOS was renamed PMOS (polyendocrine metabolic ovarian syndrome) in 2026, and many records still say PCOS. It is common and manageable. Log cycle lengths and symptoms. Laine never diagnoses it. A doctor may suggest blood tests or an ultrasound.
+
+</details>
+
+**Filipino draft (draft):** *Mga senyales na dapat itanong tungkol sa PMOS (PCOS)*. Dapat itanong sa doktor kung sabay-sabay ang iregular o nawawalang regla, tagihawat, sobrang buhok o pagbabago ng timbang. Pinalitan ang pangalang PCOS ng PMOS (polyendocrine metabolic ovarian syndrome) noong 2026, at PCOS pa rin ang nakasulat sa maraming record.
+
+- Karaniwan ito at nakokontrol.
+- I-log ang haba ng cycle at mga sintomas.
+- Hindi kailanman nagda-diagnose ang Laine.
+
+**Sources:**
+- Yale Medicine, *PCOS is renamed PMOS (2026 Lancet consensus)* <https://www.yalemedicine.org/news/pcos-is-renamed-pmos>
+- NHS, *Irregular periods* <https://www.nhs.uk/conditions/irregular-periods/>
+
+**Reviewer question:** Uses the 2026 name PMOS with PCOS in brackets. Please confirm local clinicians use this name.
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `endo`: Signs worth asking about endometriosis
+
+**Answer:** Severe period pain, pain with sex, or pain with bowel movements during your period are worth asking about endometriosis. Diagnosis often takes time, so logging helps.
+
+- Log pain scores and missed days.
+- Share your report with an OB-GYN.
+- Treatment options exist.
+
+<details><summary>Full text</summary>
+
+Severe period pain, pain with sex, or pain with bowel movements during your period are worth asking about endometriosis. Diagnosis often takes time, so logging helps. Log pain scores and missed days. Share your report with an OB-GYN. Treatment options exist.
+
+</details>
+
+**Filipino draft (draft):** *Mga senyales na dapat itanong tungkol sa endometriosis*. Dapat itanong tungkol sa endometriosis ang matinding sakit ng regla, sakit habang nakikipagtalik, o sakit sa pagdumi habang may regla. Madalas matagal bago ma-diagnose, kaya nakakatulong ang pagla-log.
+
+- I-log ang pain score at mga araw na lumiban ka.
+- Ipakita ang report mo sa OB-GYN.
+- May mga gamutan.
+
+**Sources:**
+- WHO, *Endometriosis* <https://www.who.int/news-room/fact-sheets/detail/endometriosis>
+- NHS, *Endometriosis* <https://www.nhs.uk/conditions/endometriosis/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `fibroids`: Fibroids
+
+**Answer:** Fibroids (myoma) are common, usually harmless growths in the uterus. They can cause heavy periods, pressure or frequent peeing.
+
+- Log heavy days and clots.
+- An ultrasound can check for them.
+- Ask an OB-GYN about options if symptoms bother you.
+
+<details><summary>Full text</summary>
+
+Fibroids (myoma) are common, usually harmless growths in the uterus. They can cause heavy periods, pressure or frequent peeing. Log heavy days and clots. An ultrasound can check for them. Ask an OB-GYN about options if symptoms bother you.
+
+</details>
+
+**Filipino draft (draft):** *Fibroids (myoma)*. Ang fibroids (myoma) ay karaniwan at kadalasang hindi delikadong bukol sa matris. Maaari itong magdulot ng malakas na regla, pakiramdam na may nakadiin, o madalas na pag-ihi.
+
+- I-log ang malalakas na araw at buo-buong dugo.
+- Masisilip ito ng ultrasound.
+- Magtanong sa OB-GYN tungkol sa opsiyon kung naaabala ka ng sintomas.
+
+**Sources:**
+- NHS, *Fibroids* <https://www.nhs.uk/conditions/fibroids/>
+- NHS, *Heavy periods* <https://www.nhs.uk/conditions/heavy-periods/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `thyroid`: Thyroid and your cycle
+
+**Answer:** An overactive or underactive thyroid can change your cycle, energy, weight and hair. A simple blood test can check it.
+
+- Note tiredness, weight or hair changes.
+- Mention cycle changes to your doctor.
+- Treatment usually helps cycles settle.
+
+<details><summary>Full text</summary>
+
+An overactive or underactive thyroid can change your cycle, energy, weight and hair. A simple blood test can check it. Note tiredness, weight or hair changes. Mention cycle changes to your doctor. Treatment usually helps cycles settle.
+
+</details>
+
+**Filipino draft (draft):** *Thyroid at ang cycle mo*. Maaaring baguhin ng sobra o kulang na thyroid ang cycle, lakas, timbang at buhok mo. Masusuri ito ng simpleng blood test.
+
+- Tandaan ang pagod, pagbabago ng timbang o buhok.
+- Banggitin sa doktor ang pagbabago sa cycle.
+- Kadalasang umaayos ang cycle kapag nagamot.
+
+**Sources:**
+- NHS, *Underactive thyroid (hypothyroidism)* <https://www.nhs.uk/conditions/underactive-thyroid-hypothyroidism/>
+- nidirect (NI Government), *Heavy periods: causes include an underactive thyroid* <https://www.nidirect.gov.uk/conditions/heavy-periods>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `anemia`: Low iron (anemia)
+
+**Answer:** Low iron is common with heavy periods and can make you tired, pale, dizzy or short of breath. A blood test can check your iron.
+
+- Eat iron-rich foods like malunggay, monggo and liver.
+- Ask a doctor before starting iron tablets.
+- Treat the heavy bleeding too.
+
+<details><summary>Full text</summary>
+
+Low iron is common with heavy periods and can make you tired, pale, dizzy or short of breath. A blood test can check your iron. Eat iron-rich foods like malunggay, monggo and liver. Ask a doctor before starting iron tablets. Treat the heavy bleeding too.
+
+</details>
+
+**Filipino draft (draft):** *Mababang iron (anemia)*. Karaniwan ang mababang iron kapag malakas ang regla, at maaari kang mapagod, mamutla, mahilo o hingalin. Masusuri ng blood test ang iron mo.
+
+- Kumain ng pagkaing mayaman sa iron tulad ng malunggay, monggo at atay.
+- Magtanong sa doktor bago uminom ng iron tablet.
+- Gamutin din ang malakas na pagdurugo.
+
+**Sources:**
+- WHO, *Anaemia* <https://www.who.int/news-room/fact-sheets/detail/anaemia>
+- NHS, *Heavy periods* <https://www.nhs.uk/conditions/heavy-periods/>
+
+**Reviewer question:** Names malunggay, monggo and liver as iron-rich foods. Liver is high in vitamin A, which is advised against in pregnancy. Should liver stay, with a pregnancy caution, or be replaced?
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `peri`: Perimenopause basics
+
+**Answer:** Perimenopause usually starts in your 40s, when hormones swing and cycles change. Hot flashes, night sweats, poor sleep and mood changes are common.
+
+- Log symptoms with the perimenopause score.
+- Pregnancy is still possible.
+- Treatments can help, so ask a doctor.
+
+<details><summary>Full text</summary>
+
+Perimenopause usually starts in your 40s, when hormones swing and cycles change. Hot flashes, night sweats, poor sleep and mood changes are common. Log symptoms with the perimenopause score. Pregnancy is still possible. Treatments can help, so ask a doctor.
+
+</details>
+
+**Filipino draft (draft):** *Mga pangunahing kaalaman sa perimenopause*. Karaniwang nagsisimula ang perimenopause sa edad 40 pataas, kapag nagbabago-bago ang hormone at ang cycle. Karaniwan ang hot flash, pagpapawis sa gabi, hirap matulog at pagbabago ng mood.
+
+- I-log ang sintomas gamit ang perimenopause score.
+- Puwede ka pa ring mabuntis.
+- May mga gamutan, kaya magtanong sa doktor.
+
+**Sources:**
+- WHO, *Menopause* <https://www.who.int/news-room/fact-sheets/detail/menopause>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `menopause`: Menopause and bleeding after it
+
+**Answer:** Menopause is 12 months in a row without a period, usually between ages 45 and 55. Any bleeding after that should always be checked by a doctor.
+
+- Most causes are not serious.
+- Do not wait for it to stop.
+- Bring your report to your appointment.
+
+<details><summary>Full text</summary>
+
+Menopause is 12 months in a row without a period, usually between ages 45 and 55. Any bleeding after that should always be checked by a doctor. Most causes are not serious. Do not wait for it to stop. Bring your report to your appointment.
+
+</details>
+
+**Filipino draft (draft):** *Menopause at pagdurugo pagkatapos nito*. Ang menopause ay 12 sunod-sunod na buwang walang regla, karaniwang sa edad 45 hanggang 55. Laging ipatingin sa doktor ang anumang pagdurugo pagkatapos nito.
+
+- Karamihan ng sanhi ay hindi malubha.
+- Huwag hintaying huminto ito.
+- Dalhin ang report mo sa appointment.
+
+**Sources:**
+- WHO, *Menopause* <https://www.who.int/news-room/fact-sheets/detail/menopause>
+- nidirect (NI Government), *Period problems: menopause usually 45 to 55* <https://www.nidirect.gov.uk/conditions/period-problems>
+
+**Reviewer question:** Gives 45 to 55 as the usual age range and says any bleeding after menopause needs a doctor. Please confirm.
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+

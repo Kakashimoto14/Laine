@@ -207,10 +207,19 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
             onChanged: (v) => setState(() => _query = v),
           ),
           const SizedBox(height: 8),
-          SizedBox(
+          // The right edge fades so a cut-off category reads as "scroll for more".
+          ShaderMask(
+            shaderCallback: (r) => const LinearGradient(
+              colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+              stops: [0, 0.88, 1],
+            ).createShader(r),
+            blendMode: BlendMode.dstIn,
+            child: SizedBox(
             height: 48,
             child: ListView(
+              key: const ValueKey('logger-categories'),
               scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(right: 32),
               children: [
                 for (final (id, name) in <(LogCategory?, String)>[(null, 'All'), ...cats.map((x) => (x.id, x.name))]) ...[
                   LaineChip(label: name, on: _cat == id, onTap: () => setState(() => _cat = id)),
@@ -218,6 +227,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
                 ],
               ],
             ),
+          ),
           ),
         ]),
       ),
@@ -281,6 +291,14 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
     ]);
   }
 
+  /// Long-press on a symptom tile: picks it if needed, then opens its details straight away
+  /// (one gesture instead of tap, scroll up, tap the chip).
+  void _detailFor(LogTile t) {
+    if (!t.id.startsWith('sym:')) return;
+    if (!_draft.picked.contains(t.id)) _toggle(t);
+    _editDetail(t.id.substring(4));
+  }
+
   /// Opens the details sheet for one picked symptom: severity, time of day and a note.
   Future<void> _editDetail(String code) async {
     final e = _draft.extras;
@@ -302,7 +320,8 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
   List<Widget> _section(LogCategory id, List<LogTile> Function(List<LogTile>) match, bool searching) {
     final c = context.laine;
     final e = _draft.extras;
-    Widget grid(List<LogTile> tiles, Tone tone) => _TileGrid(tiles: match(tiles), picked: _draft.picked, onToggle: _toggle, tone: tone);
+    Widget grid(List<LogTile> tiles, Tone tone) =>
+        _TileGrid(tiles: match(tiles), picked: _draft.picked, onToggle: _toggle, onDetail: _detailFor, tone: tone);
     Widget label(String text, [String? sub]) => Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Text.rich(
@@ -374,7 +393,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
         return [
           // Details are optional: tap a picked symptom to add how bad, when, and a note.
           if (picked.isNotEmpty && !searching) ...[
-            label('Add details', 'optional · tap a symptom'),
+            label('Add details', 'optional · tap one here, or long-press any symptom'),
             Wrap(key: const ValueKey('logger-details'), spacing: 8, runSpacing: 8, children: [
               for (final code in picked)
                 LaineChip(
@@ -411,6 +430,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
                   Expanded(
                     child: _InputBox(
                       child: TextField(
+                        enableIMEPersonalizedLearning: false,
                         key: const ValueKey('logger-tag-input'),
                         controller: _tag,
                         maxLength: 30,
@@ -471,6 +491,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
             label('Waking temperature (°C)'),
             _InputBox(
               child: TextField(
+                enableIMEPersonalizedLearning: false,
                 key: const ValueKey('logger-bbt'),
                 controller: _bbt,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -535,6 +556,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
             label('Note'),
             _InputBox(
               child: TextField(
+                enableIMEPersonalizedLearning: false,
                 key: const ValueKey('logger-note'),
                 controller: _note,
                 minLines: 2,
@@ -614,6 +636,7 @@ class _SearchField extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: TextField(
+            enableIMEPersonalizedLearning: false,
             key: const ValueKey('logger-search'),
             controller: controller,
             onChanged: onChanged,
@@ -630,10 +653,11 @@ class _SearchField extends StatelessWidget {
 
 /// 4-column grid of circular, color-coded tiles.
 class _TileGrid extends StatelessWidget {
-  const _TileGrid({required this.tiles, required this.picked, required this.onToggle, this.tone});
+  const _TileGrid({required this.tiles, required this.picked, required this.onToggle, this.onDetail, this.tone});
   final List<LogTile> tiles;
   final Set<String> picked;
   final ValueChanged<LogTile> onToggle;
+  final ValueChanged<LogTile>? onDetail;
   final Tone? tone;
 
   @override
@@ -643,18 +667,27 @@ class _TileGrid extends StatelessWidget {
           for (final t in tiles)
             SizedBox(
               width: w,
-              child: _Tile(tile: t, tone: tone ?? toneOf(toneOfTile(t.id)), on: picked.contains(t.id), onTap: () => onToggle(t)),
+              child: _Tile(
+                tile: t,
+                tone: tone ?? toneOf(toneOfTile(t.id)),
+                on: picked.contains(t.id),
+                onTap: () => onToggle(t),
+                onLongPress: onDetail == null || !t.id.startsWith('sym:') ? null : () => onDetail!(t),
+              ),
             ),
         ]);
       });
 }
 
 class _Tile extends StatefulWidget {
-  const _Tile({required this.tile, required this.tone, required this.on, required this.onTap});
+  const _Tile({required this.tile, required this.tone, required this.on, required this.onTap, this.onLongPress});
   final LogTile tile;
   final Tone tone;
   final bool on;
   final VoidCallback onTap;
+
+  /// Symptom tiles: open severity, time and note directly.
+  final VoidCallback? onLongPress;
 
   @override
   State<_Tile> createState() => _TileState();
@@ -685,8 +718,16 @@ class _TileState extends State<_Tile> {
       button: true,
       toggled: widget.on,
       label: widget.tile.hint == null ? widget.tile.label : '${widget.tile.label}. ${widget.tile.hint}',
+      onLongPressHint: widget.onLongPress == null ? null : 'add details',
       excludeSemantics: true,
       child: GestureDetector(
+        onLongPress: widget.onLongPress == null
+            ? null
+            : () {
+                setState(() => _down = false);
+                tapFeedback();
+                widget.onLongPress!();
+              },
         key: ValueKey('tile-${widget.tile.id}'),
         behavior: HitTestBehavior.opaque,
         onTapDown: (_) => setState(() => _down = true),
@@ -821,6 +862,7 @@ class _SymptomDetailFormState extends State<_SymptomDetailForm> {
         head('Note'),
         _InputBox(
           child: TextField(
+            enableIMEPersonalizedLearning: false,
             key: const ValueKey('detail-note'),
             controller: _note,
             maxLength: 140,

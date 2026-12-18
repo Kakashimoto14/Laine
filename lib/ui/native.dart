@@ -207,3 +207,27 @@ Future<bool> shareText(String text) async {
     return false;
   }
 }
+
+/// Copies health text so the keyboard's clipboard history and the Android 13+ clipboard
+/// preview treat it as sensitive (ClipDescription.EXTRA_IS_SENSITIVE). Falls back to the
+/// ordinary clipboard off Android.
+Future<void> copySensitive(String text) async {
+  try {
+    await _native.invokeMethod<void>('copySensitive', text);
+  } on MissingPluginException {
+    await Clipboard.setData(ClipboardData(text: text));
+  } on PlatformException {
+    await Clipboard.setData(ClipboardData(text: text));
+  }
+}
+
+/// Deletes report PDFs left in the app cache for sharing (used by "Delete everything").
+Future<void> clearExports() async {
+  try {
+    await _native.invokeMethod<void>('clearExports');
+  } on MissingPluginException {
+    // Not on Android.
+  } on PlatformException {
+    // Nothing to delete.
+  }
+}

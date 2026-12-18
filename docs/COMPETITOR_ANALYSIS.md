@@ -1,4 +1,4 @@
-# Laine vs Flo, Clue, Stardust and Natural Cycles (December 2026, re-checked for v0.7.0)
+# Laine vs Flo, Clue, Stardust and Natural Cycles (December 2026, re-checked for v0.7.1)
 
 Based on public app-store listings, privacy reviews and news coverage checked in December 2026.
 Competitor features change often. Treat this as a snapshot, not a feature audit of their apps.
@@ -15,8 +15,8 @@ Competitor features change often. Treat this as a snapshot, not a feature audit 
 | Contraception claim | None | Conceive mode only; not for contraception | None | Yes (FDA-cleared, 93% typical use) | **No. Says plainly it is not birth control** |
 | AI assistant | 24/7 Health Assistant (cloud) | Not covered in this snapshot | AI features | Not covered in this snapshot | **Offline Ask Laine with sources and review status; never diagnoses** |
 | Partner sharing | Flo for Partners | Not covered in this snapshot | Friend compatibility | Partner view | **End-to-end-encrypted Partner Mode with scopes** |
-| Filipino / Taglish | No | No | No | No | **Understands Taglish questions** |
-| Library | Large, expert-written | 300+ guides | Light | Fertility-focused | 47 short articles, 39 with sources; OB-GYN review pending |
+| Filipino / Taglish | No | No | No | No | **Understands Taglish; Filipino article drafts (not yet clinically reviewed)** |
+| Library | Large, expert-written | 300+ guides | Light | Fertility-focused | 47 short articles, all sourced and claim-checked; Filipino drafts; OB-GYN review pending |
 
 ## Where Laine is weaker
 
@@ -26,7 +26,8 @@ Competitor features change often. Treat this as a snapshot, not a feature audit 
    by hand.
 3. **Community.** Flo has anonymous community forums. Laine has none, which is a deliberate
    privacy choice.
-4. **Filipino content.** Ask Laine understands Taglish, but the articles are English.
+4. **Filipino content.** Every article now has a Filipino draft, but none has been checked by
+   a native-speaking clinician.
 
 ## What v0.6.0 changes because of this
 
@@ -84,9 +85,46 @@ What this means for Laine:
 - **Library** browse with a featured article, topic tiles and a calmer reader; five articles
   re-sourced (FDA, WHO, NHS, CDC, Cleveland Clinic), and tampon guidance corrected to FDA wording.
 
-## Next opportunities (not in v0.7.0)
+## Re-check for v0.7.1 (18 December 2026)
 
-- Clinical review of the library with a POGS-affiliated OB-GYN, then Filipino translations.
-- Optional import of temperature from Health Connect, still on-device.
-- 6-digit PINs.
-- Filipino article translations, after clinical review of the English.
+- **Stardust** still leads with moon and zodiac insights, and now says it can use sleep and
+  activity data and read temperature from Apple Watch or Oura
+  ([App Store](https://apps.apple.com/app/id1495829322)). Its listing says it never sells or
+  shares personal health information, but its App Store privacy label lists purchases,
+  identifiers and usage data as "used to track you"
+  ([App Store, Japan](https://apps.apple.com/jp/app/id1495829322)).
+- **Natural Cycles** launched its own NC° Band wristband in January 2026
+  ([press release](https://insider.fitt.co/press-release/natural-cycles-launches-nc-band-a-wearable-designed-for-natural-cycles-that-offers-a-seamless-measuring-experience/)),
+  added Garmin in April ([Android Authority](https://androidauthority.com/garmin-natural-cycles-integration-3654600))
+  and WHOOP in August ([HLTH](https://hlth.com/insights/news/whoop-and-natural-cycles-partner-to-expand-wearable-based-fertility-tracking)),
+  and got its sixth FDA clearance, for a new algorithm, in July 2026
+  ([Contemporary OB/GYN](https://www.contemporaryobgyn.net/view/natural-cycles-receives-fda-clearance-for-ai-powered-fertility-algorithm)).
+  It still states 93% typical-use effectiveness ([Natural Cycles](https://naturalcycles.com/devices)).
+- **Flo and Clue**: no change found since the v0.7.0 re-check above.
+
+What this means for Laine:
+
+- Wearable temperature is now expected. A read-only, on-device Health Connect import is the
+  one integration that keeps Laine offline. See `WEARABLE_INTEGRATION_PROPOSAL.md`. It is
+  not built.
+- Natural Cycles shows what a fertility claim costs: years of FDA clearances per device. Laine
+  will keep saying it is not birth control, with or without temperature.
+- Laine's advantage is still the same: no account, no cloud copy of her data, no trackers, no
+  paywall, and Taglish. v0.7.1 spends its effort on making that reliable rather than on new
+  features.
+
+## What v0.7.1 adds
+
+Fixes found on a real Redmi Note 14 Pro 5G (HyperOS 3) and in a deeper review: an estimated
+period day no longer reads as logged; "hi" gets a greeting instead of a see-a-doctor reply;
+vague Taglish period questions get "which one?"; even library tiles; long-press for symptom
+details; PIN attempt limits; sensitive clipboard; no keyboard learning in text fields; Delete
+everything also removes cached reports and the partner room. All 47 articles sourced and
+claim-checked, Filipino drafts, a full privacy notice, and an OB-GYN review packet.
+
+## Next opportunities (not in v0.7.1)
+
+- Clinical review of the library and the Filipino drafts (packet ready, no reviewer yet).
+- Optional read-only Health Connect temperature import (proposal written, decision pending).
+- QR-code partner pairing so the relay operator cannot guess pairing codes.
+- 6-digit PINs, and a PIN that also protects the database key.

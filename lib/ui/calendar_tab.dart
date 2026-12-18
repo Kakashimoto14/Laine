@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/catalog.dart';
-import '../engine/copy.dart' show Tone;
+import '../engine/copy.dart' show Tone, periodLikelyUnlogged;
 import '../engine/dates.dart';
 import '../engine/models.dart';
 import '../engine/rules.dart' show moodWeightLabels;
@@ -32,6 +32,8 @@ String? dayStatus({required int day, required int today, required List<int> star
   if (past.isNotEmpty && day <= today) parts.add('Cycle day ${day - past.last + 1}');
   if (isBleeding(day)) {
     parts.add('Period logged');
+  } else if (day <= today && periodLikelyUnlogged(day, starts, isBleeding)) {
+    parts.add('Period likely, not logged');
   } else if (predicted != null && day > today && day >= predicted.lo && day <= predicted.hi) {
     parts.add(day == predicted.mid ? 'Period most likely (estimate)' : 'Period may start (estimate)');
   } else if (fertile != null && day >= fertile.lo && day <= fertile.hi) {
@@ -379,13 +381,20 @@ class _CalDay extends StatelessWidget {
             ? Border.all(color: c.roseSolid, width: 2)
             : (edit && !future && !logged ? Border.all(color: c.line) : null),
       ),
-      child: Text('${dayOfMonth(day)}',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: predicted ? FontWeight.w700 : FontWeight.w600,
-            color: numColor,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          )),
+      padding: const EdgeInsets.all(2),
+      // Shrinks with very large system text instead of wrapping "15" out of the circle.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text('${dayOfMonth(day)}',
+            maxLines: 1,
+            softWrap: false,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: predicted ? FontWeight.w700 : FontWeight.w600,
+              color: numColor,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            )),
+      ),
     );
     if (predicted) circle = CustomPaint(foregroundPainter: _DashedCircle(c.rose), child: circle);
     // Selection is a ring outside the day's circle, so it reads clearly on period, predicted
@@ -409,7 +418,8 @@ class _CalDay extends StatelessWidget {
         child: Container(
           height: 48,
           margin: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
-          decoration: BoxDecoration(color: selected ? c.roseTint.withValues(alpha: 0.6) : null, borderRadius: BorderRadius.circular(16)),
+          // The ring alone marks the selected day; a tinted square behind it looked like a
+          // rendering glitch on device (v0.7.1).
           child: Stack(alignment: Alignment.center, children: [
             circle,
             if (fertile)
@@ -492,7 +502,8 @@ class _Legend extends StatelessWidget {
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
         swatch,
         const SizedBox(width: 6),
-        Text(label, style: TextStyle(fontSize: 13, color: context.laine.ink)),
+        // Flexible so a legend label wraps instead of overflowing at very large text sizes.
+        Flexible(child: Text(label, style: TextStyle(fontSize: 13, color: context.laine.ink))),
       ]);
 }
 

@@ -117,6 +117,7 @@ class _WeightFormState extends ConsumerState<_WeightForm> {
       Text("Today's weight in kilograms. It goes into your OB-GYN report.", style: TextStyle(fontSize: 15, color: c.ink)),
       const SizedBox(height: 12),
       TextField(
+        enableIMEPersonalizedLearning: false,
         key: const ValueKey('weight-input'),
         controller: _kg,
         autofocus: true,

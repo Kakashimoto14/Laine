@@ -56,16 +56,64 @@ page itself and re-sourced:
 
 Library file version 5.
 
+## v0.7.1 source and claim pass (18 December 2026)
+
+The 8 articles that had no sources (`libido`, `consent`, `uti`, `ttc`, `lh`, `test`,
+`prenatal`, `lochia`) now have them, and all 47 were re-checked claim by claim.
+
+**How claims were checked.** For each sentence, the developer found the statement in the
+linked page (from the page text or its search-indexed excerpt) or changed the sentence until
+it matched. This is a consistency check by a non-clinician. It is not clinical review.
+
+Sentences changed because the source did not support them:
+
+| Article | Change |
+| --- | --- |
+| `kicks` | Removed "count kicks". NHS: no set number; know your baby's pattern; first felt 16–24 weeks |
+| `test` | Removed "use first-morning urine", which the linked NHS page does not ask for |
+| `first` | "Change pads every 4–6 hours" → "when they feel full"; added "see a doctor if no period by 15" |
+| `late` | Rewritten around NHS *Missed or late periods* |
+| `cramps` | "Heat for 15–20 minutes" → "a heat pad or hot water bottle" |
+| `lowmood` | Added the NCMH mobile line 0917 899 8727 alongside 1553 |
+| `postcoital` | "See a doctor even if it is light" (NHS) |
+| `libido` | Removed the claim that desire peaks at ovulation |
+| `consent` | 911 takes VAWC calls (DILG); barangay VAW desk (PCW) |
+| `ttc` | See a doctor after 12 months, or 6 if 35 or older (NHS, CDC) |
+| `lh` | Ovulation 24–36 hours after the LH surge (MedlinePlus); kit timing |
+| `lochia` | Up to 6 weeks; pads not tampons until the postnatal check |
+| `ppreturn` | Periods 5–6 weeks if not exclusively breastfeeding; pregnancy possible from 3 weeks; contraception within 21 days |
+| `menopause` | Usual age 45–55 |
+
+Library file version 6. `test/m71_test.dart` now fails if any article loses its sources or
+check date, claims clinical review, or has a Filipino draft that is missing, not labelled as
+a draft, or has a different number of points from the English.
+
+## Filipino drafts
+
+Every article has a `tl` block: `{title, answer, points, status}`. All are `status: draft`.
+The app shows them only when the reader picks Filipino (or asks in Filipino) and labels each
+one "Draft translation · not yet clinically reviewed". Medical terms keep the word Filipino
+readers meet at clinics (for example *regla*, *napkin*, *IUD*, *pills*, *OB-GYN*) rather than
+coined translations. A draft becomes `reviewed` only after a native-speaking clinician signs
+it off in the review packet.
+
+## OB-GYN review packet
+
+`python3 tool/review_packet.py` writes `docs/OBGYN_REVIEW_PACKET.md`: each pending article
+with its English text, Filipino draft, sources, a specific reviewer question where one is
+needed (15 articles), and blank decision and sign-off fields. No reviewer has been engaged.
+Nothing in the app or these documents names or implies one.
+
 ## Current queue (December 2026)
 
-- 39 articles: `sources-linked`, awaiting OB-GYN review.
-- 8 articles: `needs-sources`: `libido`, `consent`, `uti`, `ttc`, `lh`, `test`, `prenatal`,
-  `lochia`.
+- 47 articles: `sources-linked`, awaiting OB-GYN review.
+- 0 articles: `needs-sources`.
+- 47 Filipino drafts awaiting a native-speaking clinician.
 
 ## Not yet done
 
 - No Philippine guidance (POGS, DOH) is cited yet. No POGS clinical practice guideline was
   available to check against during this pass. These should be added during clinical review.
-- Articles are in English. Ask Laine understands Filipino and Taglish questions and replies
-  with Filipino lead-ins, but full Filipino article translations need a native-speaker
-  translator and the same clinical review.
+- Philippine-specific sources are limited to DILG, PCW, the NCMH (via WHO Philippines),
+  APCEC, RA 10354 and one news article. DOH and POGS sources should replace or join these
+  during clinical review.

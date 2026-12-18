@@ -55,6 +55,7 @@ class _SymptomHistoryViewState extends ConsumerState<SymptomHistoryView> {
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
         child: TextField(
+          enableIMEPersonalizedLearning: false,
           key: const ValueKey('history-search'),
           controller: _q,
           onChanged: (_) => setState(() {}),

@@ -2,6 +2,13 @@
 
 The in-app updater shows the section for the version being installed (one line per item).
 
+## v0.7.1
+- Fixes from real-phone testing: estimated period days, greetings, even tiles.
+- Long-press a symptom to add details.
+- PIN attempt limits and safer copy and delete.
+- Every article has sources and a Filipino draft.
+- Read the full privacy notice in You.
+
 ## v0.7.0
 - Rate symptoms, add when and a note, and see each symptom's history.
 - Condition diaries for PMOS, endometriosis, fibroids, PMDD and perimenopause.

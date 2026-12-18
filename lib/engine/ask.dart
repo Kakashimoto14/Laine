@@ -27,8 +27,19 @@ ReviewStatus reviewStatusFrom(String? s) => switch (s) {
 
 class LibraryArticle {
   const LibraryArticle(this.id, this.title, this.tags, this.body,
-      {this.answer, this.points = const [], this.branch = '', this.sources = const [], this.review = ReviewStatus.needsSources, this.checked, this.reviewer});
+      {this.answer,
+      this.points = const [],
+      this.branch = '',
+      this.sources = const [],
+      this.review = ReviewStatus.needsSources,
+      this.checked,
+      this.reviewer,
+      this.filipino});
   final String id;
+
+  /// Filipino draft translation, if any. Always shown labelled as a draft: no
+  /// Filipino-speaking clinician has reviewed it yet.
+  final FilipinoDraft? filipino;
 
   /// One of the 13 library categories.
   final String branch;
@@ -61,6 +72,18 @@ class LibraryArticle {
   int get words => body.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
 }
 
+/// A Filipino rendering of one article. [reviewed] stays false until a qualified
+/// Filipino-speaking clinician signs it off; the app labels unreviewed text as a draft.
+class FilipinoDraft {
+  const FilipinoDraft(this.title, this.answer, this.points, {this.reviewed = false});
+  final String title;
+  final String answer;
+  final List<String> points;
+  final bool reviewed;
+
+  String get label => reviewed ? 'Filipino' : 'Filipino · draft translation, not yet clinically reviewed';
+}
+
 class AskLibrary {
   const AskLibrary(this.status, this.articles);
   final String status;
@@ -88,6 +111,15 @@ class AskLibrary {
             review: reviewStatusFrom(a['review'] as String?),
             checked: a['checked'] as String?,
             reviewer: a['reviewer'] as String?,
+            filipino: switch (a['tl']) {
+              final Map<String, dynamic> t => FilipinoDraft(
+                  t['title'] as String,
+                  t['answer'] as String,
+                  [for (final x in (t['points'] as List<dynamic>? ?? const [])) x as String],
+                  reviewed: t['status'] == 'reviewed',
+                ),
+              _ => null,
+            },
           ),
       ],
     );

@@ -39,6 +39,8 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppUpdater.cleanStaleFiles(this)
+        // A shared report is plain health data in the cache; keep it only briefly.
+        clearReports(olderThanMs = 10 * 60 * 1000L)
         // Health data never appears in the recent-apps thumbnail (Android 13+). Ordinary
         // screenshots stay possible, so she can still save her own report or a chart.
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
@@ -69,6 +71,14 @@ class MainActivity : FlutterFragmentActivity() {
                         result.success(null)
                     }
                     "getDisguise" -> result.success(isDisguised())
+                    "clearExports" -> {
+                        clearReports(0L)
+                        result.success(null)
+                    }
+                    "copySensitive" -> {
+                        copySensitive(call.arguments as? String ?: "")
+                        result.success(null)
+                    }
                     "requestNotifications" -> requestNotifications(result)
                     "scheduleReminders" -> {
                         Reminders.replaceAll(this, call.arguments as? String ?: "[]")
@@ -312,5 +322,25 @@ class MainActivity : FlutterFragmentActivity() {
         private const val OPEN_REQUEST = 4208
         private const val NOTIF_REQUEST = 4209
         private const val MAX_BACKUP_BYTES = 50 * 1024 * 1024
+    }
+
+    /**
+     * Puts health text on the clipboard marked sensitive: Android 13+ hides it in the
+     * clipboard preview, and keyboards that honour the flag (such as Gboard) keep it out of
+     * clipboard history.
+     */
+    private fun copySensitive(text: String) {
+        val cm = getSystemService(android.content.ClipboardManager::class.java) ?: return
+        val clip = ClipData.newPlainText("Laine", text)
+        clip.description.extras = android.os.PersistableBundle().apply {
+            putBoolean(if (Build.VERSION.SDK_INT >= 33) android.content.ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE", true)
+        }
+        cm.setPrimaryClip(clip)
+    }
+
+    /** Deletes shared report PDFs in the cache that are older than [olderThanMs]. */
+    private fun clearReports(olderThanMs: Long) {
+        val cutoff = System.currentTimeMillis() - olderThanMs
+        File(cacheDir, "reports").listFiles()?.forEach { if (it.lastModified() <= cutoff) it.delete() }
     }
 }
