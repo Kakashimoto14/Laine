@@ -352,6 +352,7 @@ class _PartnerHomeState extends ConsumerState<PartnerHome> {
               textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: c.mute)),
           const SizedBox(height: 20),
           TextField(
+            enableIMEPersonalizedLearning: false,
             key: const ValueKey('partner-code-input'),
             controller: _code,
             keyboardType: TextInputType.number,

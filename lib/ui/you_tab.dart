@@ -717,6 +717,7 @@ class _RestoreViewState extends ConsumerState<_RestoreView> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.line)),
         child: TextField(
+          enableIMEPersonalizedLearning: false,
           key: const ValueKey('restore-words'),
           controller: _words,
           minLines: 3,

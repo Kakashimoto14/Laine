@@ -403,6 +403,7 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
         child: Row(children: [
           Expanded(
             child: TextField(
+              enableIMEPersonalizedLearning: false,
               key: const ValueKey('chat-input'),
               controller: _input,
               onChanged: _onTyping,

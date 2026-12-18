@@ -160,7 +160,10 @@ class SessionNotifier extends Notifier<SessionState> {
     return res;
   }
 
-  /// Returns false for a wrong PIN.
+  /// Time left before another PIN may be tried.
+  Future<Duration> pinLockoutRemaining() => _vault.lockoutRemaining();
+
+  /// Returns false for a wrong PIN. Throws [PinLockedOut] while wrong-PIN throttling is on.
   Future<bool> unlock(String pin) async {
     final v = await _vault.unlock(pin);
     if (v == null) return false;

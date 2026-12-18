@@ -171,6 +171,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
         child: TextField(
+          enableIMEPersonalizedLearning: false,
           key: const ValueKey('library-search'),
           controller: _q,
           onChanged: (_) => setState(() {}),

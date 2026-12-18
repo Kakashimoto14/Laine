@@ -51,6 +51,24 @@ class OpenVault {
   final LaineDatabase db;
 }
 
+/// Thrown by [VaultService.unlock] while wrong-PIN throttling is active.
+class PinLockedOut implements Exception {
+  const PinLockedOut(this.remaining);
+  final Duration remaining;
+  @override
+  String toString() => 'Too many wrong PINs. Try again in ${remaining.inSeconds} s.';
+}
+
+/// Wait time after [fails] wrong PINs in a row: none for the first 4, then 30 s, 5 min, 15 min.
+/// A 4-digit PIN has only 10,000 values, so without this it could be guessed by hand.
+Duration pinLockoutFor(int fails) => fails < 5
+    ? Duration.zero
+    : fails < 10
+        ? const Duration(seconds: 30)
+        : fails < 15
+            ? const Duration(minutes: 5)
+            : const Duration(minutes: 15);
+
 class PinSetupError implements Exception {
   const PinSetupError(this.message);
   final String message;
@@ -68,11 +86,13 @@ class PinSetupError implements Exception {
 /// * Unlocking hashes the entered PIN against both slots every time, with constant-time
 ///   comparison, so timing does not reveal whether a decoy exists.
 class VaultService {
-  VaultService({KeyStore? keyStore, Future<Directory> Function()? directory, this.iterations = pinIterations})
-      : _keys = keyStore ?? SecureKeyStore(),
+  VaultService({KeyStore? keyStore, Future<Directory> Function()? directory, this.iterations = pinIterations, DateTime Function()? clock})
+      : _clock = clock ?? DateTime.now,
+        _keys = keyStore ?? SecureKeyStore(),
         _directory = directory ?? getApplicationSupportDirectory;
 
   final KeyStore _keys;
+  final DateTime Function() _clock;
 
   /// The same keystore holds app-level settings (see AppPrefs).
   KeyStore get keyStore => _keys;
@@ -125,11 +145,42 @@ class VaultService {
     await _createSlot(VaultKind.decoy, decoyPin);
   }
 
-  /// Returns the vault this PIN opens, or null for a wrong PIN.
+  static const _failsKey = 'pin.fails';
+  static const _untilKey = 'pin.lockedUntil';
+
+  /// Time left before another PIN may be tried (zero when not throttled). Stored in the
+  /// keystore so closing the app does not reset it, and capped so a clock change cannot
+  /// lock her out for longer than the current step.
+  Future<Duration> lockoutRemaining() async {
+    final fails = int.tryParse(await _keys.read(_failsKey) ?? '') ?? 0;
+    final until = int.tryParse(await _keys.read(_untilKey) ?? '');
+    if (until == null) return Duration.zero;
+    final left = Duration(milliseconds: until - _clock().millisecondsSinceEpoch);
+    if (left <= Duration.zero) return Duration.zero;
+    final cap = pinLockoutFor(fails);
+    return left > cap ? cap : left;
+  }
+
+  Future<void> _resetFails() async {
+    await _keys.write(_failsKey, '0');
+    await _keys.write(_untilKey, '0');
+  }
+
+  /// Returns the vault this PIN opens, or null for a wrong PIN. Throws [PinLockedOut] while
+  /// throttled. Both slots count toward the same limit, so throttling never reveals a decoy.
   Future<OpenVault?> unlock(String pin) async {
+    final wait = await lockoutRemaining();
+    if (wait > Duration.zero) throw PinLockedOut(wait);
     final real = await _matches(VaultKind.real, pin);
     final decoy = await _matches(VaultKind.decoy, pin);
-    if (!real && !decoy) return null;
+    if (!real && !decoy) {
+      final fails = (int.tryParse(await _keys.read(_failsKey) ?? '') ?? 0) + 1;
+      await _keys.write(_failsKey, '$fails');
+      final lock = pinLockoutFor(fails);
+      await _keys.write(_untilKey, '${_clock().add(lock).millisecondsSinceEpoch}');
+      return null;
+    }
+    await _resetFails();
     await lock();
     return _activate(real ? VaultKind.real : VaultKind.decoy);
   }
@@ -143,6 +194,7 @@ class VaultService {
   Future<OpenVault?> unlockWithRealKey(String keyHex) async {
     final stored = await _keys.read(_k(VaultKind.real, 'dbkey'));
     if (stored == null || !constantTimeEquals(keyHex.codeUnits, stored.codeUnits)) return null;
+    await _resetFails();
     await lock();
     return _activate(VaultKind.real);
   }

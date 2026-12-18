@@ -207,3 +207,16 @@ Future<bool> shareText(String text) async {
     return false;
   }
 }
+
+/// Copies health text so the keyboard's clipboard history and the Android 13+ clipboard
+/// preview treat it as sensitive (ClipDescription.EXTRA_IS_SENSITIVE). Falls back to the
+/// ordinary clipboard off Android.
+Future<void> copySensitive(String text) async {
+  try {
+    await _native.invokeMethod<void>('copySensitive', text);
+  } on MissingPluginException {
+    await Clipboard.setData(ClipboardData(text: text));
+  } on PlatformException {
+    await Clipboard.setData(ClipboardData(text: text));
+  }
+}

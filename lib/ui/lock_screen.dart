@@ -69,15 +69,32 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     setState(() => _pin = _pin.substring(0, _pin.length - 1));
   }
 
+  /// Calm wording for wrong-PIN throttling: no blame, just when she can try again.
+  static String _waitText(Duration d) {
+    final s = d.inSeconds;
+    final when = s >= 60 ? '${(s / 60).ceil()} min' : '$s s';
+    return 'Too many tries. For your safety, try again in $when.';
+  }
+
   Future<void> _complete(String pin) async {
     final session = ref.read(sessionProvider.notifier);
     switch (_step) {
       case _Step.enterPin:
         setState(() => _busy = true);
-        final ok = await session.unlock(pin);
-        if (!mounted) return;
-        setState(() => _busy = false);
-        if (!ok) _fail("That PIN didn't match. Try again.");
+        try {
+          final ok = await session.unlock(pin);
+          if (!mounted) return;
+          setState(() => _busy = false);
+          if (!ok) {
+            final wait = await session.pinLockoutRemaining();
+            if (!mounted) return;
+            _fail(wait > Duration.zero ? _waitText(wait) : "That PIN didn't match. Try again.");
+          }
+        } on PinLockedOut catch (e) {
+          if (!mounted) return;
+          setState(() => _busy = false);
+          _fail(_waitText(e.remaining));
+        }
       case _Step.createPin:
         setState(() {
           _first = pin;

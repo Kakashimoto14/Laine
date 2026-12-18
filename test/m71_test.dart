@@ -1,7 +1,10 @@
 // v0.7.1: fixes for problems seen on a real Redmi Note 14 Pro 5G (HyperOS 3).
+import 'dart:io';
+
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:laine/data/repository.dart';
+import 'package:laine/data/vault_service.dart';
 import 'package:laine/engine/ask.dart';
 import 'package:laine/engine/chat.dart';
 import 'package:laine/engine/copy.dart';
@@ -110,6 +113,51 @@ void main() {
       expect(a.top, b.top);
       expect(a.height, b.height);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Security: wrong-PIN throttling (a 4-digit PIN has only 10,000 values)', () {
+    late Directory dir;
+    setUp(() async => dir = await Directory.systemTemp.createTemp('laine_m71'));
+    tearDown(() async {
+      if (await dir.exists()) await dir.delete(recursive: true);
+    });
+
+    test('Five wrong PINs lock for 30 s, the lock survives a restart, and the right PIN resets it', () async {
+      var now = DateTime(2026, 12, 18, 12);
+      final keys = MemoryKeyStore();
+      VaultService make() => VaultService(keyStore: keys, directory: () async => dir, iterations: 1000, clock: () => now);
+      var v = make();
+      await v.setUp(realPin: '2468', decoyPin: '1357');
+      await v.lock();
+      for (var i = 0; i < 4; i++) {
+        expect(await v.unlock('0000'), isNull);
+      }
+      expect(await v.lockoutRemaining(), Duration.zero, reason: 'no wait for the first 4 slips');
+      expect(await v.unlock('0000'), isNull);
+      expect(await v.lockoutRemaining(), const Duration(seconds: 30));
+      await expectLater(v.unlock('2468'), throwsA(isA<PinLockedOut>()), reason: 'even the right PIN waits');
+      v = make();
+      expect(await v.lockoutRemaining(), const Duration(seconds: 30), reason: 'restarting the app does not reset it');
+      now = now.add(const Duration(seconds: 31));
+      expect((await v.unlock('1357'))!.kind, VaultKind.decoy, reason: 'the decoy counts the same way');
+      expect(await v.lockoutRemaining(), Duration.zero);
+      await v.lock();
+      for (var i = 0; i < 12; i++) {
+        final w = await v.lockoutRemaining();
+        if (w > Duration.zero) now = now.add(w + const Duration(seconds: 1));
+        expect(await v.unlock('9999'), isNull);
+      }
+      expect(await v.lockoutRemaining(), const Duration(minutes: 5), reason: 'waits grow after 10 misses');
+      now = DateTime(2030);
+      expect(await v.lockoutRemaining(), Duration.zero);
+      now = DateTime(2020);
+      expect(await v.lockoutRemaining(), lessThanOrEqualTo(const Duration(minutes: 15)), reason: 'a clock set back cannot lock her out longer than one step');
+      await v.wipe();
+    });
+
+    test('Lockout steps', () {
+      expect([for (final f in [1, 4, 5, 9, 10, 14, 15, 40]) pinLockoutFor(f).inSeconds], [0, 0, 30, 30, 300, 300, 900, 900]);
     });
   });
 }

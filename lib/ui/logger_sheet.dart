@@ -421,6 +421,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
                   Expanded(
                     child: _InputBox(
                       child: TextField(
+                        enableIMEPersonalizedLearning: false,
                         key: const ValueKey('logger-tag-input'),
                         controller: _tag,
                         maxLength: 30,
@@ -481,6 +482,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
             label('Waking temperature (°C)'),
             _InputBox(
               child: TextField(
+                enableIMEPersonalizedLearning: false,
                 key: const ValueKey('logger-bbt'),
                 controller: _bbt,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -545,6 +547,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
             label('Note'),
             _InputBox(
               child: TextField(
+                enableIMEPersonalizedLearning: false,
                 key: const ValueKey('logger-note'),
                 controller: _note,
                 minLines: 2,
@@ -624,6 +627,7 @@ class _SearchField extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: TextField(
+            enableIMEPersonalizedLearning: false,
             key: const ValueKey('logger-search'),
             controller: controller,
             onChanged: onChanged,
@@ -831,6 +835,7 @@ class _SymptomDetailFormState extends State<_SymptomDetailForm> {
         head('Note'),
         _InputBox(
           child: TextField(
+            enableIMEPersonalizedLearning: false,
             key: const ValueKey('detail-note'),
             controller: _note,
             maxLength: 140,
