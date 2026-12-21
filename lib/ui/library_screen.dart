@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,13 +20,11 @@ Future<void> showLibrary(BuildContext context) => showLaineSheet<void>(
       builder: (_) => const LibraryView(),
     );
 
-/// Opens one article in the reader.
-Future<void> showArticle(BuildContext context, LibraryArticle a, {bool filipino = false}) => showLaineSheet<void>(
+/// Opens one article in the reader with a dynamic header and related-article back stack.
+Future<void> showArticle(BuildContext context, LibraryArticle a, {bool filipino = false}) => showLaineRawSheet<void>(
       context,
-      title: a.branch.isEmpty ? 'Article' : a.branch,
       full: true,
-      scroll: false,
-      builder: (_) => ArticleReader(article: a, filipino: filipino),
+      builder: (_) => ArticleReader(article: a, filipino: filipino, withHeader: true),
     );
 
 /// A calm icon per library category (used in browse tiles and the reader eyebrow).
@@ -34,7 +34,7 @@ IconData branchIcon(String b) => switch (b) {
       'Bleeding and flow' => Icons.water_drop_outlined,
       'Pain' => Icons.healing_outlined,
       'Mood and PMDD' => Icons.cloud_outlined,
-      'Sex and intimacy' => Icons.favorite_border,
+      'Sex and intimacy' => Icons.link,
       'Contraception' => Icons.shield_outlined,
       'STIs and vaginal health' => Icons.health_and_safety_outlined,
       'Fertility' => Icons.eco_outlined,
@@ -99,7 +99,21 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
     final savedCount = all.where((a) => states[a.id]?.$1 ?? false).length;
 
     Widget body;
-    if (all.isEmpty) {
+    if (lib.hasError) {
+      body = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.menu_book_outlined, size: 36, color: c.mute),
+            const SizedBox(height: 10),
+            Text('Could not load the offline library.',
+                textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: c.ink, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 12),
+            PillButton(label: 'Try again', kind: PillKind.line, onPressed: () => ref.invalidate(askLibraryProvider)),
+          ]),
+        ),
+      );
+    } else if (all.isEmpty) {
       body = Center(child: Text('Loading…', style: TextStyle(fontSize: 15, color: c.mute)));
     } else if (browsing) {
       final started = all.where((a) => prog(a) == 1).toList();
@@ -144,8 +158,18 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
       body = Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(_saved ? 'No saved articles yet. Tap the bookmark in any article to keep it here.' : 'Nothing found. Try another word, in English or Taglish.',
-              key: const ValueKey('library-empty'), textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.4, color: c.mute)),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(_saved ? Icons.bookmark_outline : Icons.search_off_outlined, size: 36, color: c.mute),
+            const SizedBox(height: 10),
+            Text(
+              _saved
+                  ? 'No saved articles yet. Tap the bookmark in any article to keep it here.'
+                  : 'Nothing found. Try another word, in English or Taglish.',
+              key: const ValueKey('library-empty'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 15, height: 1.4, color: c.mute),
+            ),
+          ]),
         ),
       );
     } else {
@@ -167,75 +191,88 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
       );
     }
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-        child: TextField(
-          enableIMEPersonalizedLearning: false,
-          key: const ValueKey('library-search'),
-          controller: _q,
-          onChanged: (_) => setState(() {}),
-          textInputAction: TextInputAction.search,
-          cursorOpacityAnimates: false,
-          style: TextStyle(fontSize: 15, color: c.ink),
-          decoration: InputDecoration(
-            hintText: 'Search in English or Taglish',
-            hintStyle: TextStyle(color: c.mute),
-            prefixIcon: Icon(Icons.search, color: c.mute),
-            suffixIcon: query.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Clear search',
-                    onPressed: () => setState(_q.clear),
-                    icon: Icon(Icons.close, color: c.mute),
-                  ),
-            filled: true,
-            fillColor: c.card,
-            contentPadding: const EdgeInsets.symmetric(vertical: 12),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide(color: c.line)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide(color: c.line)),
-          ),
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
-        child: Row(children: [
-          if (_branch != null) ...[
-            LaineChip(key: const ValueKey('library-back'), label: '‹ All topics', on: false, onTap: () => _openBranch(null)),
-            const SizedBox(width: 8),
-          ],
-          LaineChip(
-            key: const ValueKey('library-saved'),
-            label: savedCount > 0 ? 'Saved · $savedCount' : 'Saved',
-            on: _saved,
-            onTap: () => setState(() => _saved = !_saved),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              all.isEmpty
-                  ? ''
-                  : browsing
-                      ? '${all.length} articles · $read read'
-                      : '${shown.length} of ${all.length} articles',
-              key: const ValueKey('library-count'),
-              textAlign: TextAlign.right,
-              maxLines: 2,
-              style: TextStyle(fontSize: 13, color: c.mute),
+    return PopScope(
+      canPop: _branch == null && !_saved,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          setState(() {
+            _branch = null;
+            _saved = false;
+          });
+        }
+      },
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          child: TextField(
+            enableIMEPersonalizedLearning: false,
+            key: const ValueKey('library-search'),
+            controller: _q,
+            onChanged: (_) => setState(() {}),
+            textInputAction: TextInputAction.search,
+            cursorOpacityAnimates: false,
+            style: TextStyle(fontSize: 15, color: c.ink),
+            decoration: InputDecoration(
+              hintText: 'Search in English or Taglish',
+              hintStyle: TextStyle(color: c.mute),
+              prefixIcon: Icon(Icons.search, color: c.mute),
+              suffixIcon: query.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear search',
+                      onPressed: () => setState(_q.clear),
+                      icon: Icon(Icons.close, color: c.mute),
+                    ),
+              filled: true,
+              fillColor: c.card,
+              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide(color: c.inputBorder)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide(color: c.inputBorder)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide(color: c.roseSolid, width: 1.8)),
             ),
           ),
-        ]),
-      ),
-      if (_branch != null)
+        ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-          child: Semantics(
-            header: true,
-            child: Text(_branch!, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c.ink)),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                if (_branch != null)
+                  LaineChip(key: const ValueKey('library-back'), label: '‹ All topics', on: false, onTap: () => _openBranch(null)),
+                LaineChip(
+                  key: const ValueKey('library-saved'),
+                  label: savedCount > 0 ? 'Saved · $savedCount' : 'Saved',
+                  on: _saved,
+                  onTap: () => setState(() => _saved = !_saved),
+                ),
+              ]),
+              Text(
+                all.isEmpty
+                    ? ''
+                    : browsing
+                        ? '${all.length} articles · $read read'
+                        : '${shown.length} of ${all.length} articles',
+                key: const ValueKey('library-count'),
+                style: TextStyle(fontSize: 13, color: c.mute),
+              ),
+            ],
           ),
         ),
-      Expanded(child: body),
-    ]);
+        if (_branch != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+            child: Semantics(
+              header: true,
+              child: Text(_branch!, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c.ink)),
+            ),
+          ),
+        Expanded(child: body),
+      ]),
+    );
   }
 }
 
@@ -254,10 +291,7 @@ class _Featured extends StatelessWidget {
     return LaineCard(
       key: const ValueKey('library-featured'),
       tone: tone,
-      onTap: () {
-        tapFeedback();
-        onTap();
-      },
+      onTap: onTap,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Icon(branchIcon(a.branch), size: 16, color: c.inkFor(tone)),
@@ -318,32 +352,35 @@ class _TopicTile extends StatelessWidget {
       button: true,
       label: '$branch, $total articles, $read read',
       excludeSemantics: true,
-      child: Material(
-        color: c.card,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
+      child: PressScale(
+        scale: 0.98,
+        child: Material(
+          color: c.card,
           borderRadius: BorderRadius.circular(20),
-          onTap: () {
-            tapFeedback();
-            onTap();
-          },
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 112),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: c.line)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(color: c.tintFor(tone), borderRadius: BorderRadius.circular(12)),
-                child: Icon(branchIcon(branch), size: 18, color: c.inkFor(tone)),
-              ),
-              const SizedBox(height: 10),
-              Text(branch, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 14.5, height: 1.25, fontWeight: FontWeight.w700, color: c.ink)),
-              const SizedBox(height: 4),
-              Text(read == 0 ? '$total articles' : '$read of $total read', style: TextStyle(fontSize: 12.5, color: c.mute)),
-            ]),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () {
+              tapFeedback();
+              onTap();
+            },
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 112),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: c.line)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(color: c.tintFor(tone), borderRadius: BorderRadius.circular(12)),
+                  child: Icon(branchIcon(branch), size: 18, color: c.inkFor(tone)),
+                ),
+                const SizedBox(height: 10),
+                Text(branch, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14.5, height: 1.25, fontWeight: FontWeight.w700, color: c.ink)),
+                const SizedBox(height: 4),
+                Text(read == 0 ? '$total articles' : '$read of $total read', style: TextStyle(fontSize: 12.5, color: c.mute)),
+              ]),
+            ),
           ),
         ),
       ),
@@ -401,14 +438,18 @@ class _ArticleRow extends StatelessWidget {
   }
 }
 
-/// One article: the answer, its points, sources, review status, related articles, a save
-/// button, and reading progress (opened, then read once she reaches the end).
+/// One article: the answer, its points, sources, review status, related articles with a back
+/// stack, persisted EN/FIL toggle, a save button, and honest reading progress.
 class ArticleReader extends ConsumerStatefulWidget {
-  const ArticleReader({super.key, required this.article, this.filipino = false});
+  const ArticleReader({super.key, required this.article, this.filipino = false, this.withHeader = false});
   final LibraryArticle article;
 
   /// Open in Filipino (the draft translation) when the article has one.
   final bool filipino;
+
+  /// When opened directly via [showArticle], renders a dynamic [SheetHeader] that updates
+  /// with related-article navigation and provides a Back button.
+  final bool withHeader;
 
   @override
   ConsumerState<ArticleReader> createState() => _ArticleReaderState();
@@ -416,37 +457,74 @@ class ArticleReader extends ConsumerStatefulWidget {
 
 class _ArticleReaderState extends ConsumerState<ArticleReader> {
   final _scroll = ScrollController();
+  final List<LibraryArticle> _history = [];
   late LibraryArticle _a = widget.article;
-  late bool _fil = widget.filipino;
+  late bool _fil;
+  Timer? _dwellTimer;
 
   @override
   void initState() {
     super.initState();
+    final savedLang = ref.read(sessionProvider).snapshot?.language ?? 'en';
+    _fil = widget.filipino || savedLang == 'fil';
     _scroll.addListener(_checkEnd);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.read(sessionProvider.notifier).markArticle(_a.id, 1);
-      _checkEnd();
+      _scheduleShortReadCheck();
     });
   }
 
   @override
   void dispose() {
+    _dwellTimer?.cancel();
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _scheduleShortReadCheck() {
+    _dwellTimer?.cancel();
+    if (!_scroll.hasClients) return;
+    // Short articles that don't need scrolling require a 4-second dwell before marking "Read".
+    if (_scroll.position.maxScrollExtent < 24) {
+      final id = _a.id;
+      _dwellTimer = Timer(const Duration(seconds: 4), () {
+        if (mounted && _a.id == id) {
+          ref.read(sessionProvider.notifier).markArticle(id, 2);
+        }
+      });
+    }
   }
 
   void _checkEnd() {
     if (!_scroll.hasClients) return;
     final p = _scroll.position;
-    if (p.maxScrollExtent - p.pixels < 24) ref.read(sessionProvider.notifier).markArticle(_a.id, 2);
+    if (p.maxScrollExtent >= 24 && p.maxScrollExtent - p.pixels < 24) {
+      _dwellTimer?.cancel();
+      ref.read(sessionProvider.notifier).markArticle(_a.id, 2);
+    }
   }
 
   void _open(LibraryArticle a) {
+    _dwellTimer?.cancel();
+    _history.add(_a);
     setState(() => _a = a);
     if (_scroll.hasClients) _scroll.jumpTo(0);
     ref.read(sessionProvider.notifier).markArticle(a.id, 1);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkEnd());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scheduleShortReadCheck());
+  }
+
+  void _goBack() {
+    if (_history.isEmpty) return;
+    _dwellTimer?.cancel();
+    setState(() => _a = _history.removeLast());
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scheduleShortReadCheck());
+  }
+
+  void _setLang(bool fil) {
+    setState(() => _fil = fil);
+    ref.read(sessionProvider.notifier).setLanguage(fil ? 'fil' : 'en');
   }
 
   @override
@@ -463,34 +541,56 @@ class _ArticleReaderState extends ConsumerState<ArticleReader> {
     final title = fil ? tl.title : a.title;
     final answer = fil ? tl.answer : (a.answer ?? a.body);
     final points = fil ? tl.points : a.points;
-    return SingleChildScrollView(
+
+    final content = SingleChildScrollView(
       key: ValueKey('article-${a.id}'),
       controller: _scroll,
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      padding: EdgeInsets.fromLTRB(20, 16, 20, 32 + MediaQuery.viewPaddingOf(context).bottom),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (_history.isNotEmpty)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: LaineChip(
+                key: const ValueKey('article-back'),
+                label: '‹ Back to previous article',
+                on: false,
+                onTap: _goBack,
+              ),
+            ),
+          ),
         Row(children: [
           Icon(branchIcon(a.branch), size: 16, color: c.inkFor(tone)),
           const SizedBox(width: 6),
           Expanded(
             child: Text(a.branch, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.inkFor(tone))),
           ),
-          IconButton(
+          RoundIconButton(
             key: const ValueKey('article-save'),
-            tooltip: saved ? 'Remove from saved' : 'Save',
+            label: saved ? 'Remove from saved' : 'Save article',
+            color: c.roseSolid,
+            icon: saved ? Icons.bookmark : Icons.bookmark_outline,
             onPressed: () {
-              tapFeedback();
-              ref.read(sessionProvider.notifier).setBookmark(a.id, !saved);
+              final next = !saved;
+              ref.read(sessionProvider.notifier).setBookmark(a.id, next);
+              if (!next) {
+                showLaineToast(
+                  context,
+                  'Removed from saved',
+                  actionLabel: 'Undo',
+                  onAction: () => ref.read(sessionProvider.notifier).setBookmark(a.id, true),
+                );
+              }
             },
-            icon: Icon(saved ? Icons.bookmark : Icons.bookmark_outline, color: c.roseSolid),
           ),
         ]),
         if (tl != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Row(children: [
-              LaineChip(key: const ValueKey('article-lang-en'), label: 'English', on: !fil, onTap: () => setState(() => _fil = false)),
-              const SizedBox(width: 8),
-              LaineChip(key: const ValueKey('article-lang-fil'), label: 'Filipino', on: fil, onTap: () => setState(() => _fil = true)),
+            child: Wrap(spacing: 8, runSpacing: 8, children: [
+              LaineChip(key: const ValueKey('article-lang-en'), label: 'English', on: !fil, onTap: () => _setLang(false)),
+              LaineChip(key: const ValueKey('article-lang-fil'), label: 'Filipino', on: fil, onTap: () => _setLang(true)),
             ]),
           ),
         Semantics(
@@ -507,7 +607,9 @@ class _ArticleReaderState extends ConsumerState<ArticleReader> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                    tl.reviewed ? 'Filipino' : 'Draft translation, not yet reviewed by a Filipino-speaking clinician. The English is the source text.',
+                    tl.reviewed
+                        ? 'Filipino'
+                        : 'Draft na salin — hindi pa nasusuri ng doktor na nagsasalita ng Filipino. Ang Ingles ang pangunahing teksto.',
                     style: TextStyle(fontSize: 12.5, height: 1.35, color: c.mute)),
               ),
             ]),
@@ -549,33 +651,38 @@ class _ArticleReaderState extends ConsumerState<ArticleReader> {
           key: const ValueKey('article-sources'),
           tone: Tone.sage,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Sources', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.ink)),
+            Text(fil ? 'Mga pinagmulan' : 'Sources', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.ink)),
             const SizedBox(height: 6),
             if (a.sources.isEmpty)
-              Text('Sources are still being added for this article.', style: TextStyle(fontSize: 14, color: c.ink))
+              Text(fil ? 'Idinaragdag pa ang mga pinagmulan para sa artikulong ito.' : 'Sources are still being added for this article.',
+                  style: TextStyle(fontSize: 14, color: c.ink))
             else
               for (final s in a.sources)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Expanded(
-                      child: Text.rich(
-                        TextSpan(children: [
-                          TextSpan(text: '${s.org} · ', style: const TextStyle(fontWeight: FontWeight.w700)),
-                          TextSpan(text: s.title),
-                        ]),
-                        style: TextStyle(fontSize: 14, height: 1.4, color: c.ink),
-                      ),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text.rich(
+                          TextSpan(children: [
+                            TextSpan(text: '${s.org} · ', style: const TextStyle(fontWeight: FontWeight.w700)),
+                            TextSpan(text: s.title),
+                          ]),
+                          style: TextStyle(fontSize: 14, height: 1.4, color: c.ink),
+                        ),
+                        if (s.url != null && Uri.tryParse(s.url!)?.host.isNotEmpty == true)
+                          Text(Uri.parse(s.url!).host, style: TextStyle(fontSize: 12, color: c.mute)),
+                      ]),
                     ),
                     if (s.url != null)
-                      IconButton(
-                        tooltip: 'Copy link',
-                        visualDensity: VisualDensity.compact,
+                      RoundIconButton(
+                        icon: Icons.link,
+                        label: 'Copy link for ${s.org}',
+                        color: c.sageInk,
                         onPressed: () {
                           Clipboard.setData(ClipboardData(text: s.url!));
-                          ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Link copied')));
+                          showLaineToast(context, 'Link copied');
                         },
-                        icon: Icon(Icons.link, size: 20, color: c.sageInk),
                       ),
                   ]),
                 ),
@@ -584,11 +691,15 @@ class _ArticleReaderState extends ConsumerState<ArticleReader> {
           ]),
         ),
         const SizedBox(height: 12),
-        Text('Educational only. Laine does not diagnose. For anything that worries you, see a doctor, midwife or pharmacist.',
-            style: TextStyle(fontSize: 13, height: 1.4, color: c.mute)),
+        Text(
+          fil
+              ? 'Para sa kaalaman lamang. Hindi nagbibigay ng diagnosis ang Laine. Kung may nakakabahala sa iyo, kumonsulta sa doktor, midwife, o parmasyutiko.'
+              : 'Educational only. Laine does not diagnose. For anything that worries you, see a doctor, midwife or pharmacist.',
+          style: TextStyle(fontSize: 13, height: 1.4, color: c.mute),
+        ),
         if (related.isNotEmpty) ...[
           const SizedBox(height: 24),
-          Text('Related', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
+          Text(fil ? 'Mga kaugnay na artikulo' : 'Related', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
           const SizedBox(height: 4),
           for (final r in related)
             InkWell(
@@ -610,6 +721,20 @@ class _ArticleReaderState extends ConsumerState<ArticleReader> {
             ),
         ],
       ]),
+    );
+
+    return PopScope(
+      canPop: _history.isEmpty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _history.isNotEmpty) _goBack();
+      },
+      child: widget.withHeader
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SheetHeader(title: a.branch.isEmpty ? 'Article' : a.branch),
+              Divider(height: 1, thickness: 1, color: c.line),
+              Expanded(child: content),
+            ])
+          : content,
     );
   }
 }

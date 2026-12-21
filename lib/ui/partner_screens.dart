@@ -180,7 +180,17 @@ class PartnerModeCard extends ConsumerWidget {
                 Text('This erases the encrypted copy on the relay right away and removes the partner keys from this phone. Your own data stays.',
                     style: TextStyle(fontSize: 15, height: 1.45, color: ctx.laine.ink)),
                 const SizedBox(height: 16),
-                PillButton(key: const ValueKey('partner-disconnect-confirm'), label: 'Disconnect & wipe', onPressed: () => Navigator.of(ctx).pop(true)),
+                PillButton(
+                  key: const ValueKey('partner-disconnect-confirm'),
+                  label: 'Disconnect & wipe',
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                ),
+                const SizedBox(height: 8),
+                PillButton(
+                  label: 'Cancel',
+                  kind: PillKind.line,
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                ),
               ]),
             );
             if (ok == true) await n.disconnect();
@@ -218,7 +228,13 @@ class PartnerModeCard extends ConsumerWidget {
       ]);
     }
     if (st.message != null) {
-      children.addAll([const SizedBox(height: 10), Text(st.message!, key: const ValueKey('partner-message'), style: TextStyle(fontSize: 14, color: c.roseInk))]);
+      children.addAll([
+        const SizedBox(height: 10),
+        Semantics(
+          liveRegion: true,
+          child: Text(st.message!, key: const ValueKey('partner-message'), style: TextStyle(fontSize: 14, color: c.roseInk)),
+        ),
+      ]);
     }
     return LaineCard(
       key: const ValueKey('partner-card'),
@@ -254,28 +270,20 @@ class CareSignalStrip extends ConsumerWidget {
     final st = ref.watch(partnerOwnerProvider);
     final today = ref.watch(todayProvider);
     final active = st.careFor(today);
-    return SizedBox(
-      height: 48,
-      child: ListView.separated(
-        key: const ValueKey('care-strip'),
-        scrollDirection: Axis.horizontal,
-        itemCount: CareSignal.values.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, i) {
-          final s = CareSignal.values[i];
-          return Center(
-            child: LaineChip(
-              key: ValueKey('care-${s.name}'),
-              label: s.label,
-              on: active == s,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                ref.read(partnerOwnerProvider.notifier).setCare(s);
-              },
-            ),
-          );
-        },
-      ),
+    return SingleChildScrollView(
+      key: const ValueKey('care-strip'),
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        for (final (i, s) in CareSignal.values.indexed) ...[
+          if (i > 0) const SizedBox(width: 8),
+          LaineChip(
+            key: ValueKey('care-${s.name}'),
+            label: s.label,
+            on: active == s,
+            onTap: () => ref.read(partnerOwnerProvider.notifier).setCare(s),
+          ),
+        ],
+      ]),
     );
   }
 }
@@ -343,9 +351,21 @@ class _PartnerHomeState extends ConsumerState<PartnerHome> {
   }
 
   Future<void> _claim() async {
-    HapticFeedback.mediumImpact();
     final err = await ref.read(partnerViewerProvider.notifier).claim(_code.text);
     if (mounted) setState(() => _error = err);
+  }
+
+  Future<void> _pasteCode() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final raw = data?.text?.trim();
+    if (!mounted) return;
+    if (raw == null || raw.isEmpty) {
+      setState(() => _error = 'Nothing on the clipboard to paste.');
+      return;
+    }
+    final cleaned = raw.replaceAll(RegExp(r'[^0-9A-Za-z\-_ ]'), '').toUpperCase();
+    _code.text = cleaned.length > 40 ? cleaned.substring(0, 40) : cleaned;
+    setState(() => _error = null);
   }
 
   @override
@@ -401,11 +421,23 @@ class _PartnerHomeState extends ConsumerState<PartnerHome> {
             counterText: '',
             filled: true,
             fillColor: c.card,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide(color: c.line)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide(color: c.inputBorder)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide(color: c.roseSolid, width: 1.5)),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide(color: c.inputBorder)),
           ),
           onSubmitted: (_) => _claim(),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
+        Center(
+          child: PillButton(
+            key: const ValueKey('partner-paste-code'),
+            label: 'Paste code',
+            icon: Icons.content_paste_outlined,
+            kind: PillKind.line,
+            onPressed: st.busy ? null : _pasteCode,
+          ),
+        ),
+        const SizedBox(height: 14),
         PillButton(
           key: const ValueKey('partner-claim'),
           label: st.busy ? 'Connecting securely…' : 'Connect',
@@ -414,7 +446,10 @@ class _PartnerHomeState extends ConsumerState<PartnerHome> {
         ),
         if (_error != null) ...[
           const SizedBox(height: 12),
-          Text(_error!, key: const ValueKey('partner-claim-error'), textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, color: c.roseInk)),
+          Semantics(
+            liveRegion: true,
+            child: Text(_error!, key: const ValueKey('partner-claim-error'), textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, color: c.roseInk)),
+          ),
         ],
         const SizedBox(height: 24),
         Text('End-to-end encrypted. No account, no ads, no tracking.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.mute)),
@@ -444,6 +479,7 @@ class PartnerDashboard extends ConsumerWidget {
     final v = state.view;
     final today = ref.watch(todayProvider);
     final n = ref.read(partnerViewerProvider.notifier);
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
     final children = <Widget>[];
     if (state.ended || v == null) {
       children.add(LaineCard(
@@ -520,7 +556,7 @@ class PartnerDashboard extends ConsumerWidget {
         ),
         const SectionHeading('Understand her cycle'),
         SizedBox(
-          height: 180 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6),
+          height: 196 * textScale.clamp(1.0, 2.2),
           child: ListView.separated(
             key: const ValueKey('partner-guides'),
             scrollDirection: Axis.horizontal,
@@ -529,7 +565,7 @@ class PartnerDashboard extends ConsumerWidget {
             itemBuilder: (context, i) {
               final g = partnerGuides[i];
               return SizedBox(
-                width: 260,
+                width: textScale >= 1.5 ? 290 : 260,
                 child: LaineCard(
                   key: ValueKey('partner-guide-$i'),
                   onTap: () => showLaineSheet<void>(
@@ -538,11 +574,12 @@ class PartnerDashboard extends ConsumerWidget {
                     builder: (ctx) => Text(g.body, key: const ValueKey('partner-guide-reader'), style: TextStyle(fontSize: 16, height: 1.55, color: ctx.laine.ink)),
                   ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(g.title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
+                    Text(g.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
                     const SizedBox(height: 6),
                     Expanded(
                       child: Text(g.body, overflow: TextOverflow.fade, style: TextStyle(fontSize: 14, height: 1.4, color: c.ink)),
                     ),
+                    const SizedBox(height: 4),
                     Text('Read more ›', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.roseInk)),
                   ]),
                 ),
@@ -553,7 +590,11 @@ class PartnerDashboard extends ConsumerWidget {
       ]);
     }
     children.addAll([
-      if (state.error != null) Text(state.error!, key: const ValueKey('partner-sync-error'), style: TextStyle(fontSize: 13.5, color: c.mute)),
+      if (state.error != null)
+        Semantics(
+          liveRegion: true,
+          child: Text(state.error!, key: const ValueKey('partner-sync-error'), style: TextStyle(fontSize: 13.5, color: c.roseInk)),
+        ),
       if (state.syncedAt != null && !state.preview)
         Text('Last update ${fmtDay(dayOf(state.syncedAt!))} · End-to-end encrypted',
             textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.mute)),
@@ -578,6 +619,12 @@ class PartnerDashboard extends ConsumerWidget {
                   key: const ValueKey('partner-view-disconnect-confirm'),
                   label: 'Disconnect partner view',
                   onPressed: () => Navigator.of(ctx).pop(true),
+                ),
+                const SizedBox(height: 8),
+                PillButton(
+                  label: 'Cancel',
+                  kind: PillKind.line,
+                  onPressed: () => Navigator.of(ctx).pop(false),
                 ),
               ]),
             );
@@ -632,13 +679,18 @@ class _PartnerHero extends StatelessWidget {
                       length: len,
                       segments: [
                         if (v.next != null)
-                          ArcSegment(cd + (v.next!.lo - today), cd + (v.next!.hi - today), c.rose.withValues(alpha: 0.35)),
+                          ArcSegment(
+                            cd + (v.next!.lo - today),
+                            cd + (v.next!.hi - today),
+                            c.rose.withValues(alpha: c.isDusk ? 0.52 : 0.42),
+                          ),
                         if (v.fertile != null) ArcSegment(cd + (v.fertile!.lo - today), cd + (v.fertile!.hi - today), c.sage),
                         ArcSegment(1, 5, c.rose, roundCap: true),
                       ],
                       markerFraction: ((cd - 0.5) / len).clamp(0.0, 1.0),
                       track: c.track,
                       markerStroke: c.markFor(hero.tone),
+                      markerFill: c.card,
                     ),
                   ),
                 ),
@@ -679,19 +731,29 @@ class _CheckRow extends StatelessWidget {
       button: true,
       label: text,
       excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
+      child: LaineFocusable(
         borderRadius: BorderRadius.circular(12),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Row(children: [
-            Icon(on ? Icons.check_circle : Icons.radio_button_unchecked, color: on ? c.sage : c.mute),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(text,
-                  style: TextStyle(fontSize: 15, color: c.ink, decoration: on ? TextDecoration.lineThrough : null, decorationColor: c.mute)),
+        onActivate: onTap,
+        child: PressScale(
+          scale: 0.985,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(children: [
+                  Icon(on ? Icons.check_circle : Icons.radio_button_unchecked, color: on ? c.sage : c.mute),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(text,
+                        style: TextStyle(fontSize: 15, color: on ? c.mute : c.ink, decoration: on ? TextDecoration.lineThrough : null, decorationColor: c.mute)),
+                  ),
+                ]),
+              ),
             ),
-          ]),
+          ),
         ),
       ),
     );

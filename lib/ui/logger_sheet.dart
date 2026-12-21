@@ -38,6 +38,9 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
   late int _day = widget.day;
   late LogCategory? _cat = widget.focus;
   late LogDraft _draft;
+  bool _dirty = false;
+  String? _bbtError;
+  double? _bbtFahrenheit;
   String _query = '';
   bool _showAll = false;
   bool _saving = false;
@@ -66,13 +69,55 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
     final log = snap?.logs[_day];
     final intim = snap?.intimacyOn(_day).lastOrNull;
     _draft = draftFrom(log, intim);
+    _dirty = false;
+    _bbtError = null;
+    _bbtFahrenheit = null;
     _bbt.text = _draft.extras.bbt?.toStringAsFixed(2) ?? '';
     _note.text = _draft.extras.note ?? '';
   }
 
-  void _setDay(int d) {
+  Future<bool> _confirmDiscard() async {
+    if (!_dirty || _saving) return true;
+    final res = await showLaineSheet<bool>(
+      context,
+      title: 'Unsaved changes',
+      scroll: false,
+      builder: (ctx) => StickyActions(
+        body: Text(
+          'You have unsaved entries for this day. Discard them or keep editing?',
+          style: TextStyle(fontSize: 15, height: 1.45, color: ctx.laine.ink),
+        ),
+        actions: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          PillButton(
+            key: const ValueKey('logger-keep-editing'),
+            label: 'Keep editing',
+            big: true,
+            onPressed: () => Navigator.of(ctx).pop(false),
+          ),
+          const SizedBox(height: 8),
+          PillButton(
+            key: const ValueKey('logger-discard'),
+            label: 'Discard changes',
+            kind: PillKind.line,
+            onPressed: () => Navigator.of(ctx).pop(true),
+          ),
+        ]),
+      ),
+    );
+    return res == true;
+  }
+
+  Future<void> _tryClose() async {
+    if (await _confirmDiscard() && mounted) {
+      _dirty = false;
+      Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _setDay(int d) async {
     final today = ref.read(todayProvider);
     if (d > today) return;
+    if (!await _confirmDiscard() || !mounted) return;
     setState(() {
       _day = d;
       _load();
@@ -81,7 +126,10 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
 
   void _toggle(LogTile t) {
     HapticFeedback.selectionClick();
-    setState(() => _draft = _draft.toggle(t));
+    setState(() {
+      _draft = _draft.toggle(t);
+      _dirty = true;
+    });
   }
 
   Future<void> _addTag() async {
@@ -90,7 +138,12 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
     _tag.clear();
     await ref.read(sessionProvider.notifier).addTag(name);
     final clean = name.replaceAll(RegExp(r'\s+'), ' ');
-    if (mounted) setState(() => _draft = _draft.toggle(LogTile('sym:tag:$clean', clean, 'tag')));
+    if (mounted) {
+      setState(() {
+        _draft = _draft.toggle(LogTile('sym:tag:$clean', clean, 'tag'));
+        _dirty = true;
+      });
+    }
   }
 
   void _manageTags(List<String> tags) {
@@ -113,7 +166,10 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
                 tooltip: 'Remove $t',
                 icon: Icon(Icons.delete_outline, color: c.mute),
                 onPressed: () {
-                  setState(() => _draft = LogDraft({..._draft.picked}..remove('sym:tag:$t'), _draft.extras));
+                  setState(() {
+                    _draft = LogDraft({..._draft.picked}..remove('sym:tag:$t'), _draft.extras);
+                    _dirty = true;
+                  });
                   ref.read(sessionProvider.notifier).deleteTag(t);
                 },
               ),
@@ -123,7 +179,10 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
     );
   }
 
-  void _extras(LogExtras e) => setState(() => _draft = _draft.withExtras(e));
+  void _extras(LogExtras e) => setState(() {
+        _draft = _draft.withExtras(e);
+        _dirty = true;
+      });
 
   Future<void> _save() async {
     if (_saving) return;
@@ -135,6 +194,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
     final shellContext = nav.context;
     await ref.read(sessionProvider.notifier).saveDay(entry);
     if (!mounted) return;
+    _dirty = false;
     nav.pop();
     // The Laine Check-In, right after saving (only when something meaningful was logged).
     final m = ref.read(todayModelProvider);
@@ -151,6 +211,9 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
     final q = _query.trim().toLowerCase();
     List<LogTile> match(List<LogTile> list) => q.isEmpty ? list : list.where((t) => t.label.toLowerCase().contains(q)).toList();
     final cats = logCategories.where((x) => x.id != LogCategory.sex || showSex).toList();
+    final customTagTiles = [
+      for (final name in snap?.customTags ?? const <String>[]) LogTile('sym:tag:$name', name, 'tag'),
+    ];
     final lists = <LogCategory, List<LogTile>>{
       LogCategory.flow: flowTiles,
       LogCategory.sex: sexTiles,
@@ -160,7 +223,9 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
     };
     final shown = cats.where((x) => _cat == null || x.id == _cat).where((x) {
       if (q.isEmpty) return true;
-      if (x.id == LogCategory.sym) return match(pinnedSymptomTiles).isNotEmpty || match(allSymptomTiles).isNotEmpty;
+      if (x.id == LogCategory.sym) {
+        return match(pinnedSymptomTiles).isNotEmpty || match(allSymptomTiles).isNotEmpty || match(customTagTiles).isNotEmpty;
+      }
       return match(lists[x.id]!).isNotEmpty;
     }).toList();
     final title = _day == today
@@ -169,126 +234,142 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
             ? 'Yesterday'
             : '${weekdayShort(_day)}, ${fmtDay(_day)}';
 
-    return Column(children: [
-      // ---- Sticky solid header ----
-      Container(
-        color: c.bg,
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-        child: Column(children: [
-          Container(width: 40, height: 5, decoration: BoxDecoration(color: c.line, borderRadius: BorderRadius.circular(999))),
-          const SizedBox(height: 4),
-          Row(children: [
-            _HeaderChevron(icon: Icons.chevron_left, label: 'Previous day', onTap: () => _setDay(_day - 1)),
-            Expanded(
-              child: Semantics(
-                header: true,
-                liveRegion: true,
-                child: Text(title,
-                    key: const ValueKey('logger-date'),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c.ink)),
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _tryClose();
+      },
+      child: Column(children: [
+        // ---- Sticky solid header ----
+        Container(
+          color: c.bg,
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+          child: Column(children: [
+            Container(
+                width: 40,
+                height: 5,
+                decoration: BoxDecoration(color: c.inputBorder.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(999))),
+            const SizedBox(height: 4),
+            Row(children: [
+              _HeaderChevron(icon: Icons.chevron_left, label: 'Previous day', onTap: () => _setDay(_day - 1)),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  liveRegion: true,
+                  child: Text(title,
+                      key: const ValueKey('logger-date'),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c.ink)),
+                ),
               ),
+              _HeaderChevron(
+                icon: Icons.chevron_right,
+                label: 'Next day',
+                enabled: _day < today,
+                onTap: () => _setDay(_day + 1),
+              ),
+              const SizedBox(width: 4),
+              SheetCloseButton(onPressed: _tryClose),
+            ]),
+            const SizedBox(height: 6),
+            _SearchField(
+              controller: _search,
+              hint: 'Search $symptomCount symptoms...',
+              hasText: _query.isNotEmpty,
+              onClear: () {
+                _search.clear();
+                setState(() => _query = '');
+              },
+              onChanged: (v) => setState(() => _query = v),
             ),
-            _HeaderChevron(
-              icon: Icons.chevron_right,
-              label: 'Next day',
-              enabled: _day < today,
-              onTap: () => _setDay(_day + 1),
-            ),
-            const SizedBox(width: 4),
-            const SheetCloseButton(),
-          ]),
-          const SizedBox(height: 6),
-          _SearchField(
-            controller: _search,
-            hint: 'Search $symptomCount symptoms...',
-            onChanged: (v) => setState(() => _query = v),
-          ),
-          const SizedBox(height: 8),
-          // The right edge fades so a cut-off category reads as "scroll for more".
-          ShaderMask(
-            shaderCallback: (r) => const LinearGradient(
-              colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
-              stops: [0, 0.88, 1],
-            ).createShader(r),
-            blendMode: BlendMode.dstIn,
-            child: SizedBox(
-            height: 48,
-            child: ListView(
-              key: const ValueKey('logger-categories'),
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.only(right: 32),
-              children: [
-                for (final (id, name) in <(LogCategory?, String)>[(null, 'All'), ...cats.map((x) => (x.id, x.name))]) ...[
-                  LaineChip(label: name, on: _cat == id, onTap: () => setState(() => _cat = id)),
-                  const SizedBox(width: 8),
-                ],
-              ],
-            ),
-          ),
-          ),
-        ]),
-      ),
-      Divider(height: 1, thickness: 1, color: c.line),
-      // ---- Scrolling body ----
-      Expanded(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          children: [
-            if (_cat == null && q.isEmpty) ...[
-              const SizedBox(height: 16),
-              Text.rich(
-                TextSpan(text: 'Quick tap ', children: [
-                  TextSpan(text: '· your frequent', style: TextStyle(fontWeight: FontWeight.w500, color: c.mute)),
+            const SizedBox(height: 8),
+            // The right edge fades so a cut-off category reads as "scroll for more".
+            ShaderMask(
+              shaderCallback: (r) => const LinearGradient(
+                colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+                stops: [0, 0.88, 1],
+              ).createShader(r),
+              blendMode: BlendMode.dstIn,
+              child: SingleChildScrollView(
+                key: const ValueKey('logger-categories'),
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(right: 32),
+                child: Row(children: [
+                  for (final (id, name) in <(LogCategory?, String)>[(null, 'All'), ...cats.map((x) => (x.id, x.name))]) ...[
+                    LaineChip(label: name, on: _cat == id, onTap: () => setState(() => _cat = id)),
+                    const SizedBox(width: 8),
+                  ],
                 ]),
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.ink),
               ),
-              const SizedBox(height: 10),
-              _TileGrid(tiles: frequentTiles(snap?.logs.values ?? const []), picked: _draft.picked, onToggle: _toggle),
-            ],
-            for (final cat in shown) ...[
-              const SizedBox(height: 20),
-              Text(cat.title,
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.inkFor(toneOf(cat.tone)))),
-              const SizedBox(height: 10),
-              ..._section(cat.id, match, q.isNotEmpty),
-            ],
-            if (shown.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 24),
-                child: Text('No symptoms match "$_query".', style: TextStyle(fontSize: 15, color: c.mute)),
-              ),
-          ],
+            ),
+          ]),
         ),
-      ),
-      // ---- Sticky solid footer ----
-      Container(
-        decoration: BoxDecoration(color: c.bg, border: Border(top: BorderSide(color: c.line))),
-        padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.viewPaddingOf(context).bottom),
-        child: Row(children: [
-          Semantics(
-            liveRegion: true,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              decoration: BoxDecoration(color: c.roseTint, borderRadius: BorderRadius.circular(999)),
-              child: Text('${_draft.count} selected',
-                  key: const ValueKey('logger-count'),
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.roseInk)),
-            ),
+        Divider(height: 1, thickness: 1, color: c.line),
+        // ---- Scrolling body ----
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            children: [
+              if (_cat == null && q.isEmpty) ...[
+                const SizedBox(height: 16),
+                Text.rich(
+                  TextSpan(text: 'Quick tap ', children: [
+                    TextSpan(text: '· your frequent', style: TextStyle(fontWeight: FontWeight.w500, color: c.mute)),
+                  ]),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.ink),
+                ),
+                const SizedBox(height: 10),
+                _TileGrid(tiles: frequentTiles(snap?.logs.values ?? const []), picked: _draft.picked, onToggle: _toggle),
+              ],
+              for (final cat in shown) ...[
+                const SizedBox(height: 20),
+                Text(cat.title,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.inkFor(toneOf(cat.tone)))),
+                const SizedBox(height: 10),
+                ..._section(cat.id, match, q.isNotEmpty),
+              ],
+              if (shown.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 24),
+                  child: Text('No symptoms match "$_query".', style: TextStyle(fontSize: 15, color: c.mute)),
+                ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: PillButton(
-              key: const ValueKey('logger-save'),
-              label: _saving ? 'Saving…' : 'Save log',
-              onPressed: _save,
+        ),
+        // ---- Sticky solid footer ----
+        Container(
+          decoration: BoxDecoration(color: c.bg, border: Border(top: BorderSide(color: c.line))),
+          padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.viewPaddingOf(context).bottom),
+          child: Row(children: [
+            Flexible(
+              child: Semantics(
+                liveRegion: true,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(color: c.roseTint, borderRadius: BorderRadius.circular(999)),
+                  child: Text('${_draft.count} selected',
+                      key: const ValueKey('logger-count'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.roseInk)),
+                ),
+              ),
             ),
-          ),
-        ]),
-      ),
-    ]);
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 2,
+              child: PillButton(
+                key: const ValueKey('logger-save'),
+                label: _saving ? 'Saving…' : 'Save log',
+                onPressed: _saving ? null : _save,
+              ),
+            ),
+          ]),
+        ),
+      ]),
+    );
   }
 
   /// Long-press on a symptom tile: picks it if needed, then opens its details straight away
@@ -500,11 +581,67 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
                 style: TextStyle(fontSize: 16, color: c.ink),
                 decoration: InputDecoration.collapsed(hintText: 'e.g. 36.45', hintStyle: TextStyle(color: c.mute)),
                 onChanged: (v) {
-                  final t = double.tryParse(v.replaceAll(',', '.'));
-                  _extras(e.copyWith(bbt: t != null && t >= 34 && t <= 42 ? t : null));
+                  final trimmed = v.trim();
+                  if (trimmed.isEmpty) {
+                    setState(() {
+                      _bbtError = null;
+                      _bbtFahrenheit = null;
+                    });
+                    _extras(e.copyWith(bbt: null));
+                    return;
+                  }
+                  final t = double.tryParse(trimmed.replaceAll(',', '.'));
+                  if (t != null && t >= 34 && t <= 42) {
+                    setState(() {
+                      _bbtError = null;
+                      _bbtFahrenheit = null;
+                    });
+                    _extras(e.copyWith(bbt: t));
+                  } else if (t != null && t >= 93 && t <= 108) {
+                    final celsius = (t - 32) * 5 / 9;
+                    setState(() {
+                      _bbtFahrenheit = celsius;
+                      _bbtError = 'That looks like °F (${celsius.toStringAsFixed(2)} °C).';
+                    });
+                    _extras(e.copyWith(bbt: null));
+                  } else {
+                    setState(() {
+                      _bbtFahrenheit = null;
+                      _bbtError = 'Enter a temperature between 34.0 and 42.0 °C.';
+                    });
+                    _extras(e.copyWith(bbt: null));
+                  }
                 },
               ),
             ),
+            if (_bbtError != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(_bbtError!, key: const ValueKey('logger-bbt-error'), style: TextStyle(fontSize: 13.5, color: c.roseInk)),
+                    if (_bbtFahrenheit != null) ...[
+                      const SizedBox(height: 6),
+                      LaineChip(
+                        key: const ValueKey('logger-bbt-convert'),
+                        label: 'Use ${_bbtFahrenheit!.toStringAsFixed(2)} °C',
+                        on: false,
+                        tone: Tone.sage,
+                        onTap: () {
+                          final val = double.parse(_bbtFahrenheit!.toStringAsFixed(2));
+                          _bbt.text = val.toStringAsFixed(2);
+                          setState(() {
+                            _bbtError = null;
+                            _bbtFahrenheit = null;
+                          });
+                          _extras(e.copyWith(bbt: val));
+                        },
+                      ),
+                    ],
+                  ]),
+                ),
+              ),
             const SizedBox(height: 16),
             label('Sleep'),
             chips(sleepOptions, (o) => e.sleep == o, (o) => _extras(e.copyWith(sleep: e.sleep == o ? null : o)), Tone.sage),
@@ -588,13 +725,25 @@ class _HeaderChevron extends StatelessWidget {
       enabled: enabled,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: enabled ? onTap : null,
-        child: SizedBox(
-          width: 44,
-          height: 48,
-          child: Icon(icon, size: 24, color: enabled ? c.ink : c.line),
+      child: LaineFocusable(
+        enabled: enabled,
+        onActivate: enabled ? onTap : null,
+        child: PressScale(
+          enabled: enabled,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: enabled
+                ? () {
+                    tapFeedback();
+                    onTap();
+                  }
+                : null,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Icon(icon, size: 24, color: enabled ? c.ink : c.mute.withValues(alpha: 0.4)),
+            ),
+          ),
         ),
       ),
     );
@@ -612,25 +761,33 @@ class _InputBox extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 48),
       alignment: Alignment.centerLeft,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.line)),
+      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.inputBorder)),
       child: child,
     );
   }
 }
 
 class _SearchField extends StatelessWidget {
-  const _SearchField({required this.controller, required this.hint, required this.onChanged});
+  const _SearchField({
+    required this.controller,
+    required this.hint,
+    required this.onChanged,
+    this.hasText = false,
+    this.onClear,
+  });
   final TextEditingController controller;
   final String hint;
   final ValueChanged<String> onChanged;
+  final bool hasText;
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
     return Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(999), border: Border.all(color: c.line)),
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: EdgeInsets.fromLTRB(16, 4, hasText ? 4 : 16, 4),
+      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(999), border: Border.all(color: c.inputBorder)),
       child: Row(children: [
         Icon(Icons.search, size: 18, color: c.mute),
         const SizedBox(width: 8),
@@ -646,12 +803,20 @@ class _SearchField extends StatelessWidget {
             decoration: InputDecoration.collapsed(hintText: hint, hintStyle: TextStyle(color: c.mute)),
           ),
         ),
+        if (hasText && onClear != null)
+          RoundIconButton(
+            key: const ValueKey('logger-search-clear'),
+            icon: Icons.close,
+            label: 'Clear search',
+            color: c.mute,
+            onPressed: onClear,
+          ),
       ]),
     );
   }
 }
 
-/// 4-column grid of circular, color-coded tiles.
+/// Responsive grid of circular, color-coded tiles (4 cols normally; 3/2 cols at large text scale).
 class _TileGrid extends StatelessWidget {
   const _TileGrid({required this.tiles, required this.picked, required this.onToggle, this.onDetail, this.tone});
   final List<LogTile> tiles;
@@ -662,7 +827,9 @@ class _TileGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final w = box.maxWidth / 4;
+        final scale = MediaQuery.textScalerOf(context).scale(1);
+        final cols = scale >= 1.75 ? 2 : (scale >= 1.35 ? 3 : 4);
+        final w = box.maxWidth / cols;
         return Wrap(runSpacing: 8, children: [
           for (final t in tiles)
             SizedBox(
@@ -700,12 +867,11 @@ class _TileState extends State<_Tile> {
   Widget build(BuildContext context) {
     final c = context.laine;
     final t = widget.tone;
-    final dusk = c.bg == LaineColors.dusk.bg;
     final fill = switch (t) {
       Tone.rose => c.roseSolid,
       Tone.sage => c.sageSolid,
       // Warm, luminous Honey Apricot for active mood tiles (AA with Espresso Plum icons).
-      Tone.peach => dusk ? honeyApricotDusk : honeyApricotDawn,
+      Tone.peach => c.isDusk ? honeyApricotDusk : honeyApricotDawn,
       Tone.mauve => c.mauveInk,
     };
     final onColor = switch (t) {
@@ -720,68 +886,72 @@ class _TileState extends State<_Tile> {
       label: widget.tile.hint == null ? widget.tile.label : '${widget.tile.label}. ${widget.tile.hint}',
       onLongPressHint: widget.onLongPress == null ? null : 'add details',
       excludeSemantics: true,
-      child: GestureDetector(
-        onLongPress: widget.onLongPress == null
-            ? null
-            : () {
-                setState(() => _down = false);
-                tapFeedback();
-                widget.onLongPress!();
-              },
-        key: ValueKey('tile-${widget.tile.id}'),
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _down = true),
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: (_) => setState(() => _down = false),
-        onTap: widget.onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 92),
-          child: Column(children: [
-            AnimatedScale(
-              scale: _down ? 0.92 : 1,
-              duration: context.motion(220),
-              curve: Curves.easeOut,
-              child: SizedBox(
-                width: 56,
-                height: 56,
-                child: Stack(clipBehavior: Clip.none, children: [
-                  AnimatedContainer(
-                    duration: context.motion(200),
-                    width: 54,
-                    height: 54,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: widget.on ? fill : c.tintFor(t)),
-                    child: Center(
-                      child: CatalogIcon(widget.tile.icon, key: ValueKey('icon-${widget.tile.id}'), size: 24, color: widget.on ? onColor : c.inkFor(t)),
-                    ),
-                  ),
-                  if (widget.on)
-                    Positioned(
-                      right: -2,
-                      top: -2,
-                      child: Container(
-                        width: 20,
-                        height: 20,
-                        decoration: BoxDecoration(
-                          color: c.ink,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: c.bg, width: 2),
-                        ),
-                        child: Icon(Icons.check, size: 12, color: c.bg),
+      child: LaineFocusable(
+        borderRadius: BorderRadius.circular(16),
+        onActivate: widget.onTap,
+        child: GestureDetector(
+          onLongPress: widget.onLongPress == null
+              ? null
+              : () {
+                  setState(() => _down = false);
+                  tapFeedback();
+                  widget.onLongPress!();
+                },
+          key: ValueKey('tile-${widget.tile.id}'),
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => setState(() => _down = true),
+          onTapCancel: () => setState(() => _down = false),
+          onTapUp: (_) => setState(() => _down = false),
+          onTap: widget.onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 92),
+            child: Column(children: [
+              AnimatedScale(
+                scale: _down ? 0.92 : 1,
+                duration: context.motion(220),
+                curve: Curves.easeOut,
+                child: SizedBox(
+                  width: 56,
+                  height: 56,
+                  child: Stack(clipBehavior: Clip.none, children: [
+                    AnimatedContainer(
+                      duration: context.motion(200),
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: widget.on ? fill : c.tintFor(t)),
+                      child: Center(
+                        child: CatalogIcon(widget.tile.icon, key: ValueKey('icon-${widget.tile.id}'), size: 24, color: widget.on ? onColor : c.inkFor(t)),
                       ),
                     ),
-                ]),
+                    if (widget.on)
+                      Positioned(
+                        right: -2,
+                        top: -2,
+                        child: Container(
+                          width: 20,
+                          height: 20,
+                          decoration: BoxDecoration(
+                            color: c.ink,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: c.bg, width: 2),
+                          ),
+                          child: Icon(Icons.check, size: 12, color: c.bg),
+                        ),
+                      ),
+                  ]),
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: Text(widget.tile.label,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, height: 1.2, color: c.ink)),
-            ),
-          ]),
+              const SizedBox(height: 6),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Text(widget.tile.label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, height: 1.2, color: c.ink)),
+              ),
+            ]),
+          ),
         ),
       ),
     );
@@ -796,6 +966,7 @@ Future<(SymptomDetail, bool)?> showSymptomDetail(BuildContext context, String co
   return showLaineSheet<(SymptomDetail, bool)>(
     context,
     title: name,
+    scroll: false,
     builder: (_) => _SymptomDetailForm(code: code, initial: initial),
   );
 }
@@ -833,9 +1004,8 @@ class _SymptomDetailFormState extends State<_SymptomDetailForm> {
           padding: const EdgeInsets.only(top: 16, bottom: 8),
           child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink)),
         );
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 4, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+    return StickyActions(
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         if (desc != null) Text(desc, style: TextStyle(fontSize: 14, height: 1.4, color: c.mute)),
         head('How strong?'),
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -873,12 +1043,17 @@ class _SymptomDetailFormState extends State<_SymptomDetailForm> {
             style: TextStyle(fontSize: 16, color: c.ink),
             decoration: InputDecoration(
               border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              filled: false,
+              contentPadding: EdgeInsets.zero,
               hintText: 'Optional, private to this phone',
               hintStyle: TextStyle(color: c.mute),
             ),
           ),
         ),
-        const SizedBox(height: 16),
+      ]),
+      actions: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         PillButton(key: const ValueKey('detail-done'), label: 'Done', onPressed: () => Navigator.of(context).pop((_value, false))),
         const SizedBox(height: 8),
         PillButton(

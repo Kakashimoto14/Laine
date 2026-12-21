@@ -9,7 +9,7 @@ const Map<String, IconData> _icons = {
   'moon': Icons.nightlight_outlined,
   'face': Icons.face_retouching_natural,
   'baby': Icons.child_friendly_outlined,
-  'heart': Icons.favorite_border,
+  'heart': Icons.spa_outlined,
   'chart': Icons.insights_outlined,
   'drop2': Icons.water_drop,
   'drop3': Icons.invert_colors,
@@ -67,4 +67,4 @@ const Map<String, IconData> _icons = {
   'stripMinus': Icons.indeterminate_check_box_outlined,
 };
 
-IconData iconFor(String key) => _icons[key] ?? Icons.monitor_heart_outlined;
+IconData iconFor(String key) => _icons[key] ?? Icons.spa_outlined;

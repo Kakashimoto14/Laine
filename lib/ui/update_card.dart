@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../state/update_state.dart';
 import '../theme/laine_theme.dart';
 import '../update/update_manifest.dart';
+import 'widgets.dart';
 
 /// Rosewood "Laine vX.Y.Z is ready" card with notes, progress, cancel and dismiss.
 class UpdateCard extends ConsumerWidget {
@@ -37,11 +38,19 @@ class UpdateCard extends ConsumerWidget {
               button: true,
               label: 'Dismiss update',
               excludeSemantics: true,
-              child: GestureDetector(
-                key: const ValueKey('update-dismiss'),
-                behavior: HitTestBehavior.opaque,
-                onTap: n.dismiss,
-                child: SizedBox(width: 44, height: 44, child: Icon(Icons.close, size: 20, color: c.onRose)),
+              child: LaineFocusable(
+                onActivate: n.dismiss,
+                child: PressScale(
+                  child: GestureDetector(
+                    key: const ValueKey('update-dismiss'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      tapFeedback();
+                      n.dismiss();
+                    },
+                    child: SizedBox(width: 48, height: 48, child: Icon(Icons.close, size: 20, color: c.onRose)),
+                  ),
+                ),
               ),
             ),
         ]),
@@ -77,11 +86,11 @@ class UpdateCard extends ConsumerWidget {
           ),
         if (u.message != null) ...[
           const SizedBox(height: 8),
-          Text(u.message!, style: TextStyle(fontSize: 13, color: c.onRose)),
+          Semantics(liveRegion: true, child: Text(u.message!, style: TextStyle(fontSize: 13, color: c.onRose))),
         ],
         const SizedBox(height: 6),
         Text('Downloaded from GitHub and checked against its SHA-256 before installing.',
-            style: TextStyle(fontSize: 12.5, color: c.onRose.withValues(alpha: 0.85))),
+            style: TextStyle(fontSize: 12.5, color: c.onRose)),
       ]),
     );
   }
@@ -95,17 +104,34 @@ class _LightButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
+    final enabled = onTap != null;
     return Semantics(
       button: true,
+      enabled: enabled,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-          decoration: BoxDecoration(color: c.onRose, borderRadius: BorderRadius.circular(999)),
-          child: Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.roseInk)),
+      child: LaineFocusable(
+        enabled: enabled,
+        onActivate: onTap,
+        child: PressScale(
+          enabled: enabled,
+          child: GestureDetector(
+            onTap: enabled
+                ? () {
+                    tapFeedback();
+                    onTap!();
+                  }
+                : null,
+            child: Opacity(
+              opacity: enabled ? 1.0 : 0.65,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                decoration: BoxDecoration(color: c.onRose, borderRadius: BorderRadius.circular(999)),
+                child: Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.roseInk)),
+              ),
+            ),
+          ),
         ),
       ),
     );

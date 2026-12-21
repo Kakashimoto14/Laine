@@ -111,23 +111,84 @@ class _WeightFormState extends ConsumerState<_WeightForm> {
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
+    final weights = ref.watch(sessionProvider.select((s) => s.snapshot?.weights ?? const <(int, double)>[]));
+    final recent = weights.reversed.take(6).toList();
     return StickyActions(
       actions: PillButton(key: const ValueKey('weight-save'), label: 'Save', big: true, onPressed: _save),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text("Today's weight in kilograms. It goes into your OB-GYN report.", style: TextStyle(fontSize: 15, color: c.ink)),
-      const SizedBox(height: 12),
-      TextField(
-        enableIMEPersonalizedLearning: false,
-        key: const ValueKey('weight-input'),
-        controller: _kg,
-        autofocus: true,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-        cursorOpacityAnimates: false,
-        decoration: InputDecoration(suffixText: 'kg', errorText: _error, border: const OutlineInputBorder()),
-        onSubmitted: (_) => _save(),
-      ),
-    ]),
+        Text("Today's weight in kilograms. It goes into your OB-GYN report.", style: TextStyle(fontSize: 15, color: c.ink)),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          decoration: BoxDecoration(
+            color: c.card,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _error != null ? c.roseSolid : c.inputBorder),
+          ),
+          child: TextField(
+            enableIMEPersonalizedLearning: false,
+            key: const ValueKey('weight-input'),
+            controller: _kg,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+            cursorOpacityAnimates: false,
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: c.ink),
+            decoration: InputDecoration(
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              hintText: '58.5',
+              hintStyle: TextStyle(color: c.mute),
+              suffixText: 'kg',
+              suffixStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.mute),
+            ),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            onSubmitted: (_) => _save(),
+          ),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Semantics(
+            liveRegion: true,
+            child: Text(_error!, style: TextStyle(fontSize: 13.5, color: c.roseInk)),
+          ),
+        ],
+        if (recent.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Semantics(
+            header: true,
+            child: Text('Recent entries', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.mute)),
+          ),
+          const SizedBox(height: 8),
+          for (final (day, kg) in recent)
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
+              decoration: BoxDecoration(
+                color: c.card,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: c.line),
+              ),
+              child: Row(children: [
+                Expanded(
+                  child: Text(
+                    '${fmtDay(day)} · ${kg.toStringAsFixed(1)} kg',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.ink),
+                  ),
+                ),
+                RoundIconButton(
+                  key: ValueKey('weight-delete-$day'),
+                  icon: Icons.delete_outline,
+                  label: 'Remove weight for ${fmtDay(day)}',
+                  onPressed: () => ref.read(sessionProvider.notifier).deleteWeight(day),
+                ),
+              ]),
+            ),
+        ],
+      ]),
     );
   }
 }
@@ -136,6 +197,7 @@ Future<void> showContractionTimer(BuildContext context) => showLaineSheet<void>(
       context,
       title: 'Contraction timer',
       full: true,
+      scroll: false,
       builder: (_) => const ContractionTimer(),
     );
 
@@ -163,7 +225,6 @@ class _ContractionTimerState extends ConsumerState<ContractionTimer> {
   }
 
   Future<void> _toggle() async {
-    HapticFeedback.mediumImpact();
     final s = _start;
     if (s == null) {
       setState(() => _start = _now());
@@ -179,6 +240,34 @@ class _ContractionTimerState extends ConsumerState<ContractionTimer> {
     }
   }
 
+  Future<void> _confirmClear() async {
+    final ok = await showLaineSheet<bool>(
+      context,
+      title: 'Clear contraction timings?',
+      builder: (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(
+          'This removes all timed contractions from today’s list so you can start fresh.',
+          style: TextStyle(fontSize: 15, height: 1.45, color: ctx.laine.ink),
+        ),
+        const SizedBox(height: 16),
+        PillButton(
+          key: const ValueKey('contraction-clear-confirm'),
+          label: 'Clear timings',
+          onPressed: () => Navigator.of(ctx).pop(true),
+        ),
+        const SizedBox(height: 8),
+        PillButton(
+          label: 'Keep timings',
+          kind: PillKind.line,
+          onPressed: () => Navigator.of(ctx).pop(false),
+        ),
+      ]),
+    );
+    if (ok == true) {
+      await ref.read(sessionProvider.notifier).clearContractions();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
@@ -186,55 +275,63 @@ class _ContractionTimerState extends ConsumerState<ContractionTimer> {
     final stats = contractionStats(list, now: _now());
     final running = _start != null;
     final done = [for (final x in list) if (x.end != null) x]..sort((a, b) => b.start.compareTo(a.start));
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Center(
-        child: Text(
-          running ? formatDuration(_now().difference(_start!)) : 'Ready',
-          key: const ValueKey('contraction-clock'),
-          style: TextStyle(fontSize: 44, fontWeight: FontWeight.w800, color: c.ink, fontFeatures: const [FontFeature.tabularFigures()]),
-        ),
-      ),
-      const SizedBox(height: 12),
-      PillButton(
+    return StickyActions(
+      actions: PillButton(
         key: const ValueKey('contraction-toggle-button'),
         label: running ? 'Stop' : 'Start contraction',
         big: true,
         onPressed: _toggle,
       ),
-      const SizedBox(height: 16),
-      LaineCard(
-        tone: stats.meets511 ? Tone.rose : Tone.sage,
-        ring: stats.meets511,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (stats.count > 0) ...[
-            Text(
-              '${stats.count} timed · avg ${formatDuration(stats.avgDuration!)} long'
-              '${stats.avgInterval == null ? '' : ' · every ${formatDuration(stats.avgInterval!)}'}',
-              key: const ValueKey('contraction-stats'),
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.ink),
-            ),
-            const SizedBox(height: 6),
-          ],
-          Text(stats.guidance, key: const ValueKey('contraction-guidance'), style: TextStyle(fontSize: 14.5, height: 1.4, color: c.ink)),
-        ]),
-      ),
-      const SizedBox(height: 12),
-      for (final (i, x) in done.take(8).indexed)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Center(
           child: Text(
-            '${TimeOfDay.fromDateTime(x.start).format(context)} · ${formatDuration(x.duration!)}'
-            '${i + 1 < done.length ? ' · ${formatDuration(x.start.difference(done[i + 1].start))} apart' : ''}',
-            style: TextStyle(fontSize: 14, color: c.mute),
+            running ? formatDuration(_now().difference(_start!)) : 'Ready',
+            key: const ValueKey('contraction-clock'),
+            style: TextStyle(fontSize: 44, fontWeight: FontWeight.w800, color: c.ink, fontFeatures: const [FontFeature.tabularFigures()]),
           ),
         ),
-      if (done.isNotEmpty)
-        TextButton(
-          key: const ValueKey('contraction-clear'),
-          onPressed: () => ref.read(sessionProvider.notifier).clearContractions(),
-          child: Text('Clear timings', style: TextStyle(color: c.roseSolid, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 16),
+        LaineCard(
+          tone: stats.meets511 ? Tone.rose : Tone.sage,
+          ring: stats.meets511,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (stats.count > 0) ...[
+              Text(
+                '${stats.count} timed · avg ${formatDuration(stats.avgDuration!)} long'
+                '${stats.avgInterval == null ? '' : ' · every ${formatDuration(stats.avgInterval!)}'}',
+                key: const ValueKey('contraction-stats'),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.ink),
+              ),
+              const SizedBox(height: 6),
+            ],
+            Semantics(
+              liveRegion: true,
+              child: Text(stats.guidance, key: const ValueKey('contraction-guidance'), style: TextStyle(fontSize: 14.5, height: 1.4, color: c.ink)),
+            ),
+          ]),
         ),
-    ]);
+        const SizedBox(height: 12),
+        for (final (i, x) in done.take(8).indexed)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Text(
+              '${TimeOfDay.fromDateTime(x.start).format(context)} · ${formatDuration(x.duration!)}'
+              '${i + 1 < done.length ? ' · ${formatDuration(x.start.difference(done[i + 1].start))} apart' : ''}',
+              style: TextStyle(fontSize: 14, color: c.mute),
+            ),
+          ),
+        if (done.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: PillButton(
+              key: const ValueKey('contraction-clear'),
+              label: 'Clear timings',
+              kind: PillKind.line,
+              onPressed: _confirmClear,
+            ),
+          ),
+      ]),
+    );
   }
 }
 
@@ -249,7 +346,7 @@ class LossSupportCard extends StatelessWidget {
       key: const ValueKey('loss-support'),
       tone: Tone.mauve,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const CardTitle(lossSupportTitle, icon: Icons.favorite_border, tone: Tone.mauve),
+        const CardTitle(lossSupportTitle, icon: Icons.spa_outlined, tone: Tone.mauve, tinted: true),
         for (final line in lossSupportBody)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -275,23 +372,30 @@ class LossSupportCard extends StatelessWidget {
 
 /// You → Health while pregnant: "Baby was born" or "Pregnancy ended / loss".
 Future<void> confirmEndPregnancy(BuildContext context, WidgetRef ref, {required bool loss}) async {
-  final c = context.laine;
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(loss ? 'Pregnancy ended' : 'Baby was born'),
-      content: Text(loss
-          ? 'We are so sorry. Laine will leave pregnancy mode, turn off baby updates and reminders, and show gentle recovery support. Your history stays on this phone.'
-          : 'Laine will switch to After birth, with recovery tips and postpartum check-ins.'),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text('Cancel', style: TextStyle(color: c.mute))),
-        TextButton(
-          key: const ValueKey('end-pregnancy-confirm'),
-          onPressed: () => Navigator.of(ctx).pop(true),
-          child: Text('Continue', style: TextStyle(color: c.roseSolid, fontWeight: FontWeight.w700)),
-        ),
-      ],
-    ),
+  final ok = await showLaineSheet<bool>(
+    context,
+    title: loss ? 'Pregnancy ended' : 'Baby was born',
+    builder: (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(
+        loss
+            ? 'We are so sorry. Laine will leave pregnancy mode, turn off baby updates and reminders, and show gentle recovery support. Your history stays on this phone.'
+            : 'Laine will switch to After birth, with recovery tips and postpartum check-ins.',
+        style: TextStyle(fontSize: 15, height: 1.45, color: ctx.laine.ink),
+      ),
+      const SizedBox(height: 16),
+      PillButton(
+        key: const ValueKey('end-pregnancy-confirm'),
+        label: 'Continue',
+        kind: loss ? PillKind.solid : PillKind.sage,
+        onPressed: () => Navigator.of(ctx).pop(true),
+      ),
+      const SizedBox(height: 8),
+      PillButton(
+        label: 'Cancel',
+        kind: PillKind.line,
+        onPressed: () => Navigator.of(ctx).pop(false),
+      ),
+    ]),
   );
   if (ok == true) await ref.read(sessionProvider.notifier).endPregnancy(loss: loss);
 }

@@ -247,34 +247,44 @@ class _WeekStrip extends ConsumerWidget {
     void select(int d) => ref.read(sessionProvider.notifier).select(d);
 
     // Chevrons are fixed 36 × 48 targets; the 7 days share the remaining width equally,
-    // so nothing overlaps even on 360–412 px screens.
-    return Row(children: [
-      _Chevron(key: const ValueKey('week-prev'), icon: Icons.chevron_left, label: 'Previous week', onTap: () => select(sel - 7)),
-      const SizedBox(width: 2),
-      for (var i = 0; i < 7; i++)
-        Expanded(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 44),
-              child: _DayCell(
-                key: ValueKey('week-day-$i'),
-                day: monday + i,
-                selected: monday + i == sel,
-                isToday: monday + i == model.today,
-                logged: s.isBleeding(monday + i),
-                predicted: p.next != null && p.next!.contains(monday + i) && monday + i >= model.today && !s.isBleeding(monday + i),
-                fertile: !s.isBleeding(monday + i) && (fertile?.contains(monday + i) ?? false),
-                peak: monday + i == ovPeak,
-                intimacy: sex.contains(monday + i),
-                symptoms: sym.contains(monday + i),
-                onTap: () => select(monday + i),
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        if (v > 240) {
+          tapFeedback();
+          select(sel - 7);
+        } else if (v < -240) {
+          tapFeedback();
+          select(sel + 7);
+        }
+      },
+      child: Row(children: [
+        _Chevron(key: const ValueKey('week-prev'), icon: Icons.chevron_left, label: 'Previous week', onTap: () => select(sel - 7)),
+        for (var i = 0; i < 7; i++)
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 44),
+                child: _DayCell(
+                  key: ValueKey('week-day-$i'),
+                  day: monday + i,
+                  selected: monday + i == sel,
+                  isToday: monday + i == model.today,
+                  logged: s.isBleeding(monday + i),
+                  predicted: p.next != null && p.next!.contains(monday + i) && monday + i >= model.today && !s.isBleeding(monday + i),
+                  fertile: !s.isBleeding(monday + i) && (fertile?.contains(monday + i) ?? false),
+                  peak: monday + i == ovPeak,
+                  intimacy: sex.contains(monday + i),
+                  symptoms: sym.contains(monday + i),
+                  onTap: () => select(monday + i),
+                ),
               ),
             ),
           ),
-        ),
-      const SizedBox(width: 2),
-      _Chevron(key: const ValueKey('week-next'), icon: Icons.chevron_right, label: 'Next week', onTap: () => select(sel + 7)),
-    ]);
+        _Chevron(key: const ValueKey('week-next'), icon: Icons.chevron_right, label: 'Next week', onTap: () => select(sel + 7)),
+      ]),
+    );
   }
 }
 
@@ -289,10 +299,18 @@ class _Chevron extends StatelessWidget {
         button: true,
         label: label,
         excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: SizedBox(width: 36, height: 48, child: Icon(icon, size: 22, color: context.laine.mute)),
+        child: LaineFocusable(
+          onActivate: onTap,
+          child: PressScale(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                tapFeedback();
+                onTap();
+              },
+              child: SizedBox(width: 40, height: 48, child: Icon(icon, size: 22, color: context.laine.mute)),
+            ),
+          ),
         ),
       );
 }
@@ -322,7 +340,11 @@ class _DayCell extends StatelessWidget {
     final label = '${weekdayShort(day)} ${fmtDay(day)}'
         '${logged ? ', period logged' : predicted ? ', period predicted' : fertile ? ', likely fertile' : ''}'
         '${intimacy ? ', intimacy logged' : ''}';
-    final numColor = logged ? (selected ? c.roseInk : c.onRose) : predicted ? c.roseInk : (selected ? c.onRose : c.ink);
+    final numColor = logged
+        ? (selected ? c.roseInk : c.onRose)
+        : predicted
+            ? (selected ? c.onRose : c.predictedInk)
+            : (selected ? c.onRose : c.ink);
     Widget number = Text(
       '${dayOfMonth(day)}',
       maxLines: 1,
@@ -341,63 +363,75 @@ class _DayCell extends StatelessWidget {
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: logged ? (selected ? c.onRose : c.roseSolid) : predicted ? c.roseTint : null,
+        color: logged
+            ? (selected ? c.onRose : c.roseSolid)
+            : predicted
+                ? (selected ? c.onRose.withValues(alpha: 0.18) : c.predictedFill)
+                : null,
       ),
       // Large system text must shrink the date to fit the circle, never cut "15" down to "1".
       child: FittedBox(fit: BoxFit.scaleDown, child: number),
     );
     if (predicted) {
-      number = CustomPaint(foregroundPainter: _DashedRing(c.rose), child: number);
+      number = CustomPaint(foregroundPainter: DashedCirclePainter(selected ? c.onRose : c.rose, strokeWidth: 1.5), child: number);
     }
     return Semantics(
       selected: selected,
       button: true,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: context.motion(200),
-          width: double.infinity,
-          constraints: const BoxConstraints(minHeight: 84),
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? c.roseSolid : const Color(0x00FFFFFF),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-              weekdayShort(day).substring(0, 2),
-              maxLines: 1,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: selected ? c.onRose : (isToday ? c.roseInk : c.mute),
+      child: LaineFocusable(
+        onActivate: onTap,
+        child: PressScale(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              tapFeedback();
+              onTap();
+            },
+            child: AnimatedContainer(
+              duration: context.motion(200),
+              width: double.infinity,
+              constraints: const BoxConstraints(minHeight: 84),
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(
+                color: selected ? c.roseSolid : c.roseSolid.withValues(alpha: 0),
+                borderRadius: BorderRadius.circular(999),
               ),
-            ),
-            ),
-            const SizedBox(height: 4),
-            number,
-            const SizedBox(height: 4),
-            SizedBox(
-              height: 8,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (fertile)
-                  Container(
-                    width: peak ? 12 : 8,
-                    height: 3,
-                    margin: const EdgeInsets.symmetric(horizontal: 1),
-                    decoration: BoxDecoration(
-                        color: selected ? c.onRose : c.sage, borderRadius: BorderRadius.circular(2)),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    weekdayShort(day).substring(0, 2),
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? c.onRose : (isToday ? c.roseInk : c.mute),
+                    ),
                   ),
-                if (intimacy) _dot(selected ? c.onRose : c.mauve),
-                if (symptoms && !fertile) _dot(selected ? c.onRose : c.peach),
+                ),
+                const SizedBox(height: 4),
+                number,
+                const SizedBox(height: 4),
+                SizedBox(
+                  height: 8,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (fertile)
+                      Container(
+                        width: peak ? 12 : 8,
+                        height: 3,
+                        margin: const EdgeInsets.symmetric(horizontal: 1),
+                        decoration: BoxDecoration(
+                            color: selected ? c.onRose : c.sage, borderRadius: BorderRadius.circular(2)),
+                      ),
+                    if (intimacy) _dot(selected ? c.onRose : c.mauve),
+                    if (symptoms && !fertile) _dot(selected ? c.onRose : c.peach),
+                  ]),
+                ),
               ]),
             ),
-          ]),
+          ),
         ),
       ),
     );
@@ -409,28 +443,6 @@ class _DayCell extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 1),
         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       );
-}
-
-class _DashedRing extends CustomPainter {
-  const _DashedRing(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    final rect = Offset.zero & size;
-    const dashes = 12;
-    const sweep = 2 * math.pi / dashes;
-    for (var i = 0; i < dashes; i++) {
-      canvas.drawArc(rect.deflate(0.75), i * sweep, sweep * 0.55, false, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedRing oldDelegate) => oldDelegate.color != color;
 }
 
 // ---------------------------------------------------------------------------
@@ -568,10 +580,10 @@ class _Hero extends ConsumerWidget {
     final segs = <ArcSegment>[
       if (snap.mode != LifeMode.teen && p.fertile != null)
         ArcSegment(p.fertile!.lo - anchor + 1, p.fertile!.hi - anchor + 1, c.sage),
-      ArcSegment(next.lo - anchor + 1, next.hi - anchor + 1, c.rose.withValues(alpha: 0.35)),
+      ArcSegment(next.lo - anchor + 1, next.hi - anchor + 1, c.rose.withValues(alpha: c.isDusk ? 0.5 : 0.42)),
       // Only the first day logged: show the likely rest of the period as a soft band, so a
       // lone one-day stub under the marker does not read as a strange pin shape (device, v0.7.1).
-      if (logged == 1) ArcSegment(2, 5, c.rose.withValues(alpha: 0.4)),
+      if (logged == 1) ArcSegment(2, 5, c.rose.withValues(alpha: c.isDusk ? 0.55 : 0.45)),
       ArcSegment(1, bleedLen, c.rose, roundCap: true),
     ];
     return CustomPaint(
@@ -579,8 +591,9 @@ class _Hero extends ConsumerWidget {
         length: len,
         segments: segs,
         markerFraction: (sel - anchor + 0.5) / len,
-        track: c.track,
+        track: c.isDusk ? c.inputBorder.withValues(alpha: 0.48) : c.inputBorder.withValues(alpha: 0.28),
         markerStroke: c.markFor(tone),
+        markerFill: c.card,
       ),
     );
   }
@@ -722,27 +735,35 @@ class _TrustPill extends StatelessWidget {
       button: true,
       label: '$label. See how Laine calculated this',
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), border: Border.all(color: c.line)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.shield_outlined, size: 15, color: c.sageInk),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text.rich(
-                TextSpan(text: label, children: [
-                  TextSpan(text: ' · See how', style: TextStyle(fontWeight: FontWeight.w600, color: c.roseInk)),
-                ]),
-                key: const ValueKey('trust-pill'),
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.ink),
-              ),
+      child: LaineFocusable(
+        onActivate: onTap,
+        child: PressScale(
+          child: GestureDetector(
+            onTap: () {
+              tapFeedback();
+              onTap();
+            },
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), border: Border.all(color: c.line)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.shield_outlined, size: 15, color: c.sageInk),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text.rich(
+                    TextSpan(text: label, children: [
+                      TextSpan(text: ' · See how', style: TextStyle(fontWeight: FontWeight.w600, color: c.roseInk)),
+                    ]),
+                    key: const ValueKey('trust-pill'),
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.ink),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(Icons.chevron_right, size: 16, color: c.mute),
+              ]),
             ),
-            const SizedBox(width: 6),
-            Icon(Icons.chevron_right, size: 16, color: c.mute),
-          ]),
+          ),
         ),
       ),
     );
@@ -844,16 +865,16 @@ class _KickCounterState extends State<_KickCounter> {
           liveRegion: true,
           child: Text.rich(TextSpan(
             text: '$_kicks',
-            style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: c.ink),
+            style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: c.ink, fontFeatures: const [FontFeature.tabularFigures()]),
             children: [
               TextSpan(text: '  movements', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: c.mute)),
             ],
           )),
         ),
         const SizedBox(height: 8),
-        Wrap(spacing: 8, children: [
+        Wrap(spacing: 8, runSpacing: 8, children: [
           PillButton(label: 'I felt a movement', icon: Icons.add, onPressed: () => setState(() => _kicks++)),
-          PillButton(label: 'Reset', kind: PillKind.line, onPressed: () => setState(() => _kicks = 0)),
+          PillButton(label: 'Reset', kind: PillKind.line, onPressed: _kicks > 0 ? () => setState(() => _kicks = 0) : null),
         ]),
         const SizedBox(height: 8),
         Text(
@@ -904,9 +925,12 @@ class _ShortTextState extends State<_ShortText> {
         child: InkWell(
           key: const ValueKey('body-more'),
           borderRadius: BorderRadius.circular(12),
-          onTap: () => setState(() => _open = !_open),
+          onTap: () {
+            tapFeedback();
+            setState(() => _open = !_open);
+          },
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
+            constraints: const BoxConstraints(minHeight: 48),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Text(_open ? 'Less' : 'More about today',
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.roseInk)),
@@ -1100,8 +1124,14 @@ class _DailyInsightsState extends ConsumerState<_DailyInsights> {
         onTap: () => showAskSheet(context),
         padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
         child: Row(children: [
-          // Greets once when Today opens, then rests; no idle loop on the home screen.
-          LaineCompanion(mood: mood, size: 64, greet: !recovering && !night),
+          // Greets once when Today opens, then rests; non-interactive so tapping anywhere on the card opens Ask Laine.
+          LaineCompanion(
+            mood: mood,
+            size: 64,
+            greet: !recovering && !night,
+            idleFor: night ? Duration.zero : const Duration(milliseconds: 1600),
+            interactive: false,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1120,7 +1150,7 @@ class _DailyInsightsState extends ConsumerState<_DailyInsights> {
       ),
       const SizedBox(height: 10),
       StoriesRow(decks: decks, onAsk: (q) => showAskSheet(context, query: q)),
-      const SizedBox(height: 8),
+      const SizedBox(height: 10),
       // Two columns: every quick action is visible at once, nothing hides off-screen.
       LayoutBuilder(builder: (context, box) {
         final w = (box.maxWidth - 12) / 2;
@@ -1148,37 +1178,47 @@ class _InsightCard extends StatelessWidget {
       button: true,
       label: '${data.title}. ${data.text}',
       excludeSemantics: true,
-      child: GestureDetector(
-        key: ValueKey('insight-${data.key}'),
-        onTap: data.onTap,
-        child: Container(
-          width: width,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: c.tintFor(data.tone),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: c.line),
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16)),
-              child: data.glyph != null
-                  ? Center(child: Glyph(data.glyph!, key: ValueKey('glyph-${data.key}'), size: 22, color: c.inkFor(data.tone)))
-                  : Icon(data.icon, size: 21, color: c.inkFor(data.tone)),
+      child: LaineFocusable(
+        borderRadius: BorderRadius.circular(20),
+        onActivate: data.onTap,
+        child: PressScale(
+          scale: 0.98,
+          child: GestureDetector(
+            key: ValueKey('insight-${data.key}'),
+            onTap: () {
+              tapFeedback();
+              data.onTap();
+            },
+            child: Container(
+              width: width,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: c.tintFor(data.tone),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: c.line),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16)),
+                  child: data.glyph != null
+                      ? Center(child: Glyph(data.glyph!, key: ValueKey('glyph-${data.key}'), size: 22, color: c.inkFor(data.tone)))
+                      : Icon(data.icon, size: 21, color: c.inkFor(data.tone)),
+                ),
+                const Spacer(),
+                Text(data.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.2, color: c.ink)),
+                const SizedBox(height: 2),
+                Text(data.text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkFor(data.tone))),
+              ]),
             ),
-            const Spacer(),
-            Text(data.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.2, color: c.ink)),
-            const SizedBox(height: 2),
-            Text(data.text,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkFor(data.tone))),
-          ]),
+          ),
         ),
       ),
     );
@@ -1203,45 +1243,56 @@ class _LoggedToday extends StatelessWidget {
       padding: const EdgeInsets.only(top: 14),
       child: Column(children: [
         if (tiles.isNotEmpty)
-          SizedBox(
-            height: 36,
-            child: ListView.separated(
-              key: const ValueKey('logged-today'),
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: tiles.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 6),
-              itemBuilder: (context, i) {
-                final t = tiles[i];
-                final tone = toneOf(toneOfTile(t.id));
-                return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: c.tintFor(tone), borderRadius: BorderRadius.circular(999)),
-                  child: Text(t.label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkFor(tone))),
-                );
-              },
-            ),
+          SingleChildScrollView(
+            key: const ValueKey('logged-today'),
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(children: [
+              for (var i = 0; i < tiles.length; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                () {
+                  final t = tiles[i];
+                  final tone = toneOf(toneOfTile(t.id));
+                  return Container(
+                    constraints: const BoxConstraints(minHeight: 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: c.tintFor(tone), borderRadius: BorderRadius.circular(999)),
+                    child: Text(t.label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkFor(tone))),
+                  );
+                }(),
+              ],
+            ]),
           ),
         if (check != null) ...[
           const SizedBox(height: 8),
           Semantics(
             button: true,
-            child: InkWell(
-              key: const ValueKey('todays-checkin'),
-              borderRadius: BorderRadius.circular(999),
-              onTap: () => showCheckInSheet(context, check),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 44),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), border: Border.all(color: c.line)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(check.hasCrisis ? Icons.support_outlined : Icons.auto_awesome_outlined, size: 16, color: c.roseInk),
-                  const SizedBox(width: 6),
-                  Text("Today's check-in", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.roseInk)),
-                  const SizedBox(width: 2),
-                  Icon(Icons.chevron_right, size: 16, color: c.mute),
-                ]),
+            child: LaineFocusable(
+              onActivate: () => showCheckInSheet(context, check),
+              child: PressScale(
+                child: InkWell(
+                  key: const ValueKey('todays-checkin'),
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: () {
+                    tapFeedback();
+                    showCheckInSheet(context, check);
+                  },
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), border: Border.all(color: c.line)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(check.hasCrisis ? Icons.support_outlined : Icons.auto_awesome_outlined, size: 16, color: c.roseInk),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text("Today's check-in", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.roseInk)),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(Icons.chevron_right, size: 16, color: c.mute),
+                    ]),
+                  ),
+                ),
               ),
             ),
           ),

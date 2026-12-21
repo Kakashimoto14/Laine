@@ -6,6 +6,7 @@ import 'state/session.dart';
 import 'theme/laine_theme.dart';
 import 'ui/lock_screen.dart';
 import 'ui/onboarding.dart';
+import 'ui/painters.dart';
 import 'ui/partner_screens.dart';
 import 'ui/shell.dart';
 
@@ -69,7 +70,29 @@ class _Root extends ConsumerWidget {
     final onboarding = ref.watch(onboardingProvider);
     final partnerOnly = ref.watch(sessionProvider.select((s) => s.partnerOnly));
     final child = switch (phase) {
-      SessionPhase.booting => ColoredBox(key: const ValueKey('boot'), color: context.laine.bg),
+      SessionPhase.booting => ColoredBox(
+          key: const ValueKey('boot'),
+          color: context.laine.bg,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LaineMark(color: context.laine.rose, size: 52),
+                const SizedBox(height: 12),
+                Text(
+                  'Laine',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.6,
+                    color: context.laine.ink,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       SessionPhase.setup when onboarding.step == OnboardingStep.pin => const LockScreen(key: ValueKey('setup'), setup: true),
       SessionPhase.setup => const OnboardingScreen(key: ValueKey('onboarding')),
       SessionPhase.locked => const LockScreen(key: ValueKey('lock'), setup: false),

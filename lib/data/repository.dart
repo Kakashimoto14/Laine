@@ -37,10 +37,22 @@ class VaultSnapshot {
     this.patternChecks = const {},
     this.contractions = const [],
     this.articles = const {},
+    this.language = 'en',
+    this.periRatings = const {},
+    this.prenatalChecks = const {},
   });
 
   /// Library bookmarks and reading progress, by article id: (bookmarked, progress 0–2).
   final Map<String, (bool, int)> articles;
+
+  /// Persisted reader language ('en' or 'fil'), stored in Profiles.language.
+  final String language;
+
+  /// Persisted perimenopause score ratings (item -> 0..4), stored in Measurements.
+  final Map<String, int> periRatings;
+
+  /// Persisted prenatal checklist items, stored in Measurements.
+  final Set<String> prenatalChecks;
 
   final LifeMode mode;
   final Set<String> conditions;
@@ -136,6 +148,8 @@ class LaineRepository {
     }
     final m = <int, Map<String, MeasurementRow>>{};
     final weights = <(int, double)>[];
+    final periRatings = <String, int>{};
+    final prenatalChecks = <String>{};
     int? lossDay;
     for (final r in measureRows) {
       if (r.type == 'weight') {
@@ -144,6 +158,14 @@ class LaineRepository {
       }
       if (r.type == 'loss') {
         lossDay = r.day;
+        continue;
+      }
+      if (r.type == 'peri_score') {
+        if (r.textValue != null && r.value != null) periRatings[r.textValue!] = r.value!.round().clamp(0, 4);
+        continue;
+      }
+      if (r.type == 'prenatal_check') {
+        if (r.textValue != null) prenatalChecks.add(r.textValue!);
         continue;
       }
       m.putIfAbsent(r.day, () => {})[r.type] = r;
@@ -235,6 +257,9 @@ class LaineRepository {
               ),
       },
       articles: {for (final r in articleRows) r.articleId: (r.bookmarked, r.progress)},
+      language: prof.language,
+      periRatings: periRatings,
+      prenatalChecks: prenatalChecks,
       contractions: [
         for (final r in contractionRows)
           Contraction(DateTime.fromMillisecondsSinceEpoch(r.startMs), r.endMs == null ? null : DateTime.fromMillisecondsSinceEpoch(r.endMs!)),
@@ -549,6 +574,25 @@ class LaineRepository {
         await db.into(db.measurements).insert(MeasurementsCompanion.insert(day: day, type: 'weight', value: Value(kg)));
       });
 
+  Future<void> deleteWeight(int day) =>
+      (db.delete(db.measurements)..where((t) => t.day.equals(day) & t.type.equals('weight'))).go();
+
+  Future<void> setPeriRating(String item, int value, int day) => db.transaction(() async {
+        await (db.delete(db.measurements)..where((t) => t.type.equals('peri_score') & t.textValue.equals(item))).go();
+        await db.into(db.measurements).insert(
+              MeasurementsCompanion.insert(day: day, type: 'peri_score', textValue: Value(item), value: Value(value.toDouble())),
+            );
+      });
+
+  Future<void> togglePrenatalCheck(String item, bool done, int day) => db.transaction(() async {
+        await (db.delete(db.measurements)..where((t) => t.type.equals('prenatal_check') & t.textValue.equals(item))).go();
+        if (done) {
+          await db.into(db.measurements).insert(
+                MeasurementsCompanion.insert(day: day, type: 'prenatal_check', textValue: Value(item), value: const Value(1)),
+              );
+        }
+      });
+
   Future<void> addContraction(DateTime start, DateTime end) => db
       .into(db.contractions)
       .insert(ContractionsCompanion.insert(startMs: start.millisecondsSinceEpoch, endMs: Value(end.millisecondsSinceEpoch)));
@@ -653,6 +697,14 @@ class LaineRepository {
     final p = await _profile();
     await (db.update(db.profiles)..where((t) => t.id.equals(p.id))).write(ProfilesCompanion(
       theme: Value(dusk ? 'dusk' : 'dawn'),
+      updatedAt: Value(DateTime.now()),
+    ));
+  }
+
+  Future<void> setLanguage(String lang) async {
+    final p = await _profile();
+    await (db.update(db.profiles)..where((t) => t.id.equals(p.id))).write(ProfilesCompanion(
+      language: Value(lang == 'fil' ? 'fil' : 'en'),
       updatedAt: Value(DateTime.now()),
     ));
   }

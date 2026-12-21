@@ -135,12 +135,15 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
       if (s == AnimationStatus.completed) {
         _toBottom();
         _settleBot();
+        if (mounted) setState(() {});
       }
     });
   int _typingIndex = -1;
+  bool _typingSerious = false;
+  bool _hasText = false;
 
   /// Laine's companion: listens while she types, thinks for a beat, then speaks each
-  /// reply with its mouth following the words as they appear.
+  /// reply with its mouth following the syllable cadence as words appear.
   final BotController _bot = BotController(BotState.happy);
   SpeechTrack? _speech;
   Timer? _listenTimer;
@@ -151,23 +154,26 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
   void _onReveal() {
     final t = _speech;
     if (t != null && _typing.isAnimating) {
-      final v = _typing.value;
-      _bot.speak(t.openAt(v), round: t.roundnessAt(v), wide: t.widthAt(v));
+      final dur = (_typing.duration?.inMilliseconds ?? 500) / 1000.0;
+      final sample = t.syllableAt(_typing.value, durationSec: dur);
+      _bot.speak(sample.open, round: sample.round, wide: sample.wide, serious: _typingSerious);
     }
-    setState(() {});
   }
 
   /// After speaking: concern for urgent or crisis replies, otherwise calm.
   void _settleBot() {
     _speech = null;
+    _typingSerious = false;
     final i = _msgs.lastIndexWhere((m) => !m.user);
     final last = i < 0 ? null : _msgs[i];
     _bot.state = (last?.urgent ?? false) || (last?.crisis ?? false) ? BotState.concerned : BotState.idle;
   }
 
   void _onTyping(String text) {
+    final has = text.trim().isNotEmpty;
+    if (has != _hasText) setState(() => _hasText = has);
     _listenTimer?.cancel();
-    if (text.trim().isEmpty) {
+    if (!has) {
       if (_bot.state == BotState.listening) _bot.state = BotState.idle;
       return;
     }
@@ -251,13 +257,14 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
   void _addBot(_Msg m) {
     _msgs.add(m);
     _typingIndex = _msgs.length - 1;
+    _typingSerious = m.urgent || m.crisis;
     final instant = m.crisis || MediaQuery.disableAnimationsOf(context);
     _speech = instant ? null : SpeechTrack.forReply(m.text, m.points);
     if (instant) {
       _typing.value = 1;
       _bot.state = m.crisis || m.urgent ? BotState.concerned : BotState.idle;
     } else {
-      _bot.state = BotState.speaking;
+      _bot.speak(0.2, serious: _typingSerious);
       _typing
         ..duration = typingDuration(m.words)
         ..forward(from: 0);
@@ -280,7 +287,11 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
   }
 
   void _finishTyping() {
-    if (_typing.isAnimating) _typing.value = 1;
+    if (_typing.isAnimating) {
+      _typing.value = 1;
+      _settleBot();
+      if (mounted) setState(() {});
+    }
   }
 
   void _choose(ChatOption o, String? fromNode) {
@@ -306,6 +317,7 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
     final text = _input.text.trim();
     if (text.isEmpty) return;
     _input.clear();
+    _hasText = false;
     _listenTimer?.cancel();
     _thinkTimer?.cancel();
     _finishTyping();
@@ -352,21 +364,27 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
           const SizedBox(width: 8),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Ask Laine', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: c.ink)),
+              Semantics(
+                header: true,
+                child: Text('Ask Laine', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: c.ink)),
+              ),
               // A live status line that names what the companion is doing, in words, so the
               // state never depends on animation alone.
               ListenableBuilder(
                 listenable: _bot,
-                builder: (context, _) => Text(
-                  switch (_bot.state) {
-                    BotState.listening => 'Listening…',
-                    BotState.thinking => 'Looking in the library…',
-                    BotState.speaking => 'Answering',
-                    BotState.concerned => 'Here with you',
-                    _ => 'Private · Stays on this phone',
-                  },
-                  key: const ValueKey('chat-subtitle'),
-                  style: TextStyle(fontSize: 13, color: c.mute),
+                builder: (context, _) => Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    switch (_bot.state) {
+                      BotState.listening => 'Listening…',
+                      BotState.thinking => 'Looking in the library…',
+                      BotState.speaking => 'Answering',
+                      BotState.concerned => 'Here with you',
+                      _ => 'Private · Stays on this phone',
+                    },
+                    key: const ValueKey('chat-subtitle'),
+                    style: TextStyle(fontSize: 13, color: c.mute),
+                  ),
                 ),
               ),
             ]),
@@ -381,6 +399,22 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
         ]),
       ),
       Divider(height: 1, thickness: 1, color: c.line),
+      if (lib.hasError)
+        Container(
+          width: double.infinity,
+          color: c.roseTint,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(children: [
+            Expanded(
+              child: Text('Offline library could not be loaded. Crisis help still works.',
+                  style: TextStyle(fontSize: 13.5, color: c.roseInk)),
+            ),
+            TextButton(
+              onPressed: () => ref.invalidate(askLibraryProvider),
+              child: Text('Retry', style: TextStyle(fontWeight: FontWeight.w700, color: c.roseInk)),
+            ),
+          ]),
+        ),
       Expanded(
         child: ListView.builder(
           key: const ValueKey('chat-list'),
@@ -390,16 +424,30 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
           itemBuilder: (context, i) {
             final m = _msgs[i];
             if (m.user) return _UserBubble(text: m.text);
-            final typing = i == _typingIndex && _typing.isAnimating;
-            final progress = i == _typingIndex ? _typing.value : 1.0;
-            final active = i == lastBot && !typing;
+            final isTypingRow = i == _typingIndex && _typing.isAnimating;
+            if (isTypingRow) {
+              return AnimatedBuilder(
+                key: ValueKey('bot-$i'),
+                animation: _typing,
+                builder: (context, _) {
+                  final animating = _typing.isAnimating;
+                  return _BotMessage(
+                    msg: m,
+                    progress: _typing.value,
+                    typing: animating,
+                    active: i == lastBot && !animating,
+                    onTap: animating ? _finishTyping : null,
+                    onOption: (o) => _choose(o, m.nodeId),
+                  );
+                },
+              );
+            }
             return _BotMessage(
               key: ValueKey('bot-$i'),
               msg: m,
-              progress: progress,
-              typing: typing,
-              active: active,
-              onTap: typing ? _finishTyping : null,
+              progress: 1.0,
+              typing: false,
+              active: i == lastBot,
               onOption: (o) => _choose(o, m.nodeId),
             );
           },
@@ -426,13 +474,23 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
                 filled: true,
                 fillColor: c.card,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide(color: c.line)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide(color: c.line)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide(color: c.inputBorder)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide(color: c.inputBorder)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide(color: c.roseSolid, width: 1.8)),
               ),
             ),
           ),
           const SizedBox(width: 8),
-          RoundIconButton(key: const ValueKey('chat-send'), icon: Icons.send_rounded, label: 'Send', onPressed: _send, color: c.roseInk),
+          Opacity(
+            opacity: _hasText ? 1 : 0.45,
+            child: RoundIconButton(
+              key: const ValueKey('chat-send'),
+              icon: Icons.send_rounded,
+              label: 'Send',
+              onPressed: _send,
+              color: _hasText ? c.roseSolid : c.mute,
+            ),
+          ),
         ]),
       ),
     ]);
@@ -451,7 +509,7 @@ class _UserBubble extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: 10, left: 48),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(color: c.rose, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: c.roseSolid, borderRadius: BorderRadius.circular(18)),
         child: Text(text, style: TextStyle(fontSize: 15, color: c.onRose)),
       ),
     );
@@ -500,42 +558,53 @@ class _BotMessage extends StatelessWidget {
 
     final text = take(words.first);
     final points = [for (final w in words.skip(1)) take(w)];
-    // A subtle cursor that blinks only while typing (derived from the same finite run).
+    // A subtle cursor that blinks only while typing (hidden from TalkBack semantics).
     final cursorOn = typing && ((progress * 1000) ~/ 120).isEven;
     final body = TextStyle(fontSize: 15, height: 1.45, color: c.ink);
-    final bubble = GestureDetector(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8, right: 32),
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-        decoration: BoxDecoration(
-          color: msg.urgent ? c.roseTint : c.card,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: msg.urgent ? c.rose : c.line),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text.rich(
-            TextSpan(text: text, children: [if (typing && points.every((p) => p.isEmpty)) TextSpan(text: cursorOn ? ' ▍' : '  ')]),
-            key: msg.text == text ? ValueKey('bot-text-${msg.nodeId}') : null,
-            style: body.copyWith(fontWeight: msg.points.isEmpty ? FontWeight.w400 : FontWeight.w600),
+    WidgetSpan cursorSpan() => WidgetSpan(
+          child: ExcludeSemantics(
+            child: Text(cursorOn ? ' ▍' : '  ', style: body),
           ),
-          for (final (i, p) in points.indexed)
-            if (p.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8, right: 8),
-                    child: Container(width: 5, height: 5, decoration: BoxDecoration(color: c.rose, shape: BoxShape.circle)),
-                  ),
-                  Expanded(
-                    child: Text.rich(TextSpan(text: p, children: [
-                      if (typing && i == points.lastIndexWhere((x) => x.isNotEmpty)) TextSpan(text: cursorOn ? ' ▍' : '  '),
-                    ]), style: body),
-                  ),
-                ]),
-              ),
-        ]),
+        );
+    final bubble = Semantics(
+      liveRegion: active && !typing,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 8, right: 32),
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          decoration: BoxDecoration(
+            color: msg.urgent ? c.roseTint : c.card,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: msg.urgent ? c.roseSolid : c.line),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text.rich(
+              TextSpan(text: text, children: [if (typing && points.every((p) => p.isEmpty)) cursorSpan()]),
+              key: msg.text == text ? ValueKey('bot-text-${msg.nodeId}') : null,
+              style: body.copyWith(fontWeight: msg.points.isEmpty ? FontWeight.w400 : FontWeight.w600),
+            ),
+            for (final (i, p) in points.indexed)
+              if (p.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8, right: 8),
+                      child: Container(width: 5, height: 5, decoration: BoxDecoration(color: c.roseSolid, shape: BoxShape.circle)),
+                    ),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(text: p, children: [
+                          if (typing && i == points.lastIndexWhere((x) => x.isNotEmpty)) cursorSpan(),
+                        ]),
+                        style: body,
+                      ),
+                    ),
+                  ]),
+                ),
+          ]),
+        ),
       ),
     );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -564,12 +633,12 @@ class _BotMessage extends StatelessWidget {
             child: Align(
               alignment: Alignment.centerLeft,
               child: LaineChip(
-              key: const ValueKey('chat-pattern-check'),
-              label: 'Check your symptom patterns',
-              on: false,
-              tone: Tone.sage,
-              onTap: () => onOption(const ChatOption('Check your symptom patterns', action: ChatAction.patternCheck)),
-            ),
+                key: const ValueKey('chat-pattern-check'),
+                label: 'Check your symptom patterns',
+                on: false,
+                tone: Tone.sage,
+                onTap: () => onOption(const ChatOption('Check your symptom patterns', action: ChatAction.patternCheck)),
+              ),
             ),
           ),
         if (msg.starter)
@@ -589,24 +658,22 @@ class _BotMessage extends StatelessWidget {
                   stops: [0, 0.86, 1],
                 ).createShader(r),
                 blendMode: BlendMode.dstIn,
-                child: SizedBox(
-                height: 48,
-                child: ListView.separated(
+                child: SingleChildScrollView(
                   key: const ValueKey('chat-more-topics'),
                   padding: const EdgeInsets.only(right: 40),
                   scrollDirection: Axis.horizontal,
-                  itemCount: more.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (context, i) => Center(
-                    child: LaineChip(
-                      key: ValueKey('chat-option-${more[i].label}'),
-                      label: more[i].label,
-                      on: false,
-                      onTap: () => onOption(more[i]),
-                    ),
-                  ),
+                  child: Row(children: [
+                    for (var i = 0; i < more.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      LaineChip(
+                        key: ValueKey('chat-option-${more[i].label}'),
+                        label: more[i].label,
+                        on: false,
+                        onTap: () => onOption(more[i]),
+                      ),
+                    ],
+                  ]),
                 ),
-              ),
               ),
             ]);
           }),
@@ -654,23 +721,30 @@ class _ArticleCard extends StatelessWidget {
             ),
         ] else
           Text(a.body, style: body),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         InkWell(
           key: ValueKey('chat-article-open-${a.id}'),
-          onTap: () => showArticle(context, a, filipino: tl != null),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(children: [
-              Icon(Icons.menu_book_outlined, size: 16, color: c.sageInk),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  a.sources.isEmpty ? 'Sources being added' : 'Sources: ${a.sources.map((s) => s.org).toSet().join(' · ')}',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.sageInk),
+          borderRadius: BorderRadius.circular(12),
+          onTap: () {
+            tapFeedback();
+            showArticle(context, a, filipino: tl != null);
+          },
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(children: [
+                Icon(Icons.menu_book_outlined, size: 16, color: c.sageInk),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    a.sources.isEmpty ? 'Read full article' : 'Read full article · ${a.sources.map((s) => s.org).toSet().join(' · ')}',
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.sageInk),
+                  ),
                 ),
-              ),
-              Icon(Icons.chevron_right, size: 18, color: c.sageInk),
-            ]),
+                Icon(Icons.chevron_right, size: 18, color: c.sageInk),
+              ]),
+            ),
           ),
         ),
         Text('${a.reviewLine} · $articleFooter', style: TextStyle(fontSize: 12, color: c.mute)),

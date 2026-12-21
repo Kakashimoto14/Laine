@@ -257,60 +257,118 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     });
   }
 
+  void _handleSetupBack() {
+    if (_busy) return;
+    switch (_step) {
+      case _Step.confirmDecoy:
+        setState(() {
+          _step = _Step.createDecoy;
+          _pin = '';
+          _error = null;
+        });
+      case _Step.createDecoy:
+        setState(() {
+          _step = _Step.askDecoy;
+          _pin = '';
+          _error = null;
+        });
+      case _Step.askDecoy:
+      case _Step.confirmPin:
+        setState(() {
+          _step = _Step.createPin;
+          _pin = '';
+          _first = null;
+          _realPin = null;
+          _error = null;
+        });
+      case _Step.createPin:
+        final o = ref.read(onboardingProvider);
+        if (o.partnerOnly) {
+          ref.read(onboardingProvider.notifier).choosePartner(false);
+        } else {
+          ref.read(onboardingProvider.notifier).back();
+        }
+      case _Step.enterPin:
+        break;
+    }
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent || _step == _Step.askDecoy) return KeyEventResult.ignored;
+    if (event.logicalKey == LogicalKeyboardKey.backspace) {
+      _backspace();
+      return KeyEventResult.handled;
+    }
+    final ch = event.character;
+    if (ch != null && ch.length == 1 && ch.codeUnitAt(0) >= 48 && ch.codeUnitAt(0) <= 57) {
+      _press(ch);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
     final asking = _step == _Step.askDecoy;
     final disguised = ref.watch(sessionProvider.select((s) => s.disguised));
     final bootError = ref.watch(sessionProvider.select((s) => s.bootError));
+    final partnerOnly = widget.setup && ref.watch(onboardingProvider.select((o) => o.partnerOnly));
     final displayLen = widget.setup ? _setupLen : ref.watch(sessionProvider.select((s) => s.pinLength));
     final errText = _error ?? bootError;
-    return Scaffold(
-      backgroundColor: c.bg,
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0, -0.75),
-            radius: 0.9,
-            colors: [c.glow, c.bg],
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (disguised)
-                    Icon(Icons.sticky_note_2_outlined, size: 46, color: c.mute)
-                  else
-                    LaineMark(color: c.rose, size: 46),
-                  const SizedBox(height: 12),
-                  Semantics(
-                    header: true,
-                    child: Text(disguised ? 'Notes' : 'Laine',
-                        style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.9, color: c.ink)),
+    return PopScope(
+      canPop: !widget.setup,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && widget.setup) _handleSetupBack();
+      },
+      child: Focus(
+        autofocus: true,
+        onKeyEvent: _onKey,
+        child: Scaffold(
+          backgroundColor: c.bg,
+          body: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(0, -0.75),
+                radius: 0.9,
+                colors: [c.glow, c.bg],
+              ),
+            ),
+            child: SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.setup && !partnerOnly) ...[
+                        Text('Step 4 of 4', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.mute)),
+                        const SizedBox(height: 8),
+                      ],
+                      if (disguised)
+                        Icon(Icons.sticky_note_2_outlined, size: 46, color: c.mute)
+                      else
+                        LaineMark(color: c.rose, size: 46),
+                      const SizedBox(height: 12),
+                      Semantics(
+                        header: true,
+                        child: Text(disguised ? 'Notes' : 'Laine',
+                            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.9, color: c.ink)),
+                      ),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(_busy ? 'Opening your vault…' : _prompt, style: TextStyle(fontSize: 15, color: c.mute)),
+                      ),
+                      if (asking) ..._decoyChoice(c) else ..._keypadArea(c, displayLen, errText),
+                      if (widget.setup && !_busy)
+                        TextButton(
+                          key: const ValueKey('setup-back'),
+                          onPressed: _handleSetupBack,
+                          child: Text('Back', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.roseInk)),
+                        ),
+                    ],
                   ),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(_busy ? 'Opening your vault…' : _prompt, style: TextStyle(fontSize: 15, color: c.mute)),
-                  ),
-                  if (asking) ..._decoyChoice(c) else ..._keypadArea(c, displayLen, errText),
-                  if (widget.setup && _step == _Step.createPin && !_busy)
-                    TextButton(
-                      key: const ValueKey('setup-back'),
-                      onPressed: () {
-                        final o = ref.read(onboardingProvider);
-                        if (o.partnerOnly) {
-                          ref.read(onboardingProvider.notifier).choosePartner(false);
-                        } else {
-                          ref.read(onboardingProvider.notifier).back();
-                        }
-                      },
-                      child: Text('Back', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.roseInk)),
-                    ),
-                ],
+                ),
               ),
             ),
           ),
@@ -548,26 +606,29 @@ class _KeyState extends State<_Key> {
       button: true,
       label: widget.label,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _down = true),
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: (_) => setState(() => _down = false),
-        onTap: widget.onTap,
-        child: AnimatedScale(
-          scale: _down ? 0.94 : 1,
-          duration: context.motion(180),
-          child: Container(
-            width: 72,
-            height: 72,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: c.card,
-              shape: BoxShape.circle,
-              border: Border.all(color: c.line),
-              boxShadow: [BoxShadow(color: c.softShadow, blurRadius: 8, offset: const Offset(0, 2))],
+      child: LaineFocusable(
+        onActivate: widget.onTap,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => setState(() => _down = true),
+          onTapCancel: () => setState(() => _down = false),
+          onTapUp: (_) => setState(() => _down = false),
+          onTap: widget.onTap,
+          child: AnimatedScale(
+            scale: _down ? 0.94 : 1,
+            duration: context.motion(180),
+            child: Container(
+              width: 72,
+              height: 72,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: c.card,
+                shape: BoxShape.circle,
+                border: Border.all(color: c.line),
+                boxShadow: [BoxShadow(color: c.softShadow, blurRadius: 8, offset: const Offset(0, 2))],
+              ),
+              child: widget.child,
             ),
-            child: widget.child,
           ),
         ),
       ),

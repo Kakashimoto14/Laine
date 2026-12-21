@@ -1,8 +1,9 @@
 # Laine — Comprehensive UI/UX, Robot Companion & Accessibility Audit
 
-**Audit Date:** 20 December 2026  
-**Audited Revision:** `main` @ `ed8248d` (`v0.7.1`, Build `2063`)  
-**Audited Files:** `lib/app.dart`, `lib/theme/laine_theme.dart`, all 31 files under `lib/ui/` (including `lib/ui/bot/*` and `lib/ui/visuals/*`), `assets/visuals/*`, and `docs/Laine_blueprint_v2.md`.
+**Audit Date:** 21 December 2026  
+**Audited Revision:** `main` @ `7717cf2` (`v0.7.2+1`, following `v0.7.1` baseline `ed8248d`; visual verification against all 34 CI renders in `qa/screens/latest/`)  
+**Audited Files:** `lib/app.dart`, `lib/theme/laine_theme.dart`, all 31 files under `lib/ui/` (including `lib/ui/bot/*` and `lib/ui/visuals/*`), `assets/visuals/*`, `lib/state/session.dart`, and `docs/Laine_blueprint_v2.md`.  
+**Remediation Status:** Security/clinical items resolved in `v0.7.2`; full UI/UX, accessibility, companion craft, and workflow polish implemented in `v0.7.3`.
 
 ---
 

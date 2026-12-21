@@ -27,24 +27,29 @@ Future<void> showBabyVisualizer(BuildContext context, {required int week}) => sh
     );
 
 /// Shared Play / scrub logic: a finite controller from the current position to the end.
+/// Publishes frame updates through [position] so playing animates only listening widgets
+/// without calling [setState] on the entire sheet 60 times a second.
 mixin _Timeline<T extends StatefulWidget> on State<T>, SingleTickerProviderStateMixin<T> {
   late final AnimationController timeline = AnimationController(vsync: this);
+  late final ValueNotifier<double> position = ValueNotifier<double>(0);
   double get minValue;
   double get maxValue;
   Duration get fullRun;
-  double value = 0;
   int _lastTick = -1;
 
+  double get value => position.value;
   bool get playing => timeline.isAnimating;
 
   void initTimeline(double start) {
-    value = start;
+    position.value = start;
     timeline.addListener(() {
-      setState(() => value = minValue + (maxValue - minValue) * timeline.value);
+      position.value = minValue + (maxValue - minValue) * timeline.value;
       _tick();
     });
     timeline.addStatusListener((s) {
-      if (s == AnimationStatus.completed || s == AnimationStatus.dismissed) setState(() {});
+      if (s == AnimationStatus.completed || s == AnimationStatus.dismissed) {
+        if (mounted) setState(() {});
+      }
     });
   }
 
@@ -71,14 +76,18 @@ mixin _Timeline<T extends StatefulWidget> on State<T>, SingleTickerProviderState
   }
 
   void scrub(double v) {
-    timeline.stop();
-    setState(() => value = v);
+    if (playing) {
+      timeline.stop();
+      setState(() {});
+    }
+    position.value = v;
     _tick();
   }
 
   @override
   void dispose() {
     timeline.dispose();
+    position.dispose();
     super.dispose();
   }
 }
@@ -111,56 +120,66 @@ class _CycleVisualizerState extends State<CycleVisualizer> with SingleTickerProv
   Widget build(BuildContext context) {
     final c = context.laine;
     final reduce = MediaQuery.disableAnimationsOf(context);
-    final day = value.round().clamp(1, widget.length);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      AnatomicalScrubber(
-        key: const ValueKey('cycle-scrubber'),
-        frames: widget.mode == CycleVisualMode.pill ? cycleKeyframes.sublist(0, 2) : cycleKeyframes,
-        position: cycleFrameFor(value, widget.length, mode: widget.mode),
-        callouts: widget.mode == CycleVisualMode.pill ? cycleCallouts.sublist(0, 2) : cycleCallouts,
-      ),
-      const SizedBox(height: 10),
-      AspectRatio(
-        aspectRatio: 2.6,
-        child: CustomPaint(
-          key: const ValueKey('cycle-canvas'),
-          painter: CycleVisualPainter(day: value, length: widget.length, mode: widget.mode, colors: c),
-        ),
-      ),
-      const SizedBox(height: 8),
-      Wrap(spacing: 16, runSpacing: 4, children: [
-        _Legend(color: c.rose, label: 'Estrogen'),
-        _Legend(color: c.peach, label: 'Progesterone'),
-      ]),
-      const SizedBox(height: 8),
-      Semantics(
-        liveRegion: true,
-        child: Text(cycleCaption(day, widget.length, mode: widget.mode),
-            key: const ValueKey('cycle-caption'), style: TextStyle(fontSize: 15, height: 1.45, color: c.ink)),
-      ),
-      Row(children: [
-        if (!reduce)
-          IconButton(
-            key: const ValueKey('cycle-play'),
-            tooltip: playing ? 'Pause' : 'Play',
-            onPressed: play,
-            icon: Icon(playing ? Icons.pause_circle_filled : Icons.play_circle_fill, size: 40, color: c.rose),
+    final progColor = c.isDusk ? c.peach : c.peachInk;
+    return ValueListenableBuilder<double>(
+      valueListenable: position,
+      builder: (context, val, _) {
+        final day = val.round().clamp(1, widget.length);
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          RepaintBoundary(
+            child: AnatomicalScrubber(
+              key: const ValueKey('cycle-scrubber'),
+              frames: widget.mode == CycleVisualMode.pill ? cycleKeyframes.sublist(0, 2) : cycleKeyframes,
+              position: cycleFrameFor(val, widget.length, mode: widget.mode),
+              callouts: widget.mode == CycleVisualMode.pill ? cycleCallouts.sublist(0, 2) : cycleCallouts,
+            ),
           ),
-        Expanded(
-          child: Slider(
-            key: const ValueKey('cycle-slider'),
-            value: value.clamp(minValue, maxValue),
-            min: minValue,
-            max: maxValue,
-            activeColor: c.rose,
-            inactiveColor: c.track,
-            semanticFormatterCallback: (v) => 'Day ${v.round()}',
-            onChanged: scrub,
+          const SizedBox(height: 10),
+          RepaintBoundary(
+            child: AspectRatio(
+              aspectRatio: 2.6,
+              child: CustomPaint(
+                key: const ValueKey('cycle-canvas'),
+                painter: CycleVisualPainter(day: val, length: widget.length, mode: widget.mode, colors: c),
+              ),
+            ),
           ),
-        ),
-      ]),
-      Text('Educational guide only · simplified, not your lab values', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.mute)),
-    ]);
+          const SizedBox(height: 8),
+          Wrap(spacing: 16, runSpacing: 4, children: [
+            _Legend(color: c.rose, label: 'Estrogen'),
+            _Legend(color: progColor, label: 'Progesterone'),
+          ]),
+          const SizedBox(height: 8),
+          Semantics(
+            liveRegion: true,
+            child: Text(cycleCaption(day, widget.length, mode: widget.mode),
+                key: const ValueKey('cycle-caption'), style: TextStyle(fontSize: 15, height: 1.45, color: c.ink)),
+          ),
+          Row(children: [
+            if (!reduce)
+              IconButton(
+                key: const ValueKey('cycle-play'),
+                tooltip: playing ? 'Pause' : 'Play',
+                onPressed: play,
+                icon: Icon(playing ? Icons.pause_circle_filled : Icons.play_circle_fill, size: 40, color: c.rose),
+              ),
+            Expanded(
+              child: Slider(
+                key: const ValueKey('cycle-slider'),
+                value: val.clamp(minValue, maxValue),
+                min: minValue,
+                max: maxValue,
+                activeColor: c.rose,
+                inactiveColor: c.track,
+                semanticFormatterCallback: (v) => 'Day ${v.round()}',
+                onChanged: scrub,
+              ),
+            ),
+          ]),
+          Text('Educational guide only · simplified, not your lab values', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.mute)),
+        ]);
+      },
+    );
   }
 }
 
@@ -200,6 +219,7 @@ class CycleVisualPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final c = colors;
+    final progColor = c.isDusk ? c.peach : c.peachInk;
     final pill = mode == CycleVisualMode.pill;
     final chart = Rect.fromLTWH(size.width * 0.03, size.height * 0.08, size.width * 0.94, size.height * 0.84);
     canvas.drawLine(chart.bottomLeft, chart.bottomRight, Paint()
@@ -215,13 +235,13 @@ class CycleVisualPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     canvas.drawPath(spline(pts(est)), stroke..color = c.rose);
-    canvas.drawPath(spline(pts(prog)), stroke..color = c.peach);
+    canvas.drawPath(spline(pts(prog)), stroke..color = progColor);
     final x = chart.left + chart.width * ((day - 1) / (length - 1)).clamp(0.0, 1.0);
     canvas.drawLine(Offset(x, chart.top), Offset(x, chart.bottom), Paint()
       ..color = c.ink.withValues(alpha: 0.5)
       ..strokeWidth = 1.5);
     canvas.drawCircle(at(day.clamp(1, length.toDouble()), est(day)), 5, Paint()..color = c.rose);
-    canvas.drawCircle(at(day.clamp(1, length.toDouble()), prog(day)), 5, Paint()..color = c.peach);
+    canvas.drawCircle(at(day.clamp(1, length.toDouble()), prog(day)), 5, Paint()..color = progColor);
   }
 
   @override
@@ -254,53 +274,63 @@ class _BabyVisualizerState extends State<BabyVisualizer> with SingleTickerProvid
   Widget build(BuildContext context) {
     final c = context.laine;
     final reduce = MediaQuery.disableAnimationsOf(context);
-    final week = value.round().clamp(4, 40);
-    final f = fetalWeek(week);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('Week $week · Size of ${f.article} ${f.fruit}',
-          key: const ValueKey('baby-title'), textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c.ink)),
-      Text('${f.lengthLabel} · ${f.weightLabel}', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: c.mute)),
-      const SizedBox(height: 8),
-      Consumer(builder: (context, ref, _) {
-        final frames = ref.watch(pregnancyFramesProvider).value ?? const <(int, String)>[];
-        final silhouette = AspectRatio(
-          aspectRatio: 1.2,
-          child: CustomPaint(key: const ValueKey('baby-canvas'), painter: BabyVisualPainter(week: value, colors: c)),
-        );
-        if (frames.length < 2) return silhouette;
-        return AnatomicalScrubber(
-          key: const ValueKey('baby-scrubber'),
-          frames: [for (final f in frames) f.$2],
-          position: pregnancyFrameFor(value, [for (final f in frames) f.$1]),
-          fallback: silhouette,
-        );
-      }),
-      Row(children: [
-        if (!reduce)
-          IconButton(
-            key: const ValueKey('baby-play'),
-            tooltip: playing ? 'Pause' : 'Play growth',
-            onPressed: play,
-            icon: Icon(playing ? Icons.pause_circle_filled : Icons.play_circle_fill, size: 40, color: c.mauve),
+    return ValueListenableBuilder<double>(
+      valueListenable: position,
+      builder: (context, val, _) {
+        final week = val.round().clamp(4, 40);
+        final f = fetalWeek(week);
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Semantics(
+            liveRegion: true,
+            child: Text('Week $week · Size of ${f.article} ${f.fruit}',
+                key: const ValueKey('baby-title'), textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c.ink)),
           ),
-        Expanded(
-          child: Slider(
-            key: const ValueKey('baby-slider'),
-            value: value.clamp(minValue, maxValue),
-            min: minValue,
-            max: maxValue,
-            activeColor: c.mauve,
-            inactiveColor: c.track,
-            semanticFormatterCallback: (v) => 'Week ${v.round()}',
-            onChanged: scrub,
+          Text('${f.lengthLabel} · ${f.weightLabel}', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: c.mute)),
+          const SizedBox(height: 8),
+          RepaintBoundary(
+            child: Consumer(builder: (context, ref, _) {
+              final frames = ref.watch(pregnancyFramesProvider).value ?? const <(int, String)>[];
+              final silhouette = AspectRatio(
+                aspectRatio: 1.2,
+                child: CustomPaint(key: const ValueKey('baby-canvas'), painter: BabyVisualPainter(week: val, colors: c)),
+              );
+              if (frames.length < 2) return silhouette;
+              return AnatomicalScrubber(
+                key: const ValueKey('baby-scrubber'),
+                frames: [for (final f in frames) f.$2],
+                position: pregnancyFrameFor(val, [for (final f in frames) f.$1]),
+                fallback: silhouette,
+              );
+            }),
           ),
-        ),
-      ]),
-      _Bullet(title: 'Growing this week', text: f.growing),
-      _Bullet(title: 'What you might feel', text: f.feel),
-      const SizedBox(height: 6),
-      Text('Educational guide only · sizes are averages', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.mute)),
-    ]);
+          Row(children: [
+            if (!reduce)
+              IconButton(
+                key: const ValueKey('baby-play'),
+                tooltip: playing ? 'Pause' : 'Play growth',
+                onPressed: play,
+                icon: Icon(playing ? Icons.pause_circle_filled : Icons.play_circle_fill, size: 40, color: c.mauve),
+              ),
+            Expanded(
+              child: Slider(
+                key: const ValueKey('baby-slider'),
+                value: val.clamp(minValue, maxValue),
+                min: minValue,
+                max: maxValue,
+                activeColor: c.mauve,
+                inactiveColor: c.track,
+                semanticFormatterCallback: (v) => 'Week ${v.round()}',
+                onChanged: scrub,
+              ),
+            ),
+          ]),
+          _Bullet(title: 'Growing this week', text: f.growing),
+          _Bullet(title: 'What you might feel', text: f.feel),
+          const SizedBox(height: 6),
+          Text('Educational guide only · sizes are averages', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.mute)),
+        ]);
+      },
+    );
   }
 }
 

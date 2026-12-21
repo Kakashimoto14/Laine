@@ -89,13 +89,13 @@ const _pregnancyDeck = StoryDeck('stage', 'This week', Tone.sage, 'baby', [
   StorySlide('Rest is work too', 'Growing a baby takes energy. Naps and help from others count.'),
 ], askQuery: 'pregnancy warning signs');
 
-const _postpartumDeck = StoryDeck('stage', 'After birth', Tone.sage, 'heart', [
+const _postpartumDeck = StoryDeck('stage', 'After birth', Tone.sage, 'leaf', [
   StorySlide('Your body heals', 'Bleeding (lochia) can last up to 6 weeks and slowly gets lighter.'),
   StorySlide('Feelings shift', 'Baby blues are common in the first 2 weeks. Low mood beyond that deserves support.'),
   StorySlide('Periods return', 'Your period may return in 6 to 8 weeks, or later if breastfeeding. You can ovulate first.'),
 ], askQuery: 'postpartum');
 
-const _lossDeck = StoryDeck('stage', 'Healing', Tone.mauve, 'heart', [
+const _lossDeck = StoryDeck('stage', 'Healing', Tone.mauve, 'sparkle', [
   StorySlide('Go gently', 'Grief after a loss is real. There is no timeline for how you should feel.'),
   StorySlide('Your body', 'Bleeding and cramps can last 1 to 2 weeks. Fever, strong pain or heavy bleeding need care.'),
   StorySlide('You are not alone', 'Talking to someone you trust, your doctor or a support group can help.'),

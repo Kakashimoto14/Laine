@@ -150,10 +150,14 @@ class LaineBotPainter extends CustomPainter {
       if (solid > 0.02 && p.eyeOpen > 0.02) {
         final eye = RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: w, height: h), Radius.circular(math.min(w, h) / 2));
         canvas.drawRRect(eye, Paint()..color = glow.withValues(alpha: glow.a * solid));
-        // Caring: a soft upper lid makes the eye gentle.
+        // Caring: a soft upper lid blended with the visor shader so no flat seam shows.
         if (p.soft > 0.02) {
-          canvas.drawRect(Rect.fromLTRB(c.dx - w, c.dy - h, c.dx + w, c.dy - h * (0.5 - 0.25 * p.soft)),
-              Paint()..color = visorTop.withValues(alpha: p.soft * 0.9));
+          canvas.drawRect(
+            Rect.fromLTRB(c.dx - w, c.dy - h, c.dx + w, c.dy - h * (0.5 - 0.25 * p.soft)),
+            Paint()
+              ..shader = _visor.shader
+              ..color = Color.fromRGBO(255, 255, 255, p.soft * 0.92),
+          );
         }
         if (!small) canvas.drawCircle(c + Offset(w * 0.18, -h * 0.2), 1.1, Paint()..color = const Color(0xCCFFFFFF));
       }
@@ -178,7 +182,7 @@ class LaineBotPainter extends CustomPainter {
         );
       }
       if (p.sad > 0.02) {
-        // Concern: a slanted lid with the inner corner raised.
+        // Concern: a slanted lid with the inner corner raised, using the visor shader.
         final inner = i == 0;
         canvas.drawPath(
           Path()
@@ -187,7 +191,9 @@ class LaineBotPainter extends CustomPainter {
             ..lineTo(c.dx + 6, c.dy - 10)
             ..lineTo(c.dx - 6, c.dy - 10)
             ..close(),
-          Paint()..color = visorTop.withValues(alpha: p.sad),
+          Paint()
+            ..shader = _visor.shader
+            ..color = Color.fromRGBO(255, 255, 255, p.sad),
         );
       }
     }
@@ -195,10 +201,11 @@ class LaineBotPainter extends CustomPainter {
     // Digital mouth: a smile line that opens with speech into a rounded shape; o/u make it
     // round and narrow, e/i make it wide and flat.
     final m = Offset(60 + dx * 0.4, 59.5 + dy * 0.3);
-    if (showThink && p.think > 0) {
+    if (p.think >= 0.5 || (showThink && p.think > 0)) {
+      final phase = p.think >= 1.0 ? (p.think - 1.0) : p.think;
+      final activeDot = (phase * 3).floor() % 3;
       for (var k = 0; k < 3; k++) {
-        final on = ((p.think * 3).floor() % 3) == k;
-        canvas.drawCircle(Offset(54 + k * 6.0, 60), 1.7, Paint()..color = glow.withValues(alpha: on ? 0.95 : 0.3));
+        canvas.drawCircle(Offset(54 + k * 6.0, 60), 1.7, Paint()..color = glow.withValues(alpha: activeDot == k ? 0.95 : 0.32));
       }
     } else if (p.mouth > 0.04) {
       final w = 9.5 - 4 * p.round + 4 * p.wide + 1.5 * p.mouth;
@@ -222,15 +229,14 @@ class LaineBotPainter extends CustomPainter {
     }
     canvas.restore();
 
-    // Sleeping: two small static "z" strokes beside the head, drawn as paths so they never
-    // depend on a font.
+    // Sleeping: two small static "z" strokes beside the head, with >=6:1 contrast in Dawn & Dusk.
     if (p.sleep > 0.5 && !small) {
       final zp = Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
+        ..strokeWidth = 2.1
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
-        ..color = rosewood.withValues(alpha: 0.7 * p.sleep);
+        ..color = (dusk ? roseLight : roseDeep).withValues(alpha: (dusk ? 0.92 : 0.88) * p.sleep);
       void z(double x, double y, double w) => canvas.drawPath(
           Path()
             ..moveTo(x, y)

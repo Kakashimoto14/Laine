@@ -15,6 +15,7 @@ import 'logger_sheet.dart';
 import 'painters.dart';
 import 'sheets.dart';
 import 'today_screen.dart';
+import 'widgets.dart';
 import 'you_tab.dart';
 
 /// The unlocked app: 3-slot top bar, life-stage tag, four tabs kept alive in an IndexedStack,
@@ -51,33 +52,39 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     ref.listen(sessionProvider.select((s) => s.toastSeq), (_, _) {
       final msg = ref.read(sessionProvider).toast;
       if (msg == null) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(msg), duration: const Duration(milliseconds: 2400)));
+      showLaineToast(context, msg);
     });
     final tag = mode == null ? null : modeTag[mode];
 
-    return Scaffold(
-      backgroundColor: c.bg,
-      body: SafeArea(
-        bottom: false,
-        child: Column(children: [
-          const _TopBar(),
-          if (tag != null) _ModeTag(label: tag),
-          Expanded(
-            child: IndexedStack(
-              index: tab.index,
-              children: [
-                TickerMode(enabled: tab == AppTab.today, child: const TodayTab()),
-                TickerMode(enabled: tab == AppTab.calendar, child: const CalendarTab()),
-                TickerMode(enabled: tab == AppTab.insights, child: const InsightsTab()),
-                TickerMode(enabled: tab == AppTab.you, child: const YouTab()),
-              ],
+    return PopScope(
+      canPop: tab == AppTab.today,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && tab != AppTab.today) {
+          ref.read(tabProvider.notifier).go(AppTab.today);
+        }
+      },
+      child: Scaffold(
+        backgroundColor: c.bg,
+        body: SafeArea(
+          bottom: false,
+          child: Column(children: [
+            const _TopBar(),
+            if (tag != null) _ModeTag(label: tag),
+            Expanded(
+              child: IndexedStack(
+                index: tab.index,
+                children: [
+                  TickerMode(enabled: tab == AppTab.today, child: const TodayTab()),
+                  TickerMode(enabled: tab == AppTab.calendar, child: const CalendarTab()),
+                  TickerMode(enabled: tab == AppTab.insights, child: const InsightsTab()),
+                  TickerMode(enabled: tab == AppTab.you, child: const YouTab()),
+                ],
+              ),
             ),
-          ),
-        ]),
+          ]),
+        ),
+        bottomNavigationBar: const _BottomBar(),
       ),
-      bottomNavigationBar: const _BottomBar(),
     );
   }
 }
@@ -97,33 +104,42 @@ class _TopBar extends ConsumerWidget {
       AppTab.insights => 'Insights',
       AppTab.you => 'You',
     };
+    final bigText = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
     return Container(
       decoration: BoxDecoration(color: c.bg, border: Border(bottom: BorderSide(color: c.line))),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       child: Row(children: [
         SizedBox(
-          width: 96,
+          width: bigText ? 52 : 96,
           child: Align(
             alignment: Alignment.centerLeft,
             child: Semantics(
               button: true,
               label: 'Open You and settings',
               excludeSemantics: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => ref.read(tabProvider.notifier).go(AppTab.you),
-                child: SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: Center(
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: c.roseTint, shape: BoxShape.circle),
-                      child: ref.watch(sessionProvider.select((s) => s.disguised))
-                          ? Icon(Icons.sticky_note_2_outlined, size: 20, color: c.roseInk)
-                          : LaineMark(color: c.rose, size: 24),
+              child: LaineFocusable(
+                onActivate: () => ref.read(tabProvider.notifier).go(AppTab.you),
+                child: PressScale(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      tapFeedback();
+                      ref.read(tabProvider.notifier).go(AppTab.you);
+                    },
+                    child: SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: Center(
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: c.roseTint, shape: BoxShape.circle),
+                          child: ref.watch(sessionProvider.select((s) => s.disguised))
+                              ? Icon(Icons.sticky_note_2_outlined, size: 20, color: c.roseInk)
+                              : LaineMark(color: c.rose, size: 24),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -134,13 +150,15 @@ class _TopBar extends ConsumerWidget {
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(
-              title,
-              key: const ValueKey('top-title'),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                title,
+                key: const ValueKey('top-title'),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink),
+              ),
             ),
           ),
         ),
@@ -167,15 +185,23 @@ class _BarIcon extends StatelessWidget {
         button: true,
         label: label,
         excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: SizedBox(width: 48, height: 48, child: Icon(icon, size: 22, color: context.laine.ink)),
+        child: LaineFocusable(
+          onActivate: onTap,
+          child: PressScale(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                tapFeedback();
+                onTap();
+              },
+              child: SizedBox(width: 48, height: 48, child: Icon(icon, size: 22, color: context.laine.ink)),
+            ),
+          ),
         ),
       );
 }
 
-/// Centered, non-truncating life-stage pill.
+/// Centered, non-truncating life-stage pill with a full 48 dp tap target.
 class _ModeTag extends StatelessWidget {
   const _ModeTag({required this.label});
   final String label;
@@ -184,29 +210,47 @@ class _ModeTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.laine;
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Center(
         child: Semantics(
           button: true,
           label: '$label. Change life stage',
           excludeSemantics: true,
-          child: InkWell(
-          borderRadius: BorderRadius.circular(999),
-          onTap: () => openYouSection(context, YouSection.health),
-          child: Container(
-          key: const ValueKey('mode-tag'),
-          constraints: const BoxConstraints(minHeight: 32),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          decoration: BoxDecoration(color: c.roseTint, borderRadius: BorderRadius.circular(999)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.layers_outlined, size: 15, color: c.roseInk),
-            const SizedBox(width: 6),
-            Text(label, softWrap: false, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.roseInk)),
-            const SizedBox(width: 2),
-            Icon(Icons.expand_more, size: 16, color: c.roseInk),
-          ]),
-        ),
-        ),
+          child: LaineFocusable(
+            onActivate: () => openYouSection(context, YouSection.health),
+            child: PressScale(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: () {
+                  tapFeedback();
+                  openYouSection(context, YouSection.health);
+                },
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Center(
+                    widthFactor: 1,
+                    child: Container(
+                      key: const ValueKey('mode-tag'),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      decoration: BoxDecoration(color: c.roseTint, borderRadius: BorderRadius.circular(999)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.layers_outlined, size: 15, color: c.roseInk),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.roseInk)),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(Icons.expand_more, size: 16, color: c.roseInk),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -230,44 +274,60 @@ class _BottomBar extends ConsumerWidget {
             onTap: () => ref.read(tabProvider.notifier).go(t),
           ),
         );
+    void openLog() {
+      final sel = ref.read(sessionProvider).selected ?? today;
+      showLogger(context, day: sel > today ? today : sel);
+    }
+
     return Container(
       decoration: BoxDecoration(color: c.bg, border: Border(top: BorderSide(color: c.line))),
       padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom),
-      child: SizedBox(
-        height: 64,
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          item(AppTab.today, Icons.wb_sunny_outlined, Icons.wb_sunny_rounded, 'Today'),
-          item(AppTab.calendar, Icons.calendar_month_outlined, Icons.calendar_month, 'Calendar'),
-          Expanded(
-            child: Center(
-              child: Semantics(
-                button: true,
-                label: 'Log symptoms and intimacy',
-                excludeSemantics: true,
-                child: GestureDetector(
-                  key: const ValueKey('nav-fab'),
-                  onTap: () {
-                    final sel = ref.read(sessionProvider).selected ?? today;
-                    showLogger(context, day: sel > today ? today : sel);
-                  },
-                  child: Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: c.roseSolid,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: c.bg, width: 3),
-                      boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 4))],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 64),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            item(AppTab.today, Icons.wb_sunny_outlined, Icons.wb_sunny_rounded, 'Today'),
+            item(AppTab.calendar, Icons.calendar_month_outlined, Icons.calendar_month, 'Calendar'),
+            Expanded(
+              child: Center(
+                heightFactor: 1,
+                child: Semantics(
+                  button: true,
+                  label: 'Log symptoms and intimacy',
+                  excludeSemantics: true,
+                  child: LaineFocusable(
+                    onActivate: openLog,
+                    child: PressScale(
+                      scale: 0.94,
+                      child: GestureDetector(
+                        key: const ValueKey('nav-fab'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          tapFeedback();
+                          openLog();
+                        },
+                        child: Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: c.roseSolid,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: c.bg, width: 3),
+                            boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 4))],
+                          ),
+                          child: Icon(Icons.add, size: 30, color: c.onRose),
+                        ),
+                      ),
                     ),
-                    child: Icon(Icons.add, size: 30, color: c.onRose),
                   ),
                 ),
               ),
             ),
-          ),
-          item(AppTab.insights, Icons.insights_outlined, Icons.insights, 'Insights'),
-          item(AppTab.you, Icons.person_outline, Icons.person, 'You'),
-        ]),
+            item(AppTab.insights, Icons.insights_outlined, Icons.insights, 'Insights'),
+            item(AppTab.you, Icons.person_outline, Icons.person, 'You'),
+          ]),
+        ),
       ),
     );
   }
@@ -289,17 +349,34 @@ class _NavItem extends StatelessWidget {
       selected: active,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, size: 23, color: color),
-          const SizedBox(height: 2),
-          Text(label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12.5, fontWeight: active ? FontWeight.w700 : FontWeight.w500, color: color)),
-        ]),
+      child: LaineFocusable(
+        borderRadius: BorderRadius.circular(14),
+        onActivate: onTap,
+        child: PressScale(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              tapFeedback();
+              onTap();
+            },
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+                child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(icon, size: 23, color: color),
+                  const SizedBox(height: 2),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label,
+                        maxLines: 1,
+                        style: TextStyle(fontSize: 12.5, fontWeight: active ? FontWeight.w700 : FontWeight.w500, color: color)),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

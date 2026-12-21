@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +12,7 @@ import '../state/ui_state.dart';
 import '../theme/laine_theme.dart';
 import 'glyphs.dart';
 import 'logger_sheet.dart';
+import 'painters.dart';
 import 'widgets.dart';
 
 /// One colored chip for the selected-day card.
@@ -108,7 +107,11 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
   @override
   Widget build(BuildContext context) {
     ref.listen(tabProvider, (_, next) {
-      if (next == AppTab.calendar) _syncToSelected();
+      if (next == AppTab.calendar) {
+        _syncToSelected();
+      } else if (_edit) {
+        setState(() => _edit = false);
+      }
     });
     ref.listen(sessionProvider.select((s) => s.selected), (_, _) => _syncToSelected());
     final c = context.laine;
@@ -121,90 +124,154 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
     final live = p.live;
     final showFertile = live && s.mode != LifeMode.teen && s.mode != LifeMode.pill && s.mode != LifeMode.pregnant;
     final notifier = ref.read(sessionProvider.notifier);
+    final awayFromToday = _month != _monthOf(today) || sel != today;
 
     return ListView(
       key: const PageStorageKey('calendar-scroll'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
       children: [
-        AnimatedContainer(
-          key: const ValueKey('calendar-card'),
-          duration: context.motion(200),
-          padding: const EdgeInsets.fromLTRB(8, 12, 8, 14),
-          decoration: BoxDecoration(
-            color: c.card,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: _edit ? c.roseSolid : c.line, width: _edit ? 2 : 1),
-          ),
-          child: Column(children: [
-            if (_edit)
-              Container(
-                key: const ValueKey('editing-banner'),
-                margin: const EdgeInsets.only(bottom: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(color: c.roseTint, borderRadius: BorderRadius.circular(999)),
-                child: Text('Editing period dates', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.roseInk)),
-              ),
-            Row(children: [
-              _MonthButton(icon: Icons.chevron_left, label: 'Previous month', onTap: () => _shift(-1)),
-              Expanded(
-                child: Text(fmtMonthYear(dayOf(_month)),
-                    textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c.ink)),
-              ),
-              _MonthButton(icon: Icons.chevron_right, label: 'Next month', onTap: () => _shift(1)),
-            ]),
-            const SizedBox(height: 6),
-            Row(children: [
-              for (final d in const ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
+        GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragEnd: (d) {
+            final v = d.primaryVelocity ?? 0;
+            if (v > 240) {
+              tapFeedback();
+              _shift(-1);
+            } else if (v < -240) {
+              tapFeedback();
+              _shift(1);
+            }
+          },
+          child: AnimatedContainer(
+            key: const ValueKey('calendar-card'),
+            duration: context.motion(200),
+            padding: const EdgeInsets.fromLTRB(8, 12, 8, 14),
+            decoration: BoxDecoration(
+              color: c.card,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: _edit ? c.roseSolid : c.line, width: _edit ? 2 : 1),
+            ),
+            child: Column(children: [
+              if (_edit)
+                Container(
+                  key: const ValueKey('editing-banner'),
+                  margin: const EdgeInsets.only(bottom: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(color: c.roseTint, borderRadius: BorderRadius.circular(999)),
+                  child: Text('Editing period dates', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.roseInk)),
+                ),
+              Row(children: [
+                _MonthButton(icon: Icons.chevron_left, label: 'Previous month', onTap: () => _shift(-1)),
                 Expanded(
-                  child: Text(d,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.mute)),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Semantics(
+                      header: true,
+                      child: Text(fmtMonthYear(dayOf(_month)),
+                          maxLines: 1,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c.ink)),
+                    ),
+                  ),
+                ),
+                _MonthButton(icon: Icons.chevron_right, label: 'Next month', onTap: () => _shift(1)),
+              ]),
+              if (awayFromToday && !_edit)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2, bottom: 2),
+                  child: Semantics(
+                    button: true,
+                    label: 'Jump to today',
+                    excludeSemantics: true,
+                    child: LaineFocusable(
+                      onActivate: () {
+                        setState(() => _month = _monthOf(today));
+                        notifier.select(today);
+                      },
+                      child: PressScale(
+                        child: InkWell(
+                          key: const ValueKey('cal-jump-today'),
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: () {
+                            tapFeedback();
+                            setState(() => _month = _monthOf(today));
+                            notifier.select(today);
+                          },
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 40),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(color: c.roseTint, borderRadius: BorderRadius.circular(999)),
+                            child: Text('Jump to today',
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.roseInk)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 6),
+              Row(children: [
+                for (final d in const ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
+                  Expanded(
+                    child: Text(d,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.mute)),
+                  ),
+              ]),
+              const SizedBox(height: 4),
+              _MonthGrid(
+                month: _month,
+                today: today,
+                selected: sel,
+                edit: _edit,
+                isBleeding: s.isBleeding,
+                predicted: live ? p.next : null,
+                fertile: showFertile ? p.fertile : null,
+                intimacyDays: s.showIntimacy ? s.intimacy.map((x) => x.day).toSet() : const {},
+                symptomDays: s.logs.values.where((l) => l.symptoms.isNotEmpty).map((l) => l.day).toSet(),
+                onTap: (d) {
+                  if (_edit) {
+                    if (d > today) return;
+                    HapticFeedback.selectionClick();
+                    final wasBleeding = s.isBleeding(d);
+                    notifier.togglePeriodDay(d);
+                    showLaineToast(
+                      context,
+                      wasBleeding ? 'Removed period on ${fmtDay(d)}' : 'Marked period on ${fmtDay(d)}',
+                      actionLabel: 'Undo',
+                      onAction: () => notifier.togglePeriodDay(d),
+                    );
+                  } else {
+                    HapticFeedback.selectionClick();
+                    notifier.select(d);
+                  }
+                },
+              ),
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Wrap(spacing: 14, runSpacing: 6, children: [
+                  _Legend(swatch: _Swatch.solid(c.roseSolid), label: 'Period'),
+                  _Legend(swatch: _Swatch.dashed(c.rose, c.predictedFill), label: 'Predicted'),
+                  if (showFertile) _Legend(swatch: _Swatch.bar(c.sage), label: 'Likely fertile'),
+                  if (s.showIntimacy) _Legend(swatch: _Swatch.dot(c.mauve), label: 'Intimacy'),
+                  _Legend(swatch: _Swatch.dot(c.isDusk ? c.peach : c.peachInk), label: 'Symptoms'),
+                ]),
+              ),
+              if (showFertile)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
+                  child: Text('Fertile days are estimates, not birth control.',
+                      key: const ValueKey('cal-not-contraception'), style: TextStyle(fontSize: 12.5, color: c.mute)),
                 ),
             ]),
-            const SizedBox(height: 4),
-            _MonthGrid(
-              month: _month,
-              today: today,
-              selected: sel,
-              edit: _edit,
-              isBleeding: s.isBleeding,
-              predicted: live ? p.next : null,
-              fertile: showFertile ? p.fertile : null,
-              intimacyDays: s.showIntimacy ? s.intimacy.map((x) => x.day).toSet() : const {},
-              symptomDays: s.logs.values.where((l) => l.symptoms.isNotEmpty).map((l) => l.day).toSet(),
-              onTap: (d) {
-                HapticFeedback.selectionClick();
-                if (_edit) {
-                  notifier.togglePeriodDay(d);
-                } else {
-                  notifier.select(d);
-                }
-              },
-            ),
-            const SizedBox(height: 10),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Wrap(spacing: 14, runSpacing: 6, children: [
-                _Legend(swatch: _Swatch.solid(c.roseSolid), label: 'Period'),
-                _Legend(swatch: _Swatch.dashed(c.rose, c.roseTint), label: 'Predicted'),
-                if (showFertile) _Legend(swatch: _Swatch.bar(c.sage), label: 'Likely fertile'),
-                if (s.showIntimacy) _Legend(swatch: _Swatch.dot(c.mauve), label: 'Intimacy'),
-                _Legend(swatch: _Swatch.dot(c.peach), label: 'Symptoms'),
-              ]),
-            ),
-            if (showFertile)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
-                child: Text('Fertile days are estimates, not birth control.',
-                    key: const ValueKey('cal-not-contraception'), style: TextStyle(fontSize: 12.5, color: c.mute)),
-              ),
-          ]),
+          ),
         ),
         const SizedBox(height: 12),
         LaineCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (_edit)
-              Text('Tap days to mark or unmark your period. Predictions update as you go.',
+              Text('Tap days up to today to mark or unmark your period. Predictions update as you go.',
                   style: TextStyle(fontSize: 15, height: 1.45, color: c.ink))
             else ...[
               Row(children: [
@@ -265,10 +332,18 @@ class _MonthButton extends StatelessWidget {
         button: true,
         label: label,
         excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: SizedBox(width: 48, height: 48, child: Icon(icon, size: 24, color: context.laine.ink)),
+        child: LaineFocusable(
+          onActivate: onTap,
+          child: PressScale(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                tapFeedback();
+                onTap();
+              },
+              child: SizedBox(width: 48, height: 48, child: Icon(icon, size: 24, color: context.laine.ink)),
+            ),
+          ),
         ),
       );
 }
@@ -313,7 +388,7 @@ class _MonthGrid extends StatelessWidget {
               child: () {
                 final i = r * 7 + k;
                 final d = i < cells.length ? cells[i] : null;
-                if (d == null) return const SizedBox(height: 48);
+                if (d == null) return const SizedBox(height: 52);
                 final logged = isBleeding(d);
                 return _CalDay(
                   key: ValueKey('cal-$d'),
@@ -359,27 +434,25 @@ class _CalDay extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.laine;
     final future = day > today;
-    final dusk = Theme.of(context).brightness == Brightness.dark;
-    // Dusk keeps predicted and future days bright enough for AA contrast.
-    final predictedFill = dusk ? const Color(0xFF4A2A38) : c.roseTint;
-    final predictedInk = dusk ? const Color(0xFFFFC2CF) : c.roseInk;
+    final disabled = edit && future;
     final numColor = logged
         ? c.onRose
         : predicted
-            ? predictedInk
-            : (future && edit ? c.mute : c.ink);
+            ? c.predictedInk
+            : (disabled ? c.mute : c.ink);
     final label = '${fmtDay(day)}${logged ? ', period' : predicted ? ', predicted period' : ''}'
-        '${fertile ? ', likely fertile' : ''}${intimacy ? ', intimacy' : ''}${symptoms ? ', symptoms' : ''}';
+        '${fertile ? ', likely fertile' : ''}${intimacy ? ', intimacy' : ''}${symptoms ? ', symptoms' : ''}'
+        '${disabled ? ', future date cannot be marked' : ''}';
     Widget circle = Container(
-      width: 36,
-      height: 36,
+      width: 34,
+      height: 34,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: logged ? c.roseSolid : (predicted ? predictedFill : null),
+        color: logged ? c.roseSolid : (predicted ? c.predictedFill : null),
         border: day == today && !logged
             ? Border.all(color: c.roseSolid, width: 2)
-            : (edit && !future && !logged ? Border.all(color: c.line) : null),
+            : (edit && !future && !logged ? Border.all(color: c.inputBorder.withValues(alpha: 0.6)) : null),
       ),
       padding: const EdgeInsets.all(2),
       // Shrinks with very large system text instead of wrapping "15" out of the circle.
@@ -396,46 +469,52 @@ class _CalDay extends StatelessWidget {
             )),
       ),
     );
-    if (predicted) circle = CustomPaint(foregroundPainter: _DashedCircle(c.rose), child: circle);
+    if (predicted) circle = CustomPaint(foregroundPainter: DashedCirclePainter(c.rose, strokeWidth: 1.8, dashes: 14), child: circle);
     // Selection is a ring outside the day's circle, so it reads clearly on period, predicted
-    // and plain days alike (a tinted square disappeared behind a filled period circle).
+    // and plain days alike without colliding with the fertile bar below.
     if (selected) {
       circle = Container(
         key: const ValueKey('cal-selected-ring'),
         padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.ink, width: 2)),
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.ink, width: 1.8)),
         child: circle,
       );
     }
     return Semantics(
-      button: true,
+      button: !disabled,
+      enabled: !disabled,
       selected: selected,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          height: 48,
-          margin: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
-          // The ring alone marks the selected day; a tinted square behind it looked like a
-          // rendering glitch on device (v0.7.1).
-          child: Stack(alignment: Alignment.center, children: [
-            circle,
-            if (fertile)
-              Positioned(
-                bottom: 2,
-                child: Container(width: 20, height: 3, decoration: BoxDecoration(color: c.sage, borderRadius: BorderRadius.circular(2))),
-              ),
-            Positioned(
-              top: 3,
-              right: 3,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (intimacy) _dot(c.mauve),
-                if (symptoms) _dot(c.peach),
+      child: LaineFocusable(
+        enabled: !disabled,
+        onActivate: disabled ? null : onTap,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: disabled ? null : onTap,
+          child: Opacity(
+            opacity: disabled ? 0.38 : 1,
+            child: Container(
+              height: 52,
+              margin: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
+              child: Stack(alignment: Alignment.center, children: [
+                Padding(padding: const EdgeInsets.only(bottom: 4), child: circle),
+                if (fertile)
+                  Positioned(
+                    bottom: 2,
+                    child: Container(width: 20, height: 3, decoration: BoxDecoration(color: c.sage, borderRadius: BorderRadius.circular(2))),
+                  ),
+                Positioned(
+                  top: 3,
+                  right: 3,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (intimacy) _dot(c.mauve),
+                    if (symptoms) _dot(c.isDusk ? c.peach : c.peachInk),
+                  ]),
+                ),
               ]),
             ),
-          ]),
+          ),
         ),
       ),
     );
@@ -447,28 +526,6 @@ class _CalDay extends StatelessWidget {
         margin: const EdgeInsets.only(left: 2),
         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       );
-}
-
-class _DashedCircle extends CustomPainter {
-  const _DashedCircle(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    final rect = (Offset.zero & size).deflate(1);
-    const n = 14;
-    const sweep = 2 * math.pi / n;
-    for (var i = 0; i < n; i++) {
-      canvas.drawArc(rect, i * sweep, sweep * 0.55, false, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedCircle oldDelegate) => oldDelegate.color != color;
 }
 
 class _Swatch extends StatelessWidget {
@@ -485,7 +542,7 @@ class _Swatch extends StatelessWidget {
   Widget build(BuildContext context) => switch (kind) {
         'solid' => Container(width: 12, height: 12, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
         'dashed' => CustomPaint(
-            foregroundPainter: _DashedCircle(color),
+            foregroundPainter: DashedCirclePainter(color, strokeWidth: 1.4, dashes: 8),
             child: Container(width: 12, height: 12, decoration: BoxDecoration(color: fill, shape: BoxShape.circle)),
           ),
         'bar' => Container(width: 16, height: 3, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),

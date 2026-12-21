@@ -27,12 +27,14 @@ class BotController extends ChangeNotifier {
   BotState get state => _state;
 
   double _mouth = 0, _round = 0, _wide = 0;
+  bool _serious = false;
 
   /// Live mouth shape while speaking, from the speech track: openness, roundness (o, u)
   /// and width (e, i), each 0–1.
   double get mouth => _mouth;
   double get round => _round;
   double get wide => _wide;
+  bool get serious => _serious;
 
   /// Back-compat for callers that only need the yes/no roundness.
   bool get roundMouth => _round > 0.5;
@@ -45,16 +47,21 @@ class BotController extends ChangeNotifier {
   set state(BotState s) {
     if (s == _state) return;
     _state = s;
-    if (s != BotState.speaking) _mouth = _round = _wide = 0;
+    if (s != BotState.speaking) {
+      _mouth = _round = _wide = 0;
+      _serious = false;
+    }
     notifyListeners();
   }
 
   /// Sets the mouth from the speech track. Only valid while speaking.
-  void speak(double openness, {double round = 0, double wide = 0}) {
+  /// Pass [serious: true] for urgent medical/safety replies so eyes remain calm/concerned.
+  void speak(double openness, {double round = 0, double wide = 0, bool serious = false}) {
     if (_state != BotState.speaking) _state = BotState.speaking;
     _mouth = openness.clamp(0, 1);
     _round = round.clamp(0, 1);
     _wide = wide.clamp(0, 1);
+    _serious = serious;
     notifyListeners();
   }
 
@@ -110,6 +117,9 @@ class BotPose {
 
   /// Index of the mouth fields: they follow speech almost instantly.
   static const Set<int> fast = {13, 14, 15};
+
+  /// Index of the thinking phase field: updated directly without backward-wrapping lerp.
+  static const int thinkIndex = 20;
 }
 
 /// The expression for a state. [t] is seconds since the bot woke; [live] is false at rest
@@ -123,6 +133,7 @@ BotPose targetPose(
   double mouth = 0,
   double round = 0,
   double wide = 0,
+  bool serious = false,
 }) {
   final p = BotPose();
   final calm = switch (s) {
@@ -161,7 +172,8 @@ BotPose targetPose(
       p.eyeOpen = 0.78;
       p.smile = 0.1;
       p.tilt = 0.06;
-      p.think = live ? (t % 1.2) / 1.2 : 0.0;
+      // Values >= 1.0 encode active thinking + normalized phase in [0, 1).
+      p.think = live ? 1.0 + (t % 1.2) / 1.2 : 1.0;
     case BotState.listening:
       p.lookX = 0;
       p.lookY = 0.2;
@@ -174,11 +186,11 @@ BotPose targetPose(
       p.mouth = mouth;
       p.round = round;
       p.wide = wide;
-      p.smile = 0.5;
-      p.happy = 0.15;
+      p.smile = serious ? -0.15 : 0.45;
+      p.sad = serious ? 0.65 : 0;
       p.lookX = 0;
-      p.lookY = 0.05;
-      p.tilt = mouth * 0.025;
+      p.lookY = serious ? 0.15 : 0.05;
+      p.tilt = serious ? -0.04 : mouth * 0.025;
     case BotState.caring:
       p.soft = 1;
       p.eyeOpen = 0.72;

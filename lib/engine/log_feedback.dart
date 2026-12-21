@@ -24,7 +24,7 @@ class CheckInAlert {
 }
 
 class CheckIn {
-  const CheckIn({required this.why, this.pattern, this.tips = const [], this.alerts = const []});
+  const CheckIn({required this.why, this.pattern, this.tips = const [], this.alerts = const [], this.askQuery});
 
   /// "Why you might feel this way".
   final String why;
@@ -37,6 +37,9 @@ class CheckIn {
 
   /// "Worth checking with a doctor" (crisis first).
   final List<CheckInAlert> alerts;
+
+  /// Optional seed query passed when tapping "Ask Laine about this".
+  final String? askQuery;
 
   bool get hasCrisis => alerts.any((a) => a.crisis);
 }
@@ -87,11 +90,25 @@ CheckIn? buildCheckIn(CheckInInput i) {
   final prolonged = l.bleeding && (bleedDay ?? 0) > prolongedBleedDays;
   final teen = i.mode == LifeMode.teen;
 
+  final alerts = _alerts(i, prolonged, teen);
+  final String? askQuery = l.selfHarm
+      ? null
+      : (i.mode == LifeMode.pregnant && bleeding)
+          ? 'pregnancy bleeding warning signs'
+          : prolonged || l.flooding
+              ? 'heavy bleeding'
+              : l.pill == 'missed'
+                  ? 'missed birth control pill'
+                  : l.symptoms.isNotEmpty
+                      ? l.symptoms.first
+                      : (l.bleeding ? 'period flow' : null);
+
   return CheckIn(
     why: _why(i, sym, bleeding, prolonged, teen),
     pattern: _pattern(i, sym),
     tips: _tips(i, sym, bleeding, prolonged, teen),
-    alerts: _alerts(i, prolonged, teen),
+    alerts: alerts,
+    askQuery: askQuery,
   );
 }
 

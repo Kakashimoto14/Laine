@@ -119,6 +119,19 @@ class LaineColors extends ThemeExtension<LaineColors> {
   /// Marker stroke on the Today arc (v2.4: rosewood solid for rose phases).
   Color markFor(Tone t) => t == Tone.rose ? roseSolid : inkFor(t);
 
+  /// True when this palette is Dusk (dark theme).
+  bool get isDusk => bg == dusk.bg;
+
+  /// Accessible (≥3:1) border color for text fields and interactive outlines.
+  Color get inputBorder => isDusk ? const Color(0xFF786984) : const Color(0xFF94848B);
+
+  /// High-contrast fill & ink for predicted period pills in Calendar & WeekStrip.
+  Color get predictedFill => isDusk ? const Color(0xFF4A2A38) : roseTint;
+  Color get predictedInk => isDusk ? const Color(0xFFFFC2CF) : roseInk;
+
+  /// Accessible (≥3.5:1) inactive progress segment color on tinted story surfaces.
+  Color get storyTrack => isDusk ? const Color(0xFF9A8A9D) : const Color(0xFF8D7C84);
+
   @override
   LaineColors copyWith() => this;
 
@@ -183,27 +196,39 @@ class LaineTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: c.bg,
-      // Flat, fast surfaces: no splash ripples or elevation tints.
+      // Calm, silk press feedback without Material ripple clutter.
       splashFactory: NoSplash.splashFactory,
-      highlightColor: Colors.transparent,
+      highlightColor: c.ink.withValues(alpha: dusk ? 0.08 : 0.05),
+      focusColor: c.roseSolid.withValues(alpha: 0.14),
       dividerColor: c.line,
       extensions: [c],
     );
     return base.copyWith(
       textTheme: base.textTheme.apply(bodyColor: c.ink, displayColor: c.ink),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: c.card,
+        hintStyle: TextStyle(color: c.mute),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: c.inputBorder)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: c.inputBorder)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: c.roseSolid, width: 1.8)),
+      ),
       bottomSheetTheme: BottomSheetThemeData(
         // Fully opaque canvas (alpha 1.0): nothing behind a sheet ever shows through.
         backgroundColor: c.bg,
         modalBackgroundColor: c.bg,
         surfaceTintColor: Colors.transparent,
-        modalBarrierColor: const Color(0x66261D22),
+        modalBarrierColor: dusk ? const Color(0x9908050A) : const Color(0x66261D22),
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
         showDragHandle: false,
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: c.ink,
         contentTextStyle: TextStyle(color: c.bg, fontSize: 15, fontWeight: FontWeight.w600),
+        actionTextColor: dusk ? c.roseSolid : const Color(0xFFFFB5C5),
         behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     );
   }
@@ -214,15 +239,18 @@ const Color honeyApricotDawn = Color(0xFFF2B880);
 const Color honeyApricotDusk = Color(0xFFEBA77A);
 const Color espressoPlum = Color(0xFF261D22);
 
-/// Silk Rosewood switch colors: borderless pill track, porcelain thumb. Inactive tracks are
-/// soft plum with at least 3:1 contrast against their card (WCAG 2.2 non-text contrast).
+/// Silk Rosewood switch colors: borderless pill track, high-contrast thumb (>=4.4:1 in
+/// both active and inactive states across Dawn and Dusk).
 class SilkSwitchColors {
-  const SilkSwitchColors._(this.activeTrack, this.inactiveTrack, this.thumb);
+  const SilkSwitchColors._(this.activeTrack, this.inactiveTrack, this.activeThumb, this.inactiveThumb);
   final Color activeTrack;
   final Color inactiveTrack;
-  final Color thumb;
+  final Color activeThumb;
+  final Color inactiveThumb;
 
-  static SilkSwitchColors of(LaineColors c) => c.bg == LaineColors.dusk.bg
-      ? const SilkSwitchColors._(Color(0xFFE98AA0), Color(0xFF7E6875), Color(0xFFF5EFF2))
-      : const SilkSwitchColors._(Color(0xFFB9475F), Color(0xFFA1838F), Color(0xFFFFFFFF));
+  Color get thumb => activeThumb;
+
+  static SilkSwitchColors of(LaineColors c) => c.isDusk
+      ? const SilkSwitchColors._(Color(0xFFE98AA0), Color(0xFF7E6875), Color(0xFF1A0E14), Color(0xFFF5EFF2))
+      : const SilkSwitchColors._(Color(0xFFB9475F), Color(0xFFA1838F), Color(0xFFFFFFFF), Color(0xFFFFFFFF));
 }

@@ -169,8 +169,7 @@ class _GroupRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
-    return Semantics(
-      button: true,
+    return MergeSemantics(
       child: LaineCard(
         onTap: onTap,
         child: Row(children: [
@@ -492,8 +491,12 @@ class _RemindersCard extends ConsumerWidget {
 }
 
 /// Picks a time of day (minutes after midnight) with large, simple chips.
-Future<int?> showTimeSheet(BuildContext context, int initial) =>
-    showLaineSheet<int>(context, title: 'Reminder time', builder: (_) => _TimeView(initial: initial));
+Future<int?> showTimeSheet(BuildContext context, int initial) => showLaineSheet<int>(
+      context,
+      title: 'Reminder time',
+      scroll: false,
+      builder: (_) => _TimeView(initial: initial),
+    );
 
 class _TimeView extends StatefulWidget {
   const _TimeView({required this.initial});
@@ -505,7 +508,7 @@ class _TimeView extends StatefulWidget {
 
 class _TimeViewState extends State<_TimeView> {
   late int _h12 = (widget.initial ~/ 60) % 12 == 0 ? 12 : (widget.initial ~/ 60) % 12;
-  late int _min = (widget.initial % 60) - (widget.initial % 60) % 15;
+  late int _min = (widget.initial % 60) - (widget.initial % 60) % 5;
   late bool _pm = widget.initial ~/ 60 >= 12;
 
   int get _value => ((_h12 % 12) + (_pm ? 12 : 0)) * 60 + _min;
@@ -513,29 +516,41 @@ class _TimeViewState extends State<_TimeView> {
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Center(
-        child: Text(formatMinute(_value), style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: c.ink)),
+    return StickyActions(
+      actions: SizedBox(
+        width: double.infinity,
+        child: PillButton(label: 'Save time', big: true, onPressed: () => Navigator.of(context).pop(_value)),
       ),
-      const SizedBox(height: 12),
-      SectionLabel('Hour'),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        for (var h = 1; h <= 12; h++) LaineChip(label: '$h', on: _h12 == h, onTap: () => setState(() => _h12 = h)),
+      body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Center(
+          child: Text(
+            formatMinute(_value),
+            style: TextStyle(
+              fontSize: 32,
+              fontWeight: FontWeight.w800,
+              color: c.ink,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        const SectionLabel('Hour'),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (var h = 1; h <= 12; h++) LaineChip(label: '$h', on: _h12 == h, onTap: () => setState(() => _h12 = h)),
+        ]),
+        const SizedBox(height: 12),
+        const SectionLabel('Minutes'),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (var m = 0; m < 60; m += 5)
+            LaineChip(label: ':${m.toString().padLeft(2, '0')}', on: _min == m, onTap: () => setState(() => _min = m)),
+        ]),
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          LaineChip(label: 'AM', on: !_pm, onTap: () => setState(() => _pm = false)),
+          LaineChip(label: 'PM', on: _pm, onTap: () => setState(() => _pm = true)),
+        ]),
       ]),
-      const SizedBox(height: 12),
-      SectionLabel('Minutes'),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final m in const [0, 15, 30, 45])
-          LaineChip(label: ':${m.toString().padLeft(2, '0')}', on: _min == m, onTap: () => setState(() => _min = m)),
-      ]),
-      const SizedBox(height: 12),
-      Wrap(spacing: 8, children: [
-        LaineChip(label: 'AM', on: !_pm, onTap: () => setState(() => _pm = false)),
-        LaineChip(label: 'PM', on: _pm, onTap: () => setState(() => _pm = true)),
-      ]),
-      const SizedBox(height: 16),
-      SizedBox(width: double.infinity, child: PillButton(label: 'Save time', onPressed: () => Navigator.of(context).pop(_value))),
-    ]);
+    );
   }
 }
 
@@ -572,7 +587,13 @@ class _BackupCardState extends ConsumerState<_BackupCard> {
       _status = null;
     });
     if (made == null) return;
-    await showLaineSheet<void>(context, title: 'Your 12-word recovery phrase', full: true, builder: (_) => _PhraseView(phrase: made.$1, bytes: made.$2));
+    await showLaineSheet<void>(
+      context,
+      title: 'Your 12-word recovery phrase',
+      full: true,
+      scroll: false,
+      builder: (_) => _PhraseView(phrase: made.$1, bytes: made.$2),
+    );
   }
 
   Future<void> _restore() async {
@@ -658,38 +679,48 @@ class _PhraseViewState extends ConsumerState<_PhraseView> {
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(
-        'Write these words down, in order, and keep them somewhere safe. They are the only way to open this backup. '
-        'Laine does not keep a copy.',
-        style: TextStyle(fontSize: 15, height: 1.45, color: c.ink),
-      ),
-      const SizedBox(height: 14),
-      LaineCard(
-        key: const ValueKey('phrase-grid'),
-        child: Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final (i, w) in widget.phrase.indexed)
-            Container(
-              width: 140,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.line)),
-              child: Text('${i + 1}. $w', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.ink)),
-            ),
-        ]),
-      ),
-      const SizedBox(height: 12),
-      Text('Anyone with the file and these words can read your data. Never share the words.',
-          style: TextStyle(fontSize: 13, color: c.roseInk)),
-      const SizedBox(height: 16),
-      SizedBox(
-        width: double.infinity,
-        child: PillButton(key: const ValueKey('backup-save'), label: "I've written them down · Save backup file", onPressed: _save),
-      ),
-      if (_status != null) ...[
-        const SizedBox(height: 8),
-        Semantics(liveRegion: true, child: Text(_status!, style: TextStyle(fontSize: 13, color: c.mute))),
-      ],
-    ]);
+    final bigText = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
+    return StickyActions(
+      actions: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        if (_status != null) ...[
+          Semantics(liveRegion: true, child: Text(_status!, style: TextStyle(fontSize: 13.5, color: c.mute))),
+          const SizedBox(height: 8),
+        ],
+        PillButton(
+          key: const ValueKey('backup-save'),
+          label: "I've written them down · Save backup file",
+          big: true,
+          onPressed: _save,
+        ),
+      ]),
+      body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(
+          'Write these words down, in order, and keep them somewhere safe. They are the only way to open this backup. '
+          'Laine does not keep a copy.',
+          style: TextStyle(fontSize: 15, height: 1.45, color: c.ink),
+        ),
+        const SizedBox(height: 14),
+        LaineCard(
+          key: const ValueKey('phrase-grid'),
+          child: LayoutBuilder(builder: (context, box) {
+            final cols = bigText || box.maxWidth < 280 ? 1 : 2;
+            final tileW = cols == 1 ? box.maxWidth : (box.maxWidth - 8) / 2;
+            return Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final (i, w) in widget.phrase.indexed)
+                Container(
+                  width: tileW,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.line)),
+                  child: Text('${i + 1}. $w', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.ink)),
+                ),
+            ]);
+          }),
+        ),
+        const SizedBox(height: 12),
+        Text('Anyone with the file and these words can read your data. Never share the words.',
+            style: TextStyle(fontSize: 13, color: c.roseInk)),
+      ]),
+    );
   }
 }
 
@@ -745,33 +776,33 @@ class _RestoreViewState extends ConsumerState<_RestoreView> {
     return StickyActions(
       actions: PillButton(key: const ValueKey('restore-go'), label: _busy ? 'Restoring…' : 'Restore backup', big: true, onPressed: _go),
       body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(created == null ? 'Enter your 12-word recovery phrase.' : 'Backup made $created. Enter its 12-word recovery phrase.',
-          style: TextStyle(fontSize: 15, color: c.ink)),
-      const SizedBox(height: 12),
-      Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.line)),
-        child: TextField(
-          enableIMEPersonalizedLearning: false,
-          key: const ValueKey('restore-words'),
-          controller: _words,
-          minLines: 3,
-          maxLines: 5,
-          autocorrect: false,
-          enableSuggestions: false,
-          cursorOpacityAnimates: false,
-          style: TextStyle(fontSize: 16, color: c.ink),
-          decoration: InputDecoration.collapsed(hintText: 'word1 word2 word3 …', hintStyle: TextStyle(color: c.mute)),
+        Text(created == null ? 'Enter your 12-word recovery phrase.' : 'Backup made $created. Enter its 12-word recovery phrase.',
+            style: TextStyle(fontSize: 15, color: c.ink)),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.inputBorder)),
+          child: TextField(
+            enableIMEPersonalizedLearning: false,
+            key: const ValueKey('restore-words'),
+            controller: _words,
+            minLines: 3,
+            maxLines: 5,
+            autocorrect: false,
+            enableSuggestions: false,
+            cursorOpacityAnimates: false,
+            style: TextStyle(fontSize: 16, color: c.ink),
+            decoration: InputDecoration.collapsed(hintText: 'word1 word2 word3 …', hintStyle: TextStyle(color: c.mute)),
+          ),
         ),
-      ),
-      const SizedBox(height: 10),
-      Text('Restoring replaces everything in your space with the backup and disconnects any active Partner link. Your decoy space is not affected.',
-          style: TextStyle(fontSize: 13, color: c.mute)),
-      if (_error != null) ...[
         const SizedBox(height: 10),
-        Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(fontSize: 14, color: c.roseInk))),
-      ],
-    ]),
+        Text('Restoring replaces everything in your space with the backup and disconnects any active Partner link. Your decoy space is not affected.',
+            style: TextStyle(fontSize: 13, color: c.mute)),
+        if (_error != null) ...[
+          const SizedBox(height: 10),
+          Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(fontSize: 14, color: c.roseInk))),
+        ],
+      ]),
     );
   }
 }
@@ -834,26 +865,37 @@ class _StageRow extends StatelessWidget {
       selected: on,
       label: '${info.name}. ${info.note}',
       excludeSemantics: true,
-      child: GestureDetector(
-        key: ValueKey('stage-${info.mode.name}'),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: on ? c.roseTint : c.card,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: on ? c.rose : c.line),
-          ),
-          child: Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(info.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.ink)),
-                Text(info.note, style: TextStyle(fontSize: 13, color: c.mute)),
+      child: LaineFocusable(
+        borderRadius: BorderRadius.circular(16),
+        onActivate: onTap,
+        child: PressScale(
+          scale: 0.985,
+          child: GestureDetector(
+            key: ValueKey('stage-${info.mode.name}'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              tapFeedback();
+              onTap();
+            },
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 56),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: on ? c.roseTint : c.card,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: on ? c.rose : c.line),
+              ),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(info.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.ink)),
+                    Text(info.note, style: TextStyle(fontSize: 13, color: c.mute)),
+                  ]),
+                ),
+                if (on) Icon(Icons.check, size: 20, color: c.roseInk),
               ]),
             ),
-            if (on) Icon(Icons.check, size: 20, color: c.roseInk),
-          ]),
+          ),
         ),
       ),
     );
@@ -890,7 +932,7 @@ class _PrivacyMonitor extends ConsumerWidget {
       key: const ValueKey('privacy-monitor'),
       tone: Tone.sage,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const CardTitle('Live privacy monitor', icon: Icons.shield_outlined, tone: Tone.sage),
+        const CardTitle('Live privacy monitor', icon: Icons.shield_outlined, tone: Tone.sage, tinted: true),
         for (final (k, v) in rows)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
@@ -933,7 +975,7 @@ Future<void> showPrivacyNotice(BuildContext context) => showLaineSheet<void>(
         final c = context.laine;
         return Padding(
           key: const ValueKey('privacy-notice'),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+          padding: const EdgeInsets.only(top: 4, bottom: 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Version $privacyNoticeVersion', style: TextStyle(fontSize: 13, color: c.mute)),
             for (final s in privacyNotice) ...[
@@ -1238,7 +1280,7 @@ class _ChangePinViewState extends ConsumerState<_ChangePinView> {
       Text(prompt, textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: c.ink)),
       if (_step == _ChangeStep.newPin && !_busy) ...[
         const SizedBox(height: 10),
-        Wrap(spacing: 8, children: [
+        Wrap(spacing: 8, runSpacing: 8, children: [
           LaineChip(
             key: const ValueKey('change-pin-len-6'),
             label: '6 digits (recommended)',
