@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../engine/visuals.dart';
 import '../../theme/laine_theme.dart';
+import '../widgets.dart';
 
 /// The 6 verified cycle renders (640 × 640 WebP, under 90 KB each).
 const List<String> cycleKeyframes = [
@@ -116,13 +117,14 @@ class _AnatomicalScrubberState extends State<AnatomicalScrubber> {
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
+    final reduce = MediaQuery.disableAnimationsOf(context);
     final n = widget.frames.length;
     final pos = widget.position.clamp(0.0, n - 1.0);
     final a = pos.floor().clamp(0, n - 1);
     final b = math.min(a + 1, n - 1);
     final t = pos - a;
-    // Gentle "breathing" between keyframes: 1.00 → 1.02 → 1.00.
-    final scale = 1 + 0.02 * math.sin(t * math.pi);
+    // Gentle "breathing" between keyframes: 1.00 → 1.02 → 1.00 (disabled under reduced motion).
+    final scale = reduce ? 1.0 : 1 + 0.02 * math.sin(t * math.pi);
     final near = pos.round();
     final pins = near < widget.callouts.length ? widget.callouts[near] : const <VisualCallout>[];
     final open = pins.where((p) => p.id == _open).firstOrNull;
@@ -156,53 +158,73 @@ class _AnatomicalScrubberState extends State<AnatomicalScrubber> {
                 ),
               ),
               for (final p in pins)
-                Positioned(
-                  left: p.x * box.maxWidth - 22,
-                  top: p.y * box.maxHeight - 22,
-                  child: Semantics(
-                    button: true,
-                    label: p.label,
-                    child: GestureDetector(
-                      key: ValueKey('callout-${p.id}'),
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        setState(() => _open = _open == p.id ? null : p.id);
-                      },
-                      child: SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: Center(
-                          child: Container(
-                            width: 22,
-                            height: 22,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: const Color(0xFFFFFFFF).withValues(alpha: 0.92),
-                              border: Border.all(color: c.rose, width: 3),
+                () {
+                  final selected = _open == p.id;
+                  void togglePin() {
+                    tapFeedback();
+                    setState(() => _open = selected ? null : p.id);
+                  }
+
+                  return Positioned(
+                    left: (p.x * box.maxWidth - 24).clamp(0.0, math.max(0.0, box.maxWidth - 48)),
+                    top: (p.y * box.maxHeight - 24).clamp(0.0, math.max(0.0, box.maxHeight - 48)),
+                    child: Semantics(
+                      button: true,
+                      selected: selected,
+                      label: p.label,
+                      excludeSemantics: true,
+                      child: LaineFocusable(
+                        onActivate: togglePin,
+                        child: PressScale(
+                          child: GestureDetector(
+                            key: ValueKey('callout-${p.id}'),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: togglePin,
+                            child: SizedBox(
+                              width: 48,
+                              height: 48,
+                              child: Center(
+                                child: Container(
+                                  width: 24,
+                                  height: 24,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: selected ? c.roseSolid : c.card,
+                                    border: Border.all(color: c.roseSolid, width: 2.5),
+                                  ),
+                                  child: Icon(
+                                    selected ? Icons.close : Icons.add,
+                                    size: 13,
+                                    color: selected ? c.onRose : c.roseSolid,
+                                  ),
+                                ),
+                              ),
                             ),
-                            child: Icon(Icons.add, size: 12, color: c.roseSolid),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ),
+                  );
+                }(),
             ]);
           }),
         ),
       ),
       if (open != null)
-        Container(
-          key: const ValueKey('callout-text'),
-          margin: const EdgeInsets.only(top: 8),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.line)),
-          child: Text.rich(
-            TextSpan(children: [
-              TextSpan(text: '${open.label}: ', style: TextStyle(fontWeight: FontWeight.w700, color: c.ink)),
-              TextSpan(text: open.text, style: TextStyle(color: c.ink)),
-            ]),
-            style: const TextStyle(fontSize: 14.5, height: 1.45),
+        Semantics(
+          liveRegion: true,
+          child: Container(
+            key: const ValueKey('callout-text'),
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.line)),
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: '${open.label}: ', style: TextStyle(fontWeight: FontWeight.w700, color: c.ink)),
+                TextSpan(text: open.text, style: TextStyle(color: c.ink)),
+              ]),
+              style: const TextStyle(fontSize: 14.5, height: 1.45),
+            ),
           ),
         )
       else if (pins.isNotEmpty)

@@ -19,16 +19,39 @@ BotState botStateFor(CompanionMood m) => switch (m) {
 /// Laine's companion (the animated robot). Pass a [controller] for live states such as
 /// listening, thinking and speaking; otherwise [mood] sets a fixed expression.
 class LaineCompanion extends StatelessWidget {
-  const LaineCompanion({super.key, this.mood = CompanionMood.calm, this.size = 96, this.controller, this.onTap, this.greet = false});
+  const LaineCompanion({
+    super.key,
+    this.mood = CompanionMood.calm,
+    this.size = 96,
+    this.controller,
+    this.onTap,
+    this.greet = false,
+    this.idleFor = const Duration(seconds: 8),
+    this.interactive = true,
+  });
+
   final CompanionMood mood;
   final double size;
   final BotController? controller;
   final VoidCallback? onTap;
   final bool greet;
+  final Duration idleFor;
+  final bool interactive;
 
   @override
-  Widget build(BuildContext context) => KeyedSubtree(
-        key: ValueKey('companion-${mood.name}'),
-        child: LaineBot(controller: controller, state: botStateFor(mood), size: size, onTap: onTap, greet: greet),
+  Widget build(BuildContext context) => Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox.shrink(key: ValueKey('companion-${mood.name}')),
+          LaineBot(
+            controller: controller,
+            state: botStateFor(mood),
+            size: size,
+            onTap: onTap,
+            greet: greet,
+            idleFor: idleFor,
+            interactive: interactive,
+          ),
+        ],
       );
 }

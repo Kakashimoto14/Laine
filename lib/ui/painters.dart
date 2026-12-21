@@ -117,6 +117,7 @@ class HeroArcPainter extends CustomPainter {
     required this.markerFraction,
     required this.track,
     required this.markerStroke,
+    this.markerFill = const Color(0xFFFFFFFF),
   });
 
   /// Cycle days the arc spans.
@@ -127,6 +128,9 @@ class HeroArcPainter extends CustomPainter {
   final double markerFraction;
   final Color track;
   final Color markerStroke;
+
+  /// Fill color of the marker dot (Dawn: white; Dusk: card plum for >=7:1 stroke contrast).
+  final Color markerFill;
 
   static const double _r = 140;
   static const Offset _c = Offset(160, 160);
@@ -152,7 +156,7 @@ class HeroArcPainter extends CustomPainter {
     }
     final f = math.max(0.0, math.min(1.0, markerFraction));
     final m = Offset(160 - _r * math.cos(f * math.pi), 160 - _r * math.sin(f * math.pi));
-    canvas.drawCircle(m, 9, Paint()..color = const Color(0xFFFFFFFF));
+    canvas.drawCircle(m, 9, Paint()..color = markerFill);
     canvas.drawCircle(
       m,
       9,
@@ -170,6 +174,7 @@ class HeroArcPainter extends CustomPainter {
       oldDelegate.markerFraction != markerFraction ||
       oldDelegate.track != track ||
       oldDelegate.markerStroke != markerStroke ||
+      oldDelegate.markerFill != markerFill ||
       oldDelegate.segments.length != segments.length ||
       !_sameSegments(oldDelegate.segments, segments);
 
@@ -179,6 +184,32 @@ class HeroArcPainter extends CustomPainter {
     }
     return true;
   }
+}
+
+/// Shared dashed circle ring used for predicted period days on WeekStrip and Calendar.
+class DashedCirclePainter extends CustomPainter {
+  const DashedCirclePainter(this.color, {this.strokeWidth = 1.6, this.dashes = 12});
+  final Color color;
+  final double strokeWidth;
+  final int dashes;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+    final rect = Offset.zero & size;
+    final step = (2 * math.pi) / dashes;
+    for (var i = 0; i < dashes; i++) {
+      canvas.drawArc(rect.deflate(strokeWidth / 2), i * step, step * 0.52, false, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(DashedCirclePainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.strokeWidth != strokeWidth || oldDelegate.dashes != dashes;
 }
 
 /// Soft radial glow behind the Today hero. The ellipse is inset from every edge and its gradient

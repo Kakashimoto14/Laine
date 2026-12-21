@@ -2,6 +2,13 @@
 
 The in-app updater shows the section for the version being installed (one line per item).
 
+## v0.7.3
+- Calmer, crisper visual polish in Dawn and Dusk: higher-contrast switches, input borders, Dusk hero arc, callout pins, and a warm boot splash.
+- Smoother workflows: unsaved-changes guard & °F temperature helper in the logger, Undo toasts on period edits and unbookmarking, Jump to today + swipe months on Calendar, Back navigation in Switch from Flo and Pattern Check, and one-tap Paste for Partner invite codes.
+- Saved preferences: EN/FIL library language, perimenopause symptom check-ins (now in a tidy sheet), prenatal checklist checkmarks, and deletable pregnancy weight entries all persist in your encrypted vault.
+- Laine companion polish: smooth mood transitions, syllable-synced speaking with concerned eyes for alerts, and zero idle battery drain.
+- Stronger accessibility: 200% text-scale layout fixes across tabs and sheets, 48 dp tap targets, TalkBack live announcements, keyboard/Switch Access focus rings, and full Android Back support.
+
 ## v0.7.2
 - Stronger vault encryption: 6-digit default PIN wraps your database key (existing 4-digit PINs upgrade automatically), plus Change PIN and Remove decoy PIN.
 - Harder-to-bypass PIN lockout (uptime-based), screenshot blocking option, and decoy wipe that never touches your real vault.

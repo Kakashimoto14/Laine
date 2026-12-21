@@ -245,6 +245,7 @@ class SessionNotifier extends Notifier<SessionState> {
       dusk: snap.dusk,
       selected: ref.read(todayProvider),
       hasDecoy: decoy,
+      periRatings: snap.periRatings,
       biometric: state.biometric,
       disguised: state.disguised,
       blockScreenshots: state.blockScreenshots,
@@ -515,7 +516,15 @@ class SessionNotifier extends Notifier<SessionState> {
 
   Future<void> setNeutralNotifications(bool on) => _mutate((r) => r.setNeutralNotifications(on));
 
-  void setPeriRating(String item, int value) => state = state.copyWith(periRatings: {...state.periRatings, item: value});
+  Future<void> setPeriRating(String item, int value) {
+    state = state.copyWith(periRatings: {...state.periRatings, item: value});
+    return _mutate((r) => r.setPeriRating(item, value, ref.read(todayProvider)));
+  }
+
+  Future<void> setLanguage(String lang) => _mutate((r) => r.setLanguage(lang));
+
+  Future<void> togglePrenatalCheck(String item, bool done) =>
+      _mutate((r) => r.togglePrenatalCheck(item, done, ref.read(todayProvider)));
 
   /// Sets or replaces the decoy PIN. Only possible inside the real vault.
   Future<void> setDecoyPin(String pin) async {
@@ -548,7 +557,7 @@ class SessionNotifier extends Notifier<SessionState> {
     await fn(r);
     final snap = await r.load();
     if (_repo != r) return; // locked meanwhile
-    state = state.copyWith(snapshot: snap, dusk: snap.dusk, toast: toast);
+    state = state.copyWith(snapshot: snap, dusk: snap.dusk, periRatings: snap.periRatings, toast: toast);
     await _syncReminders();
   }
 
@@ -587,6 +596,8 @@ class SessionNotifier extends Notifier<SessionState> {
   // ---- Pregnancy tools, loss support, tags and pattern checks -------------------------
 
   Future<void> logWeight(double kg) => _mutate((r) => r.logWeight(ref.read(todayProvider), kg), toast: 'Weight saved');
+
+  Future<void> deleteWeight(int day) => _mutate((r) => r.deleteWeight(day), toast: 'Weight removed');
 
   Future<void> addContraction(DateTime start, DateTime end) => _mutate((r) => r.addContraction(start, end));
 
@@ -680,19 +691,19 @@ class TodayModel {
   /// The doctor report's "Things to ask about" (includes the PMDD bullet when notable).
   List<String> get doctorAsks => report.asks;
 
-  DoctorReport get report => buildDoctorReport(
-        today: today,
-        mode: snapshot.mode,
-        starts: snapshot.starts,
-        logs: snapshot.logs.values,
-        intimacy: snapshot.intimacy,
-        prediction: prediction,
-        flags: flags,
-        cycleLengths: cycleLengths,
-        pmdd: pmdd,
-        extraAsks: snapshot.patternQuestions,
-        weights: snapshot.mode == LifeMode.pregnant ? snapshot.weights : const [],
-      );
+  late final DoctorReport report = buildDoctorReport(
+    today: today,
+    mode: snapshot.mode,
+    starts: snapshot.starts,
+    logs: snapshot.logs.values,
+    intimacy: snapshot.intimacy,
+    prediction: prediction,
+    flags: flags,
+    cycleLengths: cycleLengths,
+    pmdd: pmdd,
+    extraAsks: snapshot.patternQuestions,
+    weights: snapshot.mode == LifeMode.pregnant ? snapshot.weights : const [],
+  );
 }
 
 /// Derived model for the open vault (null while locked).

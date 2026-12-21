@@ -31,6 +31,7 @@ class LaineBot extends StatefulWidget {
     this.semanticLabel,
     this.idleFor = const Duration(seconds: 8),
     this.greet = false,
+    this.interactive = true,
   });
 
   final BotController? controller;
@@ -46,6 +47,9 @@ class LaineBot extends StatefulWidget {
 
   /// Play a short greeting reaction when it first appears.
   final bool greet;
+
+  /// Set false when nested inside an already-clickable card so the bot does not steal taps.
+  final bool interactive;
 
   @override
   State<LaineBot> createState() => LaineBotState();
@@ -86,8 +90,20 @@ class LaineBotState extends State<LaineBot> with SingleTickerProviderStateMixin 
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _reduce ? _snap() : _wake();
+      if (_reduce || !TickerMode.valuesOf(context).enabled || (widget.idleFor == Duration.zero && !widget.greet && !_busy)) {
+        _snap();
+      } else {
+        _wake();
+      }
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_reduce || !TickerMode.valuesOf(context).enabled) {
+      if (_ticker.isActive) _snap();
+    }
   }
 
   @override
@@ -96,8 +112,15 @@ class LaineBotState extends State<LaineBot> with SingleTickerProviderStateMixin 
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller?.removeListener(_onController);
       widget.controller?.addListener(_onController);
+      _seen = widget.controller?.reactionCount ?? 0;
     }
-    if (oldWidget.state != widget.state || oldWidget.controller != widget.controller) _reduce ? _snap() : _wake();
+    if (oldWidget.state != widget.state || oldWidget.controller != widget.controller) {
+      if (_reduce || !TickerMode.valuesOf(context).enabled) {
+        _snap();
+      } else {
+        _wake();
+      }
+    }
   }
 
   @override
@@ -115,12 +138,17 @@ class LaineBotState extends State<LaineBot> with SingleTickerProviderStateMixin 
       _react = c.reaction;
       _reactAt = _t;
     }
-    _reduce ? _snap() : _wake();
+    if (_reduce || !TickerMode.valuesOf(context).enabled) {
+      _snap();
+    } else {
+      _wake();
+    }
   }
 
   void _wake() {
-    if (_reduce) return _snap();
-    _awakeUntil = math.max(_awakeUntil, _t + widget.idleFor.inMilliseconds / 1000);
+    if (_reduce || !TickerMode.valuesOf(context).enabled) return _snap();
+    final budget = widget.idleFor.inMilliseconds / 1000;
+    if (budget > 0) _awakeUntil = math.max(_awakeUntil, _t + budget);
     if (!_ticker.isActive) {
       _last = Duration.zero;
       _ticker.start();
@@ -131,7 +159,15 @@ class LaineBotState extends State<LaineBot> with SingleTickerProviderStateMixin 
   void _snap() {
     if (_ticker.isActive) _ticker.stop();
     final c = widget.controller;
-    _pose.value = targetPose(_state, t: 0, live: false, mouth: c?.mouth ?? 0, round: c?.round ?? 0, wide: c?.wide ?? 0).values;
+    _pose.value = targetPose(
+      _state,
+      t: 0,
+      live: false,
+      mouth: c?.mouth ?? 0,
+      round: c?.round ?? 0,
+      wide: c?.wide ?? 0,
+      serious: c?.serious ?? false,
+    ).values;
     if (mounted) setState(() {});
   }
 
@@ -161,6 +197,10 @@ class LaineBotState extends State<LaineBot> with SingleTickerProviderStateMixin 
     final k = 1 - math.exp(-dt * 10);
     var delta = 0.0;
     for (var i = 0; i < cur.length; i++) {
+      if (i == BotPose.thinkIndex) {
+        cur[i] = target[i];
+        continue;
+      }
       final d = target[i] - cur[i];
       cur[i] += d * (BotPose.fast.contains(i) ? math.min(1, k * 2.6) : k);
       delta = math.max(delta, d.abs());
@@ -175,8 +215,17 @@ class LaineBotState extends State<LaineBot> with SingleTickerProviderStateMixin 
 
   BotPose _targetNow({required bool live}) {
     final c = widget.controller;
-    return targetPose(_state,
-        t: _t, live: live, glanceX: _glanceX, glanceY: _glanceY, mouth: c?.mouth ?? 0, round: c?.round ?? 0, wide: c?.wide ?? 0);
+    return targetPose(
+      _state,
+      t: _t,
+      live: live,
+      glanceX: _glanceX,
+      glanceY: _glanceY,
+      mouth: c?.mouth ?? 0,
+      round: c?.round ?? 0,
+      wide: c?.wide ?? 0,
+      serious: c?.serious ?? false,
+    );
   }
 
   /// Blinks and reactions on top of the state's expression.
@@ -208,9 +257,18 @@ class LaineBotState extends State<LaineBot> with SingleTickerProviderStateMixin 
 
   @override
   Widget build(BuildContext context) {
-    final dusk = context.laine.bg == LaineColors.dusk.bg;
+    final dusk = context.laine.isDusk;
+    final paint = RepaintBoundary(
+      child: CustomPaint(
+        size: Size.square(widget.size),
+        painter: LaineBotPainter(_pose, dusk: dusk, showThink: _state == BotState.thinking),
+      ),
+    );
+    if (!widget.interactive) {
+      return ExcludeSemantics(child: paint);
+    }
     return Semantics(
-      label: widget.semanticLabel ?? 'Laine, your companion',
+      label: widget.semanticLabel ?? 'Laine companion, ${_state.name}',
       button: widget.onTap != null,
       excludeSemantics: true,
       child: GestureDetector(
@@ -222,12 +280,7 @@ class LaineBotState extends State<LaineBot> with SingleTickerProviderStateMixin 
           _wake();
           widget.onTap?.call();
         },
-        child: RepaintBoundary(
-          child: CustomPaint(
-            size: Size.square(widget.size),
-            painter: LaineBotPainter(_pose, dusk: dusk, showThink: _state == BotState.thinking),
-          ),
-        ),
+        child: paint,
       ),
     );
   }

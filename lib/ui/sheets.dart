@@ -259,15 +259,18 @@ class _RangeBar extends StatelessWidget {
             ]);
           }),
         ),
-        Row(children: [
-          Text(fmtDay(a), style: TextStyle(fontSize: 12.5, color: c.mute)),
-          Expanded(
-            child: Text('8 in 10 chance inside the window',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.roseInk)),
-          ),
-          Text(fmtDay(b), style: TextStyle(fontSize: 12.5, color: c.mute)),
+        const SizedBox(height: 2),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Flexible(child: Text(fmtDay(a), style: TextStyle(fontSize: 12.5, color: c.mute))),
+          const SizedBox(width: 8),
+          Flexible(child: Text(fmtDay(b), textAlign: TextAlign.right, style: TextStyle(fontSize: 12.5, color: c.mute))),
         ]),
+        const SizedBox(height: 4),
+        Text(
+          '8 in 10 chance inside the window',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.roseInk),
+        ),
       ]),
     );
   }
@@ -427,21 +430,38 @@ class _Choice extends StatelessWidget {
       selected: on,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        key: ValueKey('theme-$label'),
-        onTap: onTap,
-        child: Container(
-          height: 48,
-          decoration: BoxDecoration(
-            color: on ? c.roseTint : c.card,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: on ? c.rose : c.line),
+      child: LaineFocusable(
+        borderRadius: BorderRadius.circular(16),
+        onActivate: onTap,
+        child: PressScale(
+          child: GestureDetector(
+            key: ValueKey('theme-$label'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              tapFeedback();
+              onTap();
+            },
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: on ? c.roseTint : c.card,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: on ? c.rose : c.line),
+              ),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(icon, size: 18, color: on ? c.roseInk : c.ink),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    label,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: on ? c.roseInk : c.ink),
+                  ),
+                ),
+              ]),
+            ),
           ),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 18, color: on ? c.roseInk : c.ink),
-            const SizedBox(width: 8),
-            Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: on ? c.roseInk : c.ink)),
-          ]),
         ),
       ),
     );
@@ -473,30 +493,40 @@ class LinkRow extends StatelessWidget {
       button: true,
       label: '$title. $sub',
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: c.tintFor(tone), shape: BoxShape.circle),
-                child: Icon(icon, size: 20, color: c.inkFor(tone)),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(title,
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: danger ? c.roseInk : c.ink)),
-                  Text(sub, style: TextStyle(fontSize: 13, color: c.mute)),
+      child: LaineFocusable(
+        borderRadius: BorderRadius.circular(14),
+        onActivate: onTap,
+        child: PressScale(
+          scale: 0.985,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              tapFeedback();
+              onTap();
+            },
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(color: c.tintFor(tone), shape: BoxShape.circle),
+                    child: Icon(icon, size: 20, color: c.inkFor(tone)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      Text(title,
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: danger ? c.roseInk : c.ink)),
+                      Text(sub, style: TextStyle(fontSize: 13, color: c.mute)),
+                    ]),
+                  ),
+                  Icon(Icons.chevron_right, size: 18, color: c.mute),
                 ]),
               ),
-              Icon(Icons.chevron_right, size: 18, color: c.mute),
-            ]),
+            ),
           ),
         ),
       ),
@@ -531,20 +561,22 @@ const List<(String, List<String>)> prenatalChecklist = [
 Future<void> showPrenatalSheet(BuildContext context, int week) =>
     showLaineSheet<void>(context, title: 'Prenatal checklist', full: true, builder: (_) => _PrenatalView(week: week));
 
-class _PrenatalView extends StatefulWidget {
+class _PrenatalView extends ConsumerStatefulWidget {
   const _PrenatalView({required this.week});
   final int week;
 
   @override
-  State<_PrenatalView> createState() => _PrenatalViewState();
+  ConsumerState<_PrenatalView> createState() => _PrenatalViewState();
 }
 
-class _PrenatalViewState extends State<_PrenatalView> {
-  final Set<String> _done = {};
+class _PrenatalViewState extends ConsumerState<_PrenatalView> {
+  final Set<String> _localDone = {};
 
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
+    final snap = ref.watch(sessionProvider.select((s) => s.snapshot));
+    final done = snap?.prenatalChecks ?? _localDone;
     final w = widget.week;
     final current = w <= 13 ? 0 : (w <= 27 ? 1 : 2);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -555,28 +587,58 @@ class _PrenatalViewState extends State<_PrenatalView> {
         LaineCard(
           tone: i == current ? Tone.mauve : null,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
+            Semantics(header: true, child: Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink))),
             const SizedBox(height: 4),
             for (final it in items)
-              Semantics(
-                checked: _done.contains(it),
-                label: it,
-                excludeSemantics: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() {
-                    if (!_done.remove(it)) _done.add(it);
-                  }),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: Row(children: [
-                      Icon(_done.contains(it) ? Icons.check_box : Icons.check_box_outline_blank, size: 24, color: c.mauveInk),
-                      const SizedBox(width: 12),
-                      Expanded(child: Text(it, style: TextStyle(fontSize: 15, color: c.ink))),
-                    ]),
+              () {
+                final checked = done.contains(it);
+                void toggle() {
+                  tapFeedback();
+                  if (snap != null) {
+                    ref.read(sessionProvider.notifier).togglePrenatalCheck(it, !checked);
+                  } else {
+                    setState(() {
+                      if (!_localDone.remove(it)) _localDone.add(it);
+                    });
+                  }
+                }
+
+                return Semantics(
+                  checked: checked,
+                  button: true,
+                  label: it,
+                  excludeSemantics: true,
+                  child: LaineFocusable(
+                    borderRadius: BorderRadius.circular(12),
+                    onActivate: toggle,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: toggle,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(children: [
+                            Icon(checked ? Icons.check_box : Icons.check_box_outline_blank, size: 24, color: c.mauveInk),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                it,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  color: checked ? c.mute : c.ink,
+                                  decoration: checked ? TextDecoration.lineThrough : null,
+                                  decorationColor: c.mute,
+                                ),
+                              ),
+                            ),
+                          ]),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ),
+                );
+              }(),
           ]),
         ),
         const SizedBox(height: 12),

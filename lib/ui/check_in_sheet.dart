@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/copy.dart';
@@ -70,6 +69,7 @@ class CheckInView extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.laine;
     final body = TextStyle(fontSize: 15, height: 1.5, color: c.ink);
+    final stackActions = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
     Widget section(String title, IconData icon, Tone tone, Widget child, {Key? key}) => Padding(
           key: key,
           padding: const EdgeInsets.only(bottom: 14),
@@ -79,99 +79,103 @@ class CheckInView extends StatelessWidget {
           ]),
         );
 
+    final askBtn = PillButton(
+      key: const ValueKey('checkin-ask'),
+      label: 'Ask Laine about this',
+      kind: PillKind.line,
+      onPressed: () {
+        final nav = Navigator.of(context);
+        final ctx = nav.context;
+        nav.pop();
+        showAskSheet(ctx, query: check.askQuery);
+      },
+    );
+    final doneBtn = PillButton(
+      key: const ValueKey('checkin-done'),
+      label: 'Done',
+      onPressed: () => Navigator.of(context).pop(),
+    );
+
     return StickyActions(
-      actions: Row(children: [
-      Expanded(
-        child: PillButton(
-          key: const ValueKey('checkin-ask'),
-          label: 'Ask Laine about this',
-          kind: PillKind.line,
-          onPressed: () {
-            final nav = Navigator.of(context);
-            final ctx = nav.context;
-            nav.pop();
-            showAskSheet(ctx);
-          },
-        ),
-      ),
-      const SizedBox(width: 10),
-      Expanded(
-        child: PillButton(
-          key: const ValueKey('checkin-done'),
-          label: 'Done',
-          onPressed: () {
-            HapticFeedback.mediumImpact();
-            Navigator.of(context).pop();
-          },
-        ),
-      ),
-    ]),
-      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Row(children: [
-          LaineCompanion(
-            key: const ValueKey('checkin-companion'),
-            mood: check.alerts.isEmpty ? CompanionMood.happy : CompanionMood.caring,
-            size: 60,
-            // A small happy hop for a finished log; no bounce when something needs care.
-            greet: check.alerts.isEmpty,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              check.alerts.isEmpty ? 'Thanks for logging. Here is what your body may be telling you.' : 'Thanks for telling me. A few things are worth a closer look.',
-              style: TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w600, color: c.ink),
-            ),
-          ),
-        ]),
-      ),
-      // Crisis help is always first; other doctor checks come right after it.
-      for (final a in check.alerts)
-        Padding(
-          key: ValueKey('checkin-alert-${a.id}'),
-          padding: const EdgeInsets.only(bottom: 12),
-          child: a.crisis
-              ? const CrisisCard()
-              : LaineCard(
-            tone: Tone.rose,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const CardTitle('Worth checking with a doctor', icon: Icons.medical_services_outlined),
-              Text(a.title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: c.ink)),
-              Text(a.body, style: body),
-              if (a.inReport)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text('Saved to your OB-GYN report', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.roseInk)),
-                ),
+      actions: stackActions
+          ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              doneBtn,
+              const SizedBox(height: 8),
+              askBtn,
+            ])
+          : Row(children: [
+              Expanded(child: askBtn),
+              const SizedBox(width: 10),
+              Expanded(child: doneBtn),
             ]),
-          ),
-        ),
-      section('Why you might feel this way', Icons.eco_outlined, Tone.sage, Text(check.why, key: const ValueKey('checkin-why'), style: body)),
-      if (check.pattern != null)
-        section('Your personal pattern', Icons.insights_outlined, Tone.mauve,
-            Text(check.pattern!, key: const ValueKey('checkin-pattern'), style: body)),
-      section(
-        'Helpful right now',
-        Icons.lightbulb_outline,
-        Tone.peach,
-        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (final t in check.tips)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 8, right: 10),
-                  child: Container(width: 6, height: 6, decoration: BoxDecoration(color: c.peach, shape: BoxShape.circle)),
-                ),
-                Expanded(child: Text(t, style: body)),
-              ]),
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(children: [
+            LaineCompanion(
+              key: const ValueKey('checkin-companion'),
+              mood: check.alerts.isEmpty ? CompanionMood.happy : CompanionMood.concerned,
+              size: 60,
+              // A small happy hop for a finished log; no bounce when something needs care.
+              greet: check.alerts.isEmpty,
             ),
-        ]),
-        key: const ValueKey('checkin-tips'),
-      ),
-      Text(checkInFooter, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.mute)),
-    ]),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                check.alerts.isEmpty
+                    ? 'Thanks for logging. Here is what your body may be telling you.'
+                    : 'Thanks for telling me. A few things are worth a closer look.',
+                style: TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w600, color: c.ink),
+              ),
+            ),
+          ]),
+        ),
+        // Crisis help is always first; other doctor checks come right after it.
+        for (final a in check.alerts)
+          Padding(
+            key: ValueKey('checkin-alert-${a.id}'),
+            padding: const EdgeInsets.only(bottom: 12),
+            child: a.crisis
+                ? const CrisisCard()
+                : LaineCard(
+                    tone: Tone.rose,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const CardTitle('Worth checking with a doctor', icon: Icons.medical_services_outlined, tinted: true),
+                      Text(a.title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: c.ink)),
+                      Text(a.body, style: body),
+                      if (a.inReport)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text('Saved to your OB-GYN report', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.roseInk)),
+                        ),
+                    ]),
+                  ),
+          ),
+        section('Why you might feel this way', Icons.eco_outlined, Tone.sage, Text(check.why, key: const ValueKey('checkin-why'), style: body)),
+        if (check.pattern != null)
+          section('Your personal pattern', Icons.insights_outlined, Tone.mauve,
+              Text(check.pattern!, key: const ValueKey('checkin-pattern'), style: body)),
+        section(
+          'Helpful right now',
+          Icons.lightbulb_outline,
+          Tone.peach,
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final t in check.tips)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8, right: 10),
+                    child: Container(width: 6, height: 6, decoration: BoxDecoration(color: c.isDusk ? c.peach : c.peachInk, shape: BoxShape.circle)),
+                  ),
+                  Expanded(child: Text(t, style: body)),
+                ]),
+              ),
+          ]),
+          key: const ValueKey('checkin-tips'),
+        ),
+        Text(checkInFooter, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.mute)),
+      ]),
     );
   }
 }

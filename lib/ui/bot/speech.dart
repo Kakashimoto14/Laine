@@ -71,4 +71,35 @@ class SpeechTrack {
     final ch = charAt(progress)?.toLowerCase();
     return ch == 'e' || ch == 'i' ? 1 : 0;
   }
+
+  /// Smooth, alias-free syllable mouth sample paced at ~5.5 syllables/sec over [durationSec],
+  /// avoiding 60 Hz Nyquist flickering during fast text reveals.
+  ({double open, double round, double wide}) syllableAt(double progress, {required double durationSec}) {
+    if (words.isEmpty || progress <= 0 || progress >= 1 || durationSec <= 0) {
+      return (open: 0, round: 0, wide: 0);
+    }
+    final syllables = math.max(2, (durationSec * 5.5).round());
+    final pos = progress * syllables;
+    final idx = pos.floor().clamp(0, syllables - 1);
+    final frac = pos - idx;
+    // Brief rest between syllables; smooth sine bell within each syllable.
+    if (frac > 0.88) return (open: 0.08, round: 0, wide: 0);
+    final w = words[(idx * words.length ~/ syllables).clamp(0, words.length - 1)];
+    final vowel = _dominantVowel(w);
+    final base = vowel == null ? 0.35 : shapeOf(vowel);
+    final env = math.sin(math.pi * (frac / 0.88));
+    final open = (base * (0.35 + 0.65 * env)).clamp(0.0, 1.0);
+    return (
+      open: open,
+      round: vowel != null && roundAt(vowel) ? 1.0 : 0.0,
+      wide: vowel == 'e' || vowel == 'i' ? 1.0 : 0.0,
+    );
+  }
+
+  static String? _dominantVowel(String word) {
+    for (final ch in word.toLowerCase().split('')) {
+      if ('aeiou'.contains(ch)) return ch;
+    }
+    return null;
+  }
 }

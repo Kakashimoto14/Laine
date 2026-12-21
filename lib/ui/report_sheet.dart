@@ -67,79 +67,73 @@ class _ReportViewState extends ConsumerState<ReportView> {
     final r = m.report;
     return StickyActions(
       actions: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    Row(children: [
-      Expanded(
-        child: PillButton(
-          key: const ValueKey('report-pdf'),
-          label: 'Share PDF',
-          icon: Icons.ios_share,
-          onPressed: _busy ? null : () => _pdf(r, save: false),
-        ),
-      ),
-      const SizedBox(width: 8),
-      Expanded(
-        child: PillButton(
-          key: const ValueKey('report-save'),
-          label: 'Save PDF',
-          icon: Icons.save_alt_outlined,
-          kind: PillKind.line,
-          onPressed: _busy ? null : () => _pdf(r, save: true),
-        ),
-      ),
-    ]),
-    Center(
-      child: TextButton.icon(
-        key: const ValueKey('report-copy'),
-        onPressed: () => _copy(r),
-        icon: Icon(Icons.content_copy, size: 18, color: c.roseInk),
-        label: Text('Copy text', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.roseInk)),
-      ),
-    ),
-    if (_status.isNotEmpty)
-      Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Semantics(liveRegion: true, child: Text(_status, style: TextStyle(fontSize: 13, color: c.mute))),
-      ),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          PillButton(
+            key: const ValueKey('report-pdf'),
+            label: 'Share PDF',
+            icon: Icons.ios_share,
+            onPressed: _busy ? null : () => _pdf(r, save: false),
+          ),
+          PillButton(
+            key: const ValueKey('report-save'),
+            label: 'Save PDF',
+            icon: Icons.save_alt_outlined,
+            kind: PillKind.line,
+            onPressed: _busy ? null : () => _pdf(r, save: true),
+          ),
+          PillButton(
+            key: const ValueKey('report-copy'),
+            label: 'Copy text',
+            icon: Icons.content_copy,
+            kind: PillKind.line,
+            onPressed: () => _copy(r),
+          ),
+        ]),
+        if (_status.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Semantics(liveRegion: true, child: Text(_status, style: TextStyle(fontSize: 13, color: c.mute))),
+          ),
       ]),
       body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      LaineCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('One page for your OB-GYN', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.roseInk)),
-          Text('Cycle summary', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: c.ink)),
-          Text('Prepared ${fmtDay(r.prepared)} on this phone. ${DoctorReport.noteLine}',
-              style: TextStyle(fontSize: 13, color: c.mute)),
-          const SizedBox(height: 10),
-          for (final (i, (k, v)) in r.rows.indexed)
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: c.line))),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(flex: 42, child: Text(k, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink))),
-                const SizedBox(width: 8),
-                Expanded(flex: 58, child: Text(v, style: TextStyle(fontSize: 14, color: c.ink))),
-              ]),
-            ),
-          const SizedBox(height: 10),
-          Text('Things to ask about', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.ink)),
-          const SizedBox(height: 4),
-          if (r.asks.isEmpty)
-            Text('Nothing flagged', key: const ValueKey('report-nothing'), style: TextStyle(fontSize: 14, color: c.ink))
-          else
-            for (final a in r.asks)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
+        LaineCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('One page for your OB-GYN', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.roseInk)),
+            Text('Cycle summary', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: c.ink)),
+            Text('Prepared ${fmtDay(r.prepared)} on this phone. ${DoctorReport.noteLine}',
+                style: TextStyle(fontSize: 13, color: c.mute)),
+            const SizedBox(height: 10),
+            for (final (i, (k, v)) in r.rows.indexed)
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: c.line))),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('•  ', style: TextStyle(fontSize: 14, color: c.ink)),
-                  Expanded(child: Text(a, style: TextStyle(fontSize: 14, height: 1.4, color: c.ink))),
+                  Expanded(flex: 42, child: Text(k, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink))),
+                  const SizedBox(width: 8),
+                  Expanded(flex: 58, child: Text(v, style: TextStyle(fontSize: 14, color: c.ink))),
                 ]),
               ),
-          const SizedBox(height: 6),
-          Text('Created privately on your phone.', key: const ValueKey('report-footer'), style: TextStyle(fontSize: 13, color: c.mute)),
-        ]),
-      ),
-      const SizedBox(height: 12),
-      _PlainText(text: r.plainText, open: _open, onToggle: () => setState(() => _open = !_open)),
-    ]),
+            const SizedBox(height: 10),
+            Text('Things to ask about', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.ink)),
+            const SizedBox(height: 4),
+            if (r.asks.isEmpty)
+              Text('Nothing flagged', key: const ValueKey('report-nothing'), style: TextStyle(fontSize: 14, color: c.ink))
+            else
+              for (final a in r.asks)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('•  ', style: TextStyle(fontSize: 14, color: c.ink)),
+                    Expanded(child: Text(a, style: TextStyle(fontSize: 14, height: 1.4, color: c.ink))),
+                  ]),
+                ),
+            const SizedBox(height: 6),
+            Text('Created privately on your phone.', key: const ValueKey('report-footer'), style: TextStyle(fontSize: 13, color: c.mute)),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        _PlainText(text: r.plainText, open: _open, onToggle: () => setState(() => _open = !_open)),
+      ]),
     );
   }
 }
@@ -162,20 +156,32 @@ class _PlainText extends StatelessWidget {
           expanded: open,
           label: 'Plain text version',
           excludeSemantics: true,
-          child: GestureDetector(
-            key: const ValueKey('report-plain-toggle'),
-            behavior: HitTestBehavior.opaque,
-            onTap: onToggle,
-            child: SizedBox(
-              height: 48,
-              child: Row(children: [
-                Expanded(child: Text('Plain text version', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink))),
-                AnimatedRotation(
-                  turns: open ? 0.5 : 0,
-                  duration: context.motion(220),
-                  child: Icon(Icons.expand_more, size: 22, color: c.mute),
+          child: LaineFocusable(
+            borderRadius: BorderRadius.circular(16),
+            onActivate: onToggle,
+            child: PressScale(
+              child: GestureDetector(
+                key: const ValueKey('report-plain-toggle'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  tapFeedback();
+                  onToggle();
+                },
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(children: [
+                      Expanded(child: Text('Plain text version', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink))),
+                      AnimatedRotation(
+                        turns: open ? 0.5 : 0,
+                        duration: context.motion(220),
+                        child: Icon(Icons.expand_more, size: 22, color: c.mute),
+                      ),
+                    ]),
+                  ),
                 ),
-              ]),
+              ),
             ),
           ),
         ),

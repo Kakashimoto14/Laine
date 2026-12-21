@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,34 +24,40 @@ class OnboardingScreen extends ConsumerWidget {
       _ => (_history(context, c, o, n), _historyActions(c, o, n)),
     };
     final index = o.step.index + 1;
-    return Scaffold(
-      backgroundColor: c.bg,
-      body: SafeArea(
-        child: Column(children: [
-          if (o.step != OnboardingStep.welcome)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 16, 0),
-              child: Row(children: [
-                IconButton(
-                  key: const ValueKey('onboarding-back'),
-                  tooltip: 'Back',
-                  onPressed: n.back,
-                  icon: Icon(Icons.arrow_back, color: c.ink),
-                ),
-                const Spacer(),
-                Text('Step $index of 4', style: TextStyle(fontSize: 13, color: c.mute)),
-              ]),
+    return PopScope(
+      canPop: o.step == OnboardingStep.welcome,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && o.step != OnboardingStep.welcome) n.back();
+      },
+      child: Scaffold(
+        backgroundColor: c.bg,
+        body: SafeArea(
+          child: Column(children: [
+            if (o.step != OnboardingStep.welcome)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 16, 0),
+                child: Row(children: [
+                  IconButton(
+                    key: const ValueKey('onboarding-back'),
+                    tooltip: 'Back',
+                    onPressed: n.back,
+                    icon: Icon(Icons.arrow_back, color: c.ink),
+                  ),
+                  const Spacer(),
+                  Text('Step $index of 4', style: TextStyle(fontSize: 13, color: c.mute)),
+                ]),
+              ),
+            Expanded(
+              child: ListView(
+                key: ValueKey('onboarding-${o.step.name}'),
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                children: [body],
+              ),
             ),
-          Expanded(
-            child: ListView(
-              key: ValueKey('onboarding-${o.step.name}'),
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-              children: [body],
-            ),
-          ),
-          // Primary actions stay pinned above the fold on every step.
-          ActionBar(child: actions),
-        ]),
+            // Primary actions stay pinned above the fold on every step.
+            ActionBar(child: actions),
+          ]),
+        ),
       ),
     );
   }
@@ -61,10 +66,13 @@ class OnboardingScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 24),
-          const Center(child: LaineCompanion(key: ValueKey('onboarding-companion'), mood: CompanionMood.happy, size: 124)),
+          const Center(child: LaineCompanion(key: ValueKey('onboarding-companion'), mood: CompanionMood.happy, size: 124, greet: true)),
           const SizedBox(height: 16),
-          Text('Welcome to Laine',
-              textAlign: TextAlign.center, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.9, color: c.ink)),
+          Semantics(
+            header: true,
+            child: Text('Welcome to Laine',
+                textAlign: TextAlign.center, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.9, color: c.ink)),
+          ),
           const SizedBox(height: 8),
           Text('Private by design. Stored only on this phone.',
               key: const ValueKey('privacy-promise'),
@@ -115,27 +123,30 @@ class OnboardingScreen extends ConsumerWidget {
   Widget _lifeStage(BuildContext context, LaineColors c, OnboardingState o, OnboardingNotifier n) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('What are you tracking?', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: c.ink)),
+          Semantics(
+            header: true,
+            child: Text('What are you tracking?', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: c.ink)),
+          ),
           const SizedBox(height: 4),
           Text('You can change this any time.', style: TextStyle(fontSize: 15, color: c.mute)),
           const SizedBox(height: 16),
           for (final st in lifeStages) ...[
-            LaineCard(
-              key: ValueKey('onboarding-stage-${st.mode.name}'),
-              ring: st.mode == o.mode,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                n.setMode(st.mode);
-              },
-              child: Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(st.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
-                    Text(st.note, style: TextStyle(fontSize: 13.5, color: c.mute)),
-                  ]),
-                ),
-                if (st.mode == o.mode) Icon(Icons.check_circle, color: c.rose),
-              ]),
+            Semantics(
+              selected: st.mode == o.mode,
+              child: LaineCard(
+                key: ValueKey('onboarding-stage-${st.mode.name}'),
+                ring: st.mode == o.mode,
+                onTap: () => n.setMode(st.mode),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(st.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
+                      Text(st.note, style: TextStyle(fontSize: 13.5, color: c.mute)),
+                    ]),
+                  ),
+                  if (st.mode == o.mode) Icon(Icons.check_circle, color: c.roseSolid),
+                ]),
+              ),
             ),
             const SizedBox(height: 8),
           ],
@@ -147,7 +158,10 @@ class OnboardingScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Add your history', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: c.ink)),
+        Semantics(
+          header: true,
+          child: Text('Add your history', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: c.ink)),
+        ),
         const SizedBox(height: 4),
         Text('Past periods make your first predictions sharper.', style: TextStyle(fontSize: 15, color: c.mute)),
         const SizedBox(height: 16),
@@ -165,6 +179,13 @@ class OnboardingScreen extends ConsumerWidget {
                     style: TextStyle(fontSize: 13.5, color: c.mute)),
               ]),
             ),
+            if (h != null)
+              RoundIconButton(
+                icon: Icons.close,
+                label: 'Remove imported history',
+                color: c.sageInk,
+                onPressed: () => n.setHistory(null),
+              ),
           ]),
         ),
       ],

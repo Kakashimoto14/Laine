@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../engine/stories.dart';
 import '../theme/laine_theme.dart';
 import 'icons.dart';
+import 'widgets.dart';
 
 /// Story tiles at the top of "My daily insights". Tapping one opens the full-screen viewer.
 class StoriesRow extends StatelessWidget {
@@ -16,6 +17,8 @@ class StoriesRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final tileW = scale >= 1.5 ? 96.0 : 78.0;
     return SizedBox(
       height: 78 + MediaQuery.textScalerOf(context).scale(34),
       child: ListView.separated(
@@ -29,30 +32,39 @@ class StoriesRow extends StatelessWidget {
             button: true,
             label: 'Story: ${d.title}, ${d.slides.length} slides',
             excludeSemantics: true,
-            child: GestureDetector(
-              key: ValueKey('story-${d.id}-$i'),
-              onTap: () => showStoryViewer(context, decks, i, onAsk: onAsk),
-              child: SizedBox(
-                width: 78,
-                child: Column(children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.roseSolid, width: 2.5)),
-                    child: Container(
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: c.tintFor(d.tone)),
-                      child: Icon(iconFor(d.icon), size: 26, color: c.inkFor(d.tone)),
-                    ),
+            child: LaineFocusable(
+              borderRadius: BorderRadius.circular(16),
+              onActivate: () => showStoryViewer(context, decks, i, onAsk: onAsk),
+              child: PressScale(
+                child: GestureDetector(
+                  key: ValueKey('story-${d.id}-$i'),
+                  onTap: () {
+                    tapFeedback();
+                    showStoryViewer(context, decks, i, onAsk: onAsk);
+                  },
+                  child: SizedBox(
+                    width: tileW,
+                    child: Column(children: [
+                      Container(
+                        width: 64,
+                        height: 64,
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.roseSolid, width: 2.5)),
+                        child: Container(
+                          decoration: BoxDecoration(shape: BoxShape.circle, color: c.tintFor(d.tone)),
+                          child: Icon(iconFor(d.icon), size: 26, color: c.inkFor(d.tone)),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      // Two lines so labels like "Sleep & cycle" are never cut off.
+                      Text(d.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w600, color: c.ink)),
+                    ]),
                   ),
-                  const SizedBox(height: 6),
-                  // Two lines so labels like "Sleep & cycle" are never cut off.
-                  Text(d.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w600, color: c.ink)),
-                ]),
+                ),
               ),
             ),
           );
@@ -71,8 +83,8 @@ Future<void> showStoryViewer(BuildContext context, List<StoryDeck> decks, int st
       transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
     ));
 
-/// Full-screen, tap-to-advance story viewer: segmented progress, left/right tap zones,
-/// a 200 ms fade between slides. Never advances on its own and never loops.
+/// Full-screen, tap-and-swipe story viewer: segmented progress, scrollable body for 200%
+/// system text, left/right tap zones + horizontal swipe, and TalkBack live announcements.
 class StoryViewer extends StatefulWidget {
   const StoryViewer({super.key, required this.decks, required this.start, required this.onAsk});
   final List<StoryDeck> decks;
@@ -125,109 +137,117 @@ class _StoryViewerState extends State<StoryViewer> {
     return Scaffold(
       backgroundColor: c.tintFor(d.tone),
       body: SafeArea(
-        child: Stack(children: [
-          Positioned.fill(
-            child: Row(children: [
-              Expanded(
-                child: GestureDetector(
-                  key: const ValueKey('story-back'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _back,
-                  child: Semantics(button: true, label: 'Previous', child: const SizedBox.expand()),
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragEnd: (details) {
+            final v = details.primaryVelocity ?? 0;
+            if (v < -240) {
+              _next();
+            } else if (v > 240) {
+              _back();
+            }
+          },
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // Header: progress bar + close button (focused first in TalkBack).
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
+              child: Row(children: [
+                Expanded(
+                  child: Semantics(
+                    label: '${d.title}, slide ${_slide + 1} of ${d.slides.length}',
+                    child: Row(key: const ValueKey('story-progress'), children: [
+                      for (var i = 0; i < d.slides.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 4),
+                        Expanded(
+                          child: Container(
+                            key: ValueKey('story-seg-$i-${i <= _slide ? 'on' : 'off'}'),
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: i <= _slide ? c.roseSolid : c.storyTrack.withValues(alpha: 0.45),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ]),
+                  ),
                 ),
-              ),
-              Expanded(
-                flex: 2,
-                child: GestureDetector(
-                  key: const ValueKey('story-next'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _next,
-                  child: Semantics(button: true, label: 'Next', child: const SizedBox.expand()),
+                IconButton(
+                  key: const ValueKey('story-close'),
+                  tooltip: 'Close',
+                  icon: Icon(Icons.close, color: c.ink),
+                  onPressed: () => Navigator.of(context).pop(),
                 ),
-              ),
-            ]),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
-            child: Row(children: [
-              Expanded(
-                child: Row(key: const ValueKey('story-progress'), children: [
-                  for (var i = 0; i < d.slides.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 4),
-                    Expanded(
-                      child: Container(
-                        key: ValueKey('story-seg-$i-${i <= _slide ? 'on' : 'off'}'),
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: i <= _slide ? c.roseSolid : c.line,
-                          borderRadius: BorderRadius.circular(2),
+              ]),
+            ),
+            // Scrollable content area with left/right translucent tap zones above it so
+            // both tapping to advance and vertical scrolling at 200% text scale work seamlessly.
+            Expanded(
+              child: Stack(children: [
+                Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(28, 16, 28, 24),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: AnimatedSwitcher(
+                        duration: reduce ? Duration.zero : const Duration(milliseconds: 200),
+                        child: Column(
+                          key: ValueKey('story-slide-$_deck-$_slide'),
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(d.title.toUpperCase(),
+                                style: TextStyle(fontSize: 13, letterSpacing: 1.2, fontWeight: FontWeight.w700, color: c.inkFor(d.tone))),
+                            const SizedBox(height: 12),
+                            Text(s.title, style: TextStyle(fontSize: 28, height: 1.15, fontWeight: FontWeight.w800, color: c.ink)),
+                            const SizedBox(height: 14),
+                            Text(s.body, style: TextStyle(fontSize: 18, height: 1.45, color: c.ink)),
+                          ],
                         ),
                       ),
                     ),
-                  ],
-                ]),
-              ),
-              IconButton(
-                key: const ValueKey('story-close'),
-                tooltip: 'Close',
-                icon: Icon(Icons.close, color: c.ink),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ]),
-          ),
-          Positioned(
-            left: 24,
-            right: 24,
-            top: 72,
-            child: IgnorePointer(
-              child: Text(d.title.toUpperCase(),
-                  style: TextStyle(fontSize: 13, letterSpacing: 1.2, fontWeight: FontWeight.w700, color: c.inkFor(d.tone))),
-            ),
-          ),
-          Align(
-            alignment: const Alignment(0, -0.1),
-            child: IgnorePointer(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 28),
-                child: AnimatedSwitcher(
-                  duration: reduce ? Duration.zero : const Duration(milliseconds: 200),
-                  child: Column(
-                    key: ValueKey('story-slide-$_deck-$_slide'),
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(s.title, style: TextStyle(fontSize: 28, height: 1.15, fontWeight: FontWeight.w800, color: c.ink)),
-                      const SizedBox(height: 14),
-                      Text(s.body, style: TextStyle(fontSize: 18, height: 1.45, color: c.ink)),
-                    ],
                   ),
                 ),
-              ),
-            ),
-          ),
-          if (_last)
-            Positioned(
-              left: 24,
-              right: 24,
-              bottom: 24,
-              child: FilledButton.icon(
-                key: const ValueKey('story-ask'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: c.roseSolid,
-                  foregroundColor: c.onRose,
-                  minimumSize: const Size.fromHeight(52),
-                  shape: const StadiumBorder(),
+                Positioned.fill(
+                  child: Row(children: [
+                    Expanded(
+                      child: GestureDetector(
+                        key: const ValueKey('story-back'),
+                        behavior: HitTestBehavior.translucent,
+                        onTap: _back,
+                        child: Semantics(button: true, label: 'Previous slide', child: const SizedBox.expand()),
+                      ),
+                    ),
+                    Expanded(
+                      flex: 2,
+                      child: GestureDetector(
+                        key: const ValueKey('story-next'),
+                        behavior: HitTestBehavior.translucent,
+                        onTap: _next,
+                        child: Semantics(button: true, label: 'Next slide', child: const SizedBox.expand()),
+                      ),
+                    ),
+                  ]),
                 ),
-                icon: const Icon(Icons.chat_bubble_outline),
-                label: const Text('Ask Laine more', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                onPressed: () {
-                  final q = d.askQuery;
-                  Navigator.of(context).pop();
-                  widget.onAsk(q);
-                },
-              ),
+              ]),
             ),
-        ]),
+            if (_last)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                child: PillButton(
+                  key: const ValueKey('story-ask'),
+                  label: 'Ask Laine more',
+                  icon: Icons.chat_bubble_outline,
+                  big: true,
+                  onPressed: () {
+                    final q = d.askQuery;
+                    Navigator.of(context).pop();
+                    widget.onAsk(q);
+                  },
+                ),
+              ),
+          ]),
+        ),
       ),
     );
   }

@@ -89,12 +89,84 @@ class LaineCard extends StatelessWidget {
   }
 }
 
+/// Displays a calm floating toast with an optional Undo/action button.
+void showLaineToast(BuildContext context, String message, {String? actionLabel, VoidCallback? onAction}) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  if (messenger == null) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      content: Text(message),
+      duration: Duration(seconds: actionLabel != null ? 4 : 2),
+      action: actionLabel != null && onAction != null ? SnackBarAction(label: actionLabel, onPressed: onAction) : null,
+    ));
+}
+
+/// Keyboard & Switch Access focus wrapper: renders a crisp 2 px Rosewood outline when focused
+/// via keyboard or switch navigation, and invokes [onActivate] on Enter / Space.
+class LaineFocusable extends StatefulWidget {
+  const LaineFocusable({
+    super.key,
+    required this.child,
+    this.onActivate,
+    this.borderRadius = const BorderRadius.all(Radius.circular(999)),
+    this.enabled = true,
+  });
+
+  final Widget child;
+  final VoidCallback? onActivate;
+  final BorderRadius borderRadius;
+  final bool enabled;
+
+  @override
+  State<LaineFocusable> createState() => _LaineFocusableState();
+}
+
+class _LaineFocusableState extends State<LaineFocusable> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final canAct = widget.enabled && widget.onActivate != null;
+    return FocusableActionDetector(
+      enabled: canAct,
+      onShowFocusHighlight: (v) {
+        if (_focused != v && mounted) setState(() => _focused = v);
+      },
+      shortcuts: const {
+        SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+        SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+      },
+      actions: {
+        ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
+          if (canAct) {
+            tapFeedback();
+            widget.onActivate!();
+          }
+          return null;
+        }),
+      },
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: widget.borderRadius,
+          border: _focused ? Border.all(color: context.laine.roseSolid, width: 2) : null,
+        ),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
 class CardTitle extends StatelessWidget {
-  const CardTitle(this.text, {super.key, this.icon, this.tone = Tone.rose, this.sub});
+  const CardTitle(this.text, {super.key, this.icon, this.tone = Tone.rose, this.sub, this.tinted = false});
   final String text;
   final IconData? icon;
   final Tone tone;
   final String? sub;
+
+  /// Set true when placed inside a tinted [LaineCard] so the icon medallion uses [LaineColors.card].
+  final bool tinted;
 
   @override
   Widget build(BuildContext context) {
@@ -108,7 +180,7 @@ class CardTitle extends StatelessWidget {
             Container(
               width: 32,
               height: 32,
-              decoration: BoxDecoration(color: c.card, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: tinted ? c.card : c.tintFor(tone), shape: BoxShape.circle),
               child: Icon(icon, size: 18, color: c.inkFor(tone)),
             ),
             const SizedBox(width: 10),
@@ -130,7 +202,8 @@ class CardTitle extends StatelessWidget {
 
 enum PillKind { solid, line, sage }
 
-/// Pill-shaped button with a 48 px minimum height and a short press-scale (Transform only).
+/// Pill-shaped button with a 48 px minimum height, disabled state, keyboard focus ring,
+/// and a short press-scale (Transform only).
 class PillButton extends StatefulWidget {
   const PillButton({
     super.key,
@@ -163,60 +236,68 @@ class _PillButtonState extends State<PillButton> {
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
-    final (bg, fg, border) = switch (widget.kind) {
-      PillKind.solid => (c.roseSolid, c.onRose, c.roseSolid),
-      PillKind.sage => (c.sageSolid, c.onSage, c.sageSolid),
-      PillKind.line => (c.card, c.ink, c.line),
-    };
+    final enabled = widget.onPressed != null;
+    final (bg, fg, border) = enabled
+        ? switch (widget.kind) {
+            PillKind.solid => (c.roseSolid, c.onRose, c.roseSolid),
+            PillKind.sage => (c.sageSolid, c.onSage, c.sageSolid),
+            PillKind.line => (c.card, c.ink, c.line),
+          }
+        : (c.track, c.mute, c.line);
     return Semantics(
       button: true,
+      enabled: enabled,
       label: widget.semanticsLabel ?? widget.label,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _down = true),
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: (_) => setState(() => _down = false),
-        onTap: widget.onPressed == null
-            ? null
-            : () {
-                tapFeedback();
-                widget.onPressed!();
-              },
-        child: AnimatedScale(
-          scale: _down ? 0.97 : 1,
-          duration: context.motion(180),
-          curve: Curves.easeOut,
-          child: Container(
-            constraints: BoxConstraints(minHeight: widget.big ? 52 : 48),
-            padding: EdgeInsets.symmetric(horizontal: widget.big ? 36 : 20, vertical: 10),
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: border),
-              boxShadow: widget.big && widget.kind == PillKind.solid
-                  ? [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 4))]
-                  : null,
+      child: LaineFocusable(
+        enabled: enabled,
+        onActivate: widget.onPressed,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: enabled ? (_) => setState(() => _down = true) : null,
+          onTapCancel: enabled ? () => setState(() => _down = false) : null,
+          onTapUp: enabled ? (_) => setState(() => _down = false) : null,
+          onTap: enabled
+              ? () {
+                  tapFeedback();
+                  widget.onPressed!();
+                }
+              : null,
+          child: AnimatedScale(
+            scale: enabled && _down ? 0.97 : 1,
+            duration: context.motion(180),
+            curve: Curves.easeOut,
+            child: Container(
+              constraints: BoxConstraints(minHeight: widget.big ? 52 : 48),
+              padding: EdgeInsets.symmetric(horizontal: widget.big ? 36 : 20, vertical: 10),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: border),
+                boxShadow: enabled && widget.big && widget.kind == PillKind.solid
+                    ? [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 4))]
+                    : null,
+              ),
+              // Works both in bounded parents (the label wraps) and in a Row's unbounded slot.
+              child: LayoutBuilder(builder: (context, box) {
+                final text = Text(
+                  widget.label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: fg, fontSize: widget.big ? 17 : 15, fontWeight: FontWeight.w700),
+                );
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (widget.leading != null)
+                      ...[widget.leading!, const SizedBox(width: 6)]
+                    else if (widget.icon != null)
+                      ...[Icon(widget.icon, size: 18, color: fg), const SizedBox(width: 6)],
+                    if (box.hasBoundedWidth) Flexible(child: text) else text,
+                  ],
+                );
+              }),
             ),
-            // Works both in bounded parents (the label wraps) and in a Row's unbounded slot.
-            child: LayoutBuilder(builder: (context, box) {
-              final text = Text(
-                widget.label,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: fg, fontSize: widget.big ? 17 : 15, fontWeight: FontWeight.w700),
-              );
-              return Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (widget.leading != null)
-                    ...[widget.leading!, const SizedBox(width: 6)]
-                  else if (widget.icon != null)
-                    ...[Icon(widget.icon, size: 18, color: fg), const SizedBox(width: 6)],
-                  if (box.hasBoundedWidth) Flexible(child: text) else text,
-                ],
-              );
-            }),
           ),
         ),
       ),
@@ -224,25 +305,43 @@ class _PillButtonState extends State<PillButton> {
   }
 }
 
-/// A 48 × 48 round icon button.
+/// A 48 × 48 round icon button with disabled state, tactile press scale, and keyboard focus.
 class RoundIconButton extends StatelessWidget {
   const RoundIconButton({super.key, required this.icon, required this.label, required this.onPressed, this.color});
   final IconData icon;
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final Color? color;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: label,
-        excludeSemantics: true,
-        child: InkResponse(
-          onTap: onPressed,
-          radius: 24,
-          child: SizedBox(width: 48, height: 48, child: Icon(icon, size: 22, color: color ?? context.laine.ink)),
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    final enabled = onPressed != null;
+    final effectiveColor = enabled ? (color ?? c.ink) : c.mute.withValues(alpha: 0.45);
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      excludeSemantics: true,
+      child: LaineFocusable(
+        enabled: enabled,
+        onActivate: onPressed,
+        child: PressScale(
+          enabled: enabled,
+          child: InkResponse(
+            onTap: enabled
+                ? () {
+                    tapFeedback();
+                    onPressed!();
+                  }
+                : null,
+            radius: 24,
+            child: SizedBox(width: 48, height: 48, child: Icon(icon, size: 22, color: effectiveColor)),
+          ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// Circular close button for sheet headers (48 × 48 tap target).
@@ -253,23 +352,32 @@ class SheetCloseButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
+    final handler = onPressed ?? () => Navigator.of(context).maybePop();
     return Semantics(
       button: true,
       label: 'Close',
       excludeSemantics: true,
-      child: GestureDetector(
-        key: const ValueKey('sheet-close'),
-        behavior: HitTestBehavior.opaque,
-        onTap: onPressed ?? () => Navigator.of(context).maybePop(),
-        child: SizedBox(
-          width: 48,
-          height: 48,
-          child: Center(
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(color: c.card, shape: BoxShape.circle, border: Border.all(color: c.line)),
-              child: Icon(Icons.close, size: 20, color: c.ink),
+      child: LaineFocusable(
+        onActivate: handler,
+        child: PressScale(
+          child: GestureDetector(
+            key: const ValueKey('sheet-close'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              tapFeedback();
+              handler();
+            },
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Center(
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(color: c.card, shape: BoxShape.circle, border: Border.all(color: c.line)),
+                  child: Icon(Icons.close, size: 20, color: c.ink),
+                ),
+              ),
             ),
           ),
         ),
@@ -280,10 +388,11 @@ class SheetCloseButton extends StatelessWidget {
 
 /// Solid sheet header: grab handle, title and a close button. Never translucent.
 class SheetHeader extends StatelessWidget {
-  const SheetHeader({super.key, required this.title, this.leading, this.bottom});
+  const SheetHeader({super.key, required this.title, this.leading, this.bottom, this.onClose});
   final String title;
   final Widget? leading;
   final Widget? bottom;
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -295,7 +404,7 @@ class SheetHeader extends StatelessWidget {
         Container(
           width: 40,
           height: 5,
-          decoration: BoxDecoration(color: c.line, borderRadius: BorderRadius.circular(999)),
+          decoration: BoxDecoration(color: c.inputBorder.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(999)),
         ),
         const SizedBox(height: 6),
         Row(children: [
@@ -309,7 +418,7 @@ class SheetHeader extends StatelessWidget {
                     style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: c.ink)),
               ),
             ),
-          const SheetCloseButton(),
+          SheetCloseButton(onPressed: onClose),
         ]),
         if (bottom != null) ...[const SizedBox(height: 8), bottom!],
       ]),
@@ -430,7 +539,7 @@ Future<T?> showLaineRawSheet<T>(BuildContext context, {required WidgetBuilder bu
   );
 }
 
-/// Pill-shaped toggle chip (44 px minimum height).
+/// Pill-shaped toggle chip (48 px minimum height) with keyboard focus ring.
 class LaineChip extends StatelessWidget {
   const LaineChip({super.key, required this.label, required this.on, required this.onTap, this.tone});
   final String label;
@@ -458,28 +567,31 @@ class LaineChip extends StatelessWidget {
       selected: on,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          tapFeedback();
-          onTap();
-        },
-        child: PressScale(
-          child: AnimatedContainer(
-          duration: context.motion(180),
-          // Vertical padding (not alignment) keeps the label centred at the 48 dp minimum
-          // without making the chip stretch inside a Wrap.
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: on ? solid : c.card,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: on ? solid : c.line),
-          ),
-          child: Text(label,
-              maxLines: 2,
-              softWrap: true,
-              style: TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w600, color: on ? onColor : c.ink)),
+      child: LaineFocusable(
+        onActivate: onTap,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            tapFeedback();
+            onTap();
+          },
+          child: PressScale(
+            child: AnimatedContainer(
+              duration: context.motion(180),
+              // Vertical padding (not alignment) keeps the label centred at the 48 dp minimum
+              // without making the chip stretch inside a Wrap.
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: on ? solid : c.card,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: on ? solid : c.line),
+              ),
+              child: Text(label,
+                  maxLines: 2,
+                  softWrap: true,
+                  style: TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w600, color: on ? onColor : c.ink)),
+            ),
           ),
         ),
       ),
@@ -517,7 +629,7 @@ class LaineSwitchRow extends StatelessWidget {
 }
 
 /// Sleek, borderless Silk Rosewood pill switch: Rosewood track when on, soft plum when off,
-/// crisp porcelain thumb, no dark outline.
+/// high-contrast thumb (>=4.4:1 in both states across Dawn and Dusk), no dark outline.
 class SilkSwitch extends StatelessWidget {
   const SilkSwitch({super.key, required this.value, this.onChanged});
   final bool value;
@@ -534,7 +646,7 @@ class SilkSwitch extends StatelessWidget {
               tapFeedback();
               onChanged!(v);
             },
-      thumbColor: WidgetStatePropertyAll(k.thumb),
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.activeThumb : k.inactiveThumb),
       trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.activeTrack : k.inactiveTrack),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       trackOutlineWidth: const WidgetStatePropertyAll(0),
