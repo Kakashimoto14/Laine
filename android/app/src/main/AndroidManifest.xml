@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Network access exists ONLY for the isolated in-app updater (AppUpdater.kt), which may
-         reach github.com and GitHub's release-asset hosts and nothing else. Health data never
-         leaves the phone. CI fails the build if network APIs appear in any other source file. -->
+    <!-- Network access exists ONLY for the isolated in-app updater (AppUpdater.kt) and the
+         opt-in end-to-end encrypted Partner Mode relay (PartnerRelay.kt). CI fails the build
+         if network APIs appear in any other source file. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Local reminders: shown only when the user turns a reminder on; rescheduled after reboot. -->
@@ -16,7 +16,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
-            android:exported="true"
+            android:exported="false"
             android:launchMode="singleTop"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"

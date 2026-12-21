@@ -392,7 +392,7 @@ class LaineRepository {
 
   // ---- Encrypted backup snapshot ------------------------------------------
 
-  static const int snapshotSchema = 4;
+  static const int snapshotSchema = 6;
 
   /// Everything in this vault as plain JSON-ready maps (for the encrypted .laine backup).
   Future<Map<String, Object?>> exportVault() async {
@@ -421,7 +421,8 @@ class LaineRepository {
   /// Replaces this vault's contents with [snapshot]. Every row is parsed before anything is
   /// deleted, and the swap is one transaction, so a bad snapshot never changes current data.
   Future<void> importVault(Map<String, Object?> snapshot) async {
-    if ((snapshot['schema'] as num? ?? 0) > snapshotSchema) throw const FormatException('Newer backup schema');
+    final schema = (snapshot['schema'] as num?)?.toInt() ?? 0;
+    if (schema < 1 || schema > snapshotSchema) throw const FormatException('Unsupported backup schema');
     final t = (snapshot['tables'] as Map).cast<String, Object?>();
     List<Map<String, dynamic>> list(String k) =>
         ((t[k] as List?) ?? const []).map((e) => (e as Map).cast<String, dynamic>()).toList();
@@ -471,23 +472,29 @@ class LaineRepository {
   /// and adds period starts that are not within a week of one already logged.
   Future<ImportResult> importHistory(HistoryImport plan) => db.transaction(() async {
         final snap = await load();
+        final existingDayRows = {for (final r in await db.select(db.dayLogs).get()) r.day};
         var newDays = 0, merged = 0;
         for (final d in plan.days.values) {
           final existing = snap.logs[d.day];
           final note = d.notes.isEmpty ? null : 'From Flo: ${d.notes.join(' · ')}';
-          if (existing == null) {
+          if (!existingDayRows.contains(d.day)) {
             await db.into(db.dayLogs).insert(DayLogsCompanion.insert(
                   day: d.day,
                   flow: Value(d.flow.name),
                   discharge: Value(d.discharge),
                   note: Value(note),
                 ));
-            newDays++;
+            existingDayRows.add(d.day);
+            if (existing == null) {
+              newDays++;
+            } else {
+              merged++;
+            }
           } else {
             await (db.update(db.dayLogs)..where((t) => t.day.equals(d.day))).write(DayLogsCompanion(
-              flow: existing.flow == FlowLevel.none && d.flow != FlowLevel.none ? Value(d.flow.name) : const Value.absent(),
-              discharge: existing.discharge == null && d.discharge != null ? Value(d.discharge) : const Value.absent(),
-              note: (existing.note == null || existing.note!.trim().isEmpty) && note != null ? Value(note) : const Value.absent(),
+              flow: (existing == null || existing.flow == FlowLevel.none) && d.flow != FlowLevel.none ? Value(d.flow.name) : const Value.absent(),
+              discharge: existing?.discharge == null && d.discharge != null ? Value(d.discharge) : const Value.absent(),
+              note: (existing?.note == null || existing!.note!.trim().isEmpty) && note != null ? Value(note) : const Value.absent(),
               updatedAt: Value(DateTime.now()),
             ));
             merged++;

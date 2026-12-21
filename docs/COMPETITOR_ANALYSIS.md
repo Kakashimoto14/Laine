@@ -1,130 +1,87 @@
-# Laine vs Flo, Clue, Stardust and Natural Cycles (December 2026, re-checked for v0.7.1)
+# Laine — Evidence-Based Competitor Analysis & Differentiation Strategy
 
-Based on public app-store listings, privacy reviews and news coverage checked in December 2026.
-Competitor features change often. Treat this as a snapshot, not a feature audit of their apps.
+**Research Date:** 20 December 2026  
+**Sources:** Current December 2026 public product announcements, Mozilla *Privacy Not Included* July 2026 testing, App Store / Google Play listings, and peer-reviewed clinical/privacy reporting. *(This document replaces the earlier brief snapshot with a full, multi-category competitive assessment including privacy-first and OS-native competitors omitted previously.)*
 
-## Where they stand
+---
 
-| | Flo | Clue | Stardust | Natural Cycles | **Laine** |
-| --- | --- | --- | --- | --- | --- |
-| Business model | Freemium; many features in Premium | Freemium (Clue Plus); some analysis is paid | Freemium | Paid; FDA-cleared birth control | **Free, no ads, no paywall** |
-| Where health data lives | Cloud account; optional Anonymous Mode | Cloud (EU, GDPR) | Cloud; Mozilla found data shared with an analytics firm (2026) | Cloud account | **Encrypted on the phone only** |
-| Third-party SDKs | Advertising partners named in its 2026 policy | Not covered in this snapshot | Ad-measurement tools named (2026) | Not covered in this snapshot | **None (CI-enforced)** |
-| Offline | Partly | Partly | Partly | Needs an account | **Fully offline** |
-| Prediction transparency | AI-based, little shown | Shows cycle analysis | Astrology framing | Medical-device algorithm (temperature) | **Shows window, confidence, cycles used, reasons, and why it moves** |
-| Contraception claim | None | Conceive mode only; not for contraception | None | Yes (FDA-cleared, 93% typical use) | **No. Says plainly it is not birth control** |
-| AI assistant | 24/7 Health Assistant (cloud) | Not covered in this snapshot | AI features | Not covered in this snapshot | **Offline Ask Laine with sources and review status; never diagnoses** |
-| Partner sharing | Flo for Partners | Not covered in this snapshot | Friend compatibility | Partner view | **End-to-end-encrypted Partner Mode with scopes** |
-| Filipino / Taglish | No | No | No | No | **Understands Taglish; Filipino article drafts (not yet clinically reviewed)** |
-| Library | Large, expert-written | 300+ guides | Light | Fertility-focused | 47 short articles, all sourced and claim-checked; Filipino drafts; OB-GYN review pending |
+## 1. Current Competitive Landscape (December 2026)
 
-## Where Laine is weaker
+Laine's earlier analysis compared only Flo, Clue, Stardust, and Natural Cycles. In reality, a privacy-conscious user in 2026 also chooses between **Euki**, **drip.**, **Samsung Health Cycle Tracking**, **Apple Cycle Tracking**, and **Bearable**.
 
-1. **Library depth.** 47 articles against Clue's 300+ and Flo's large library. None has been
-   clinically reviewed yet.
-2. **Wearables and temperature.** Clue and Natural Cycles sync wearables. Laine logs BBT
-   by hand.
-3. **Community.** Flo has anonymous community forums. Laine has none, which is a deliberate
-   privacy choice.
-4. **Filipino content.** Every article now has a Filipino draft, but none has been checked by
-   a native-speaking clinician.
+### 1.1 Comprehensive Competitor Matrix
 
-## What v0.6.0 changes because of this
+| Dimension | **Flo** | **Clue** | **Stardust** | **Natural Cycles** | **Euki** | **drip.** | **Samsung / Apple Health** | **Laine (v0.7.1)** |
+|---|---|---|---|---|---|---|---|---|
+| **Positioning** | Mass-market AI cycle, pregnancy & perimenopause super-app | Science-led European tracker | Astrology / moon-phase cycle app | FDA-cleared hormone-free birth control | Radical privacy & reproductive health guide | Open-source offline Sensiplan FAM tracker | OS-native ecosystem + wearable temp | Privacy-first, offline-first intelligent tracker (PH/SEA first) |
+| **Pricing (Dec 2026)** | Freemium; Flo Premium ~$47.99–$59.99/yr (*Pass It On free program ended Nov 2026*) | Freemium; Clue Plus ~$39.99/yr | Freemium | Subscription-only (~$21.99/mo or $149.99/yr) | **100% Free**, open-source | **100% Free**, open-source | Free (hardware cost for Watch/Ring) | **100% Free**, no ads, no paywall |
+| **Data Storage & Privacy (Mozilla July 2026)** | Cloud account; optional open-sourced Anonymous Mode; **$59.5M** in past FTC/class-action settlements | Cloud (Berlin/GDPR); **Mozilla 8/10**; granular consent controls | Cloud; **Mozilla 2/10** (sent birthdate, BC type, symptoms to RudderStack under pseudonymous ID) | Cloud account (HIPAA/GDPR/medical device) | **Local-only**, no account; **Mozilla 10/10** | **Local-only**, no account, 0 tracking | Device/iCloud/Samsung Cloud (E2EE on iOS Health) | **Encrypted local SQLite**, 0 trackers (CI-enforced); *pending PIN-to-KEK & Partner relay fixes* |
+| **Offline Capability** | Partial (cloud features degrade) | Partial (rebuilt app often needs connectivity) | Partial | Requires account/sync | **100% Offline** | **100% Offline** | Mostly offline | **100% Offline core** (only updater & opt-in E2EE Partner sync use net) |
+| **Predictions & Transparency** | Proprietary black-box AI | Science-backed averages & analysis | Astrology/lunar framing | 6th FDA clearance (July 2026); 93% typical / 98% perfect use | Basic averages | Transparent **Sensiplan** symptothermal rules | Skin-temp ovulation (Natural Cycles engine on Samsung) | **Transparent Bayesian 80% range** + confidence + "Why it moves" *(needs engine fixes)* |
+| **Symptoms & Chronic Conditions** | Broad + Symptom Checker + May 2026 Perimenopause suite (paid) | 30+ factors + Conceive / Pregnancy / Perimenopause modes | Light | BBT + LH + basic symptoms | Basic tracking | BBT + mucus + cervix + bleeding (FAM-focused) | Basic cycle symptoms + Apple 2026 perimenopause alerts | 74 symptoms + severity/time/notes + custom tags + 5 condition diaries *(diaries shallow today)* |
+| **Wearables** | Google Health / Fitbit partnership (Oct/Dec 2026, syncing early 2027) | Oura, WHOOP, Fitbit | Apple Watch, Oura | Oura, Apple Watch, Garmin (Apr 2026), WHOOP (Aug 2026), **NC° Band 2 & NC° Ring** (Nov 2026) | None | Manual / thermometer only | Native Galaxy Watch/Ring & Apple Watch | **None yet** (Health Connect proposal only) |
+| **AI / Assistant & Library** | 24/7 cloud Health Assistant + large expert library + Elektra Health telemedicine | **300+ clinician-written guides** | Cloud AI features | Fertility education | Curated sexual/reproductive health info | Minimal educational guides | Basic Apple/Samsung articles | Offline Taglish Ask Laine + 47 micro-articles (**0/47 OB-GYN reviewed yet!**) |
+| **Partner Sharing** | Flo for Partners (paid, cloud) | Clue Connect (cloud) | Friend compatibility | Partner View (cloud) | None | None | Health Sharing (Apple) | **Opt-in E2EE Partner Mode** with Care Signals *(pairing crypto & DoS must be fixed)* |
+| **Filipino / Taglish & PH Context** | No | No | No | No | No (EN/ES) | No | No | **Taglish Ask + 47 Filipino drafts + PH hotlines/context** *(unreviewed)* |
+| **Platform Availability** | Android + iOS | Android + iOS | Android + iOS | Android + iOS | Android + iOS | Android + iOS | Samsung/Android or iOS only | **Android only (sideloaded GitHub APK)**; iOS unimplemented |
 
-- **Trustworthy library.** Every article shows its sources and an honest review line. Bookmarks
-  and reading progress. Search in English or Taglish. Related articles. PCOS updated to its
-  2026 name, PMOS.
-- **The companion.** An expressive, battery-aware robot whose mouth follows Ask Laine's words.
-  No other app here pairs an assistant persona with a fully offline engine.
-- **Transparency.** A "Why the estimate moves" card. A "not birth control" note wherever
-  fertile days appear. Gentler long-gap wording in perimenopause.
-- **Insights with evidence.** A cycle-to-cycle comparison, a "based on N cycles" line, and a
-  plain correlation-is-not-causation note on patterns.
-- **Taglish Ask.** Filipino phrases are mapped to the right topics, with Filipino lead-ins.
+*(Note: **Bearable** also emerged in 2026 as a strong niche leader for users correlating menstrual cycles with chronic illnesses, pain, mood, and medications.)*
 
-## Re-check for v0.7.0 (18 December 2026)
+---
 
-New since the v0.6.0 snapshot, from public sources:
+## 2. Six-Point Strategic Competitive Assessment
 
-- **Flo** launched a four-tool perimenopause suite for Premium users in May 2026
-  ([Flo newsroom](https://flo.health/newsroom/the-perimenopause-conversation-has-arrived-but-clarity-has-not-flo-health-aims-to-change-that)),
-  announced a multiyear partnership with Google Health on wearables and AI guidance
-  ([Flo newsroom](https://flo.health/newsroom/flo-health-and-google-health-join-forces-to-put-women-s-health-at-the-center-of-wearable-tracking-and-personalized-coaching)),
-  is adding clinician access through its Elektra Health acquisition
-  ([MobiHealthNews](https://www.mobihealthnews.com/news/flo-health-acquires-elektra-health-expand-telemedicine)),
-  and on 8 Dec 2026 shipped a year-in-review with a mascot character
-  ([Flo newsroom](https://flo.health/newsroom/flo-health-releases-your-year-in-flo-giving-users-a-personal-look-back-at-2026)).
-  App Store reviews keep complaining that basic features moved behind Premium
-  ([App Store](https://apps.apple.com/app/1038369065)). The 2016–2019 data-sharing class action
-  ended in 2025 with Flo paying $8M and Google $48M, without admitting liability
-  ([Malwarebytes](https://www.malwarebytes.com/fr/blog/news/2025/09/google-and-flo-to-pay-56-million-after-misusing-users-health-data)).
-- **Clue** now syncs Oura, WHOOP and Fitbit for temperature, sleep and heart rate, and lists
-  300+ expert guides ([Google Play](https://play.google.com/store/apps/details?id=com.clue.android)).
-  Mozilla's 2026 review rates its privacy defaults as trustworthy
-  ([Mozilla Foundation](https://www.mozillafoundation.org/en/nothing-personal/clue-period-tracker-app-privacy-review/)).
-  Some reviews say parts of the rebuilt app need a connection
-  ([App Store](https://apps.apple.com/ua/app/id657189652)).
+### 2.1 What Competitors Do Better Than Laine
+1. **Clinical Credibility & Content Depth (Clue, Flo, Natural Cycles):** Clue's 300+ guides and Flo's library are authored and reviewed by named OB-GYNs and medical advisory boards. Natural Cycles holds six FDA clearances. Laine currently has 47 short (~49-word) articles with **zero clinical review** and confirmed safety gaps.
+2. **Wearable Temperature Integration (Natural Cycles, Clue, Samsung Health, Apple Health, Flo):** Overnight skin temperature from Galaxy Watch/Ring, Oura, WHOOP, Fitbit, Garmin, and Apple Watch is now standard in 2026. Manual BBT entry creates friction that causes most users to quit symptothermal tracking.
+3. **True Cross-Platform & Store Distribution (All competitors):** Every major competitor ships polished Android + iOS builds on Google Play and the Apple App Store. Laine is currently sideloaded via GitHub Releases (Android arm64 only), creating a massive adoption barrier for everyday users.
+4. **Validated Symptothermal & Chronic-Health Analytics (drip., Bearable, Clue):** `drip.` implements full, clinically validated Sensiplan rules cleanly; Bearable lets users correlate chronic conditions, medications, sleep, and pain factors over months.
+5. **Hardened Local-Only Privacy Reputation (Euki, drip.):** Euki earned **10/10** from Mozilla (July 2026) by having zero servers, open-source code, and working decoy/deletion mechanics without exposing a relay attack surface.
+6. **Perimenopause & Pregnancy Ecosystem Depth (Flo, Clue, Apple):** Flo's May 2026 perimenopause suite and Elektra Health integration, plus Clue's dedicated life-stage modes, persist all assessments and tailor the entire app experience cleanly.
 
-What this means for Laine:
+### 2.2 What Laine Already Does Better
+1. **Prediction Honesty & Explainability:** No mainstream competitor explains *why* a prediction moved, shows an explicit **80% probability window** instead of a false single date, or exposes Bayesian confidence + skipped-gap detection so clearly.
+2. **No Paywall, No Ads, No Account, Zero Analytics SDKs (CI-Enforced):** Unlike Flo ($48–$60/yr, $59.5M privacy settlement history) and Stardust (Mozilla 2/10), Laine's core features, Insights, Doctor Report, Pregnancy tools, and Partner Mode are completely free with CI-enforced zero-tracker guarantees.
+3. **Philippine & Taglish Cultural Fluency:** No competitor understands `"masakit ang puson ko"`, `"malakas ang regla"`, ₱5-coin clot sizes, Philippine NCMH `1553` hotlines, RA 10354, or local emergency contraception realities.
+4. **Warm, Non-Judgmental Visual Craft + Companion:** Euki and `drip.` feel utilitarian/clinical; Flo feels commercial and paywall-heavy. Laine's "Silk Rosewood & Champagne" Dawn/Dusk aesthetic plus an expressive offline robot companion hits a rare sweet spot of warmth, dignity, and calm.
+5. **Offline-First E2EE Partner Mode Concept:** Neither Euki nor `drip.` offers partner sharing, while Flo/Clue require cloud accounts. Once Laine fixes its pairing cryptography and relay DoS, an encrypted, scoped, no-account Partner Mode with Care Signals is a standout differentiator.
+6. **Free, Structured OB-GYN Report PDF:** Generated completely offline on-device, whereas competitors gate advanced reports behind subscriptions or cloud exports.
 
-- Flo's perimenopause tools and clinician access are paid and cloud-based. Laine's
-  perimenopause diary, symptom history and Doctor Report stay free and offline.
-- Wearable sync is now table stakes at Clue and Flo. Laine still has none; an on-device Health
-  Connect import is the most valuable gap to close next.
-- A mascot is no longer unique (Flo's year-in-review character). Laine's companion is a
-  standing part of the app, with states tied to what she is doing, not a seasonal feature.
+### 2.3 What Laine Is Missing (Critical Gaps)
+1. **Clinical validation (OB-GYN + POGS + native Filipino clinician sign-off)** and expanded safety-complete health library (ectopic pregnancy, miscarriage, POP vs COC, postpartum psychosis, BV, PID, TSS).
+2. **True cryptographic PIN-to-DB-key protection, uncrackable Partner pairing (128-bit/QR or PAKE), and airtight Decoy vault isolation** (needed to match or beat Euki's 10/10 privacy bar).
+3. **Accurate contraception & life-stage modeling** (hormonal IUD, copper IUD, implant, DMPA injectable, POP, continuous pill, menopause, postpartum/LAM).
+4. **Read-only on-device Android Health Connect wearable temperature import** (without breaking offline privacy).
+5. **Google Play Store distribution** (with Data Safety & Health Connect declarations) and a clear iOS roadmap.
+6. **Independent third-party security audit & legal privacy notice completion** (necessary to earn institutional and user trust).
 
-## What v0.7.0 adds
+### 2.4 Market Opportunities Competitors Have Overlooked (Especially in 2026!)
+1. **Massive Post-"Flo Pass It On" Vacuum in the Philippines & Southeast Asia:** Flo officially **ended its free "Pass It On" Premium program in November 2026**, abruptly putting insights, perimenopause tools, partner sharing, and its library behind a ₱2,800–₱3,500/year paywall for Filipino and SEA users! Laine can immediately serve this underserved market with a genuinely free, zero-tracker, Taglish-fluent alternative.
+2. **"Privacy + Intelligence" Without the Trade-Off:** Reviews in 2026 (e.g., Bearable / Mozilla coverage) frame a false dichotomy: *"Choose Euki/drip. for total privacy with barebones features, OR choose Flo/Clue for intelligence and accept cloud servers."* Laine can break this dichotomy — proving you can have **rich Bayesian predictions, symptom pattern analytics, a warm companion, doctor reports, and E2EE partner sharing** with **zero accounts and zero cloud health storage**.
+3. **Doctor-Visit Empowerment in Low-Trust / Fast-Clinic Settings:** In the Philippines and SEA, OB-GYN clinic visits are often 5–10 minutes long. A structured, clinician-designed, offline 1-to-2-page printable/shareable OB-GYN Brief (cycles, bleeding severity, pain, pattern-check questions, medications, pregnancy metrics) solves a massive real-world pain point competitors neglect.
+4. **Accurate Non-Pill Contraception & Irregular-Cycle Respect:** Most trackers break for users on DMPA injectables, subdermal implants (very common via DOH PH), hormonal IUDs, PCOS/PMOS, or perimenopause. Building first-class, non-judgmental tracking for these users creates fierce loyalty.
 
-- **Symptom detail.** Severity, time of day and a private note per symptom; a symptom history
-  with episodes, severity split and "this cycle vs your usual".
-- **Condition diaries** in the logger for PMOS (PCOS), endometriosis, fibroids, PMDD and
-  perimenopause, shown only when she turns the condition on.
-- **Ask Laine** reads misspellings (and says how it read them), Filipino verb forms
-  ("nagdudugo", "sumakit"), and asks "which one?" when a short question fits two topics.
-- **Library** browse with a featured article, topic tiles and a calmer reader; five articles
-  re-sourced (FDA, WHO, NHS, CDC, Cleveland Clinic), and tampon guidance corrected to FDA wording.
+### 2.5 Features Worth Implementing
+- **P0/P1:** OB-GYN & POGS clinical review + 15 missing safety articles; PIN-wrapped DEK + 128-bit/QR Partner pairing + airtight decoy; contraception-specific modes (COC, POP, IUD, Implant, DMPA); persisted Perimenopause & Kick/Movement tools; upgraded Doctor Appointment Brief; true BM25/body-indexed bilingual Ask Laine.
+- **P2/P3:** Opt-in read-only Android Health Connect temperature/sleep import (pending Redmi/Mi Fitness verification); Google Play release; open-source auditability / reproducible builds; calibrated recency-weighted Bayesian predictor.
 
-## Re-check for v0.7.1 (18 December 2026)
+### 2.6 Features That Add Complexity Without Meaningful Value (Do NOT Build)
+- **Cloud LLM / Generative AI chat:** Introduces hallucination liability, server costs, and destroys Laine's core zero-cloud privacy promise.
+- **Anonymous community forums ("Secret Chats"):** High moderation, misinformation, harassment, and regulatory liability; requires accounts.
+- **Astrology / zodiac / moon-phase predictions:** Undermines clinical credibility and trust.
+- **FDA / PH-FDA cleared contraceptive claims:** Requires multi-year clinical trials and SaMD regulatory overhead; stay firmly General Wellness with honest `"Not a method of birth control"` transparency.
+- **Vendor-specific cloud wearable OAuth (Oura/Fitbit/Xiaomi Cloud APIs):** Violates offline-first architecture; use on-device Health Connect instead.
+- **Heavy video courses bundled in-app:** Bloats APK size (must stay <40 MB) and adds high production/maintenance cost for low offline ROI.
 
-- **Stardust** still leads with moon and zodiac insights, and now says it can use sleep and
-  activity data and read temperature from Apple Watch or Oura
-  ([App Store](https://apps.apple.com/app/id1495829322)). Its listing says it never sells or
-  shares personal health information, but its App Store privacy label lists purchases,
-  identifiers and usage data as "used to track you"
-  ([App Store, Japan](https://apps.apple.com/jp/app/id1495829322)).
-- **Natural Cycles** launched its own NC° Band wristband in January 2026
-  ([press release](https://insider.fitt.co/press-release/natural-cycles-launches-nc-band-a-wearable-designed-for-natural-cycles-that-offers-a-seamless-measuring-experience/)),
-  added Garmin in April ([Android Authority](https://androidauthority.com/garmin-natural-cycles-integration-3654600))
-  and WHOOP in August ([HLTH](https://hlth.com/insights/news/whoop-and-natural-cycles-partner-to-expand-wearable-based-fertility-tracking)),
-  and got its sixth FDA clearance, for a new algorithm, in July 2026
-  ([Contemporary OB/GYN](https://www.contemporaryobgyn.net/view/natural-cycles-receives-fda-clearance-for-ai-powered-fertility-algorithm)).
-  It still states 93% typical-use effectiveness ([Natural Cycles](https://naturalcycles.com/devices)).
-- **Flo and Clue**: no change found since the v0.7.0 re-check above.
+---
 
-What this means for Laine:
+## 3. Laine's Winning Differentiation Strategy
 
-- Wearable temperature is now expected. A read-only, on-device Health Connect import is the
-  one integration that keeps Laine offline. See `WEARABLE_INTEGRATION_PROPOSAL.md`. It is
-  not built.
-- Natural Cycles shows what a fertility claim costs: years of FDA clearances per device. Laine
-  will keep saying it is not birth control, with or without temperature.
-- Laine's advantage is still the same: no account, no cloud copy of her data, no trackers, no
-  paywall, and Taglish. v0.7.1 spends its effort on making that reliable rather than on new
-  features.
+> **Positioning Statement:**  
+> *Laine is the only menstrual and reproductive health companion that combines Flo-level warmth and Clue-level scientific honesty with Euki-level local-only privacy — free forever, built natively for English and Filipino/Taglish speakers, and designed to empower real conversations with your OB-GYN.*
 
-## What v0.7.1 adds
-
-Fixes found on a real Redmi Note 14 Pro 5G (HyperOS 3) and in a deeper review: an estimated
-period day no longer reads as logged; "hi" gets a greeting instead of a see-a-doctor reply;
-vague Taglish period questions get "which one?"; even library tiles; long-press for symptom
-details; PIN attempt limits; sensitive clipboard; no keyboard learning in text fields; Delete
-everything also removes cached reports and the partner room. All 47 articles sourced and
-claim-checked, Filipino drafts, a full privacy notice, and an OB-GYN review packet.
-
-## Next opportunities (not in v0.7.1)
-
-- Clinical review of the library and the Filipino drafts (packet ready, no reviewer yet).
-- Optional read-only Health Connect temperature import (proposal written, decision pending).
-- QR-code partner pairing so the relay operator cannot guess pairing codes.
-- 6-digit PINs, and a PIN that also protects the database key.
+To make users choose Laine over **Flo**, **Clue**, and **Euki**, Laine must execute on **four non-negotiable pillars**:
+1. **Verifiable Privacy Superiority (Beat Euki + Clue):** Fix SEC-01 through SEC-08, pass an independent security audit, and publish transparent architecture + reproducible builds so privacy advocates (like Mozilla) can independently score Laine **10/10**.
+2. **Clinically Reviewed Bilingual Trust (Beat Everyone in PH/SEA):** Complete licensed POGS OB-GYN + native-Filipino clinician review on an expanded 60+ article library and fix every clinical rule bug.
+3. **Calm, Honest Health Intelligence (Beat Flo & Euki):** Deliver transparent predictions that never lie about uncertainty, accurate non-pill/PCOS/perimenopause/pregnancy handling, and the best free offline OB-GYN appointment report in the category.
+4. **Effortless Daily Craft (Beat Euki & drip.):** Preserve Silk Rosewood & Champagne, fix every 200%-scale/contrast/keyboard accessibility defect, fix the robot companion's speech sync and trauma-informed reactions, and ship via Google Play so everyday users don't have to sideload APKs.

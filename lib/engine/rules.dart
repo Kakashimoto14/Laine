@@ -112,6 +112,17 @@ List<Flag> redFlags(RulesInput s) {
     out.add(const Flag(id: 'crisis', level: FlagLevel.crisis, title: Crisis.title, body: Crisis.body));
   }
 
+  if (s.mode == LifeMode.pregnant && s.logs.any((l) => l.flow != FlowLevel.none && _within(l.day, today, 7))) {
+    out.add(const Flag(
+      id: 'preg_bleed',
+      level: FlagLevel.doctor,
+      report: true,
+      title: 'Bleeding during pregnancy needs prompt care',
+      body:
+          'Any vaginal bleeding or spotting during pregnancy should be checked by a doctor or midwife right away. Go to an emergency room immediately if bleeding is heavy, you have strong one-sided belly or shoulder pain, or you feel faint or dizzy.',
+    ));
+  }
+
   if (s.logs.any((l) => l.flooding && _within(l.day, today, 45))) {
     out.add(const Flag(
       id: 'flooding',
@@ -123,7 +134,8 @@ List<Flag> redFlags(RulesInput s) {
     ));
   }
 
-  final bleedRun = longestBleed(s.logs);
+  final recentLogs = s.logs.where((l) => _within(l.day, today, 90)).toList();
+  final bleedRun = longestBleed(recentLogs);
   if (bleedRun > 7) {
     out.add(Flag(
       id: 'long',

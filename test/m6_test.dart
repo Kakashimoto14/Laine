@@ -101,7 +101,7 @@ void main() {
   group('Library quality', () {
     test('Every article shows sources and an honest review state', () {
       final lib = _lib();
-      expect(lib, hasLength(47));
+      expect(lib, hasLength(49));
       expect({for (final a in lib) a.branch}, hasLength(13));
       final raw = jsonDecode(File(libraryAssetPath).readAsStringSync()) as Map<String, dynamic>;
       expect(raw['status'], contains('Pending OB-GYN review'));
@@ -116,7 +116,7 @@ void main() {
         }
         expect(a.sources.isEmpty, a.review == ReviewStatus.needsSources, reason: a.id);
       }
-      expect(lib.where((a) => a.sources.isNotEmpty).length, greaterThanOrEqualTo(39));
+      expect(lib.where((a) => a.sources.isNotEmpty).length, greaterThanOrEqualTo(49));
       final pcos = lib.firstWhere((a) => a.id == 'pcos');
       expect(pcos.body, contains('PMOS'), reason: 'PCOS was renamed PMOS in 2026');
       expect(monthLabel('2026-12'), 'Dec 2026');
@@ -130,7 +130,7 @@ void main() {
       expect(rel.first.branch, cramps.branch);
       expect(rel.map((a) => a.id), isNot(contains('cramps')));
       expect(searchLibrary('regla', lib), isNotEmpty);
-      expect(searchLibrary('', lib), hasLength(47));
+      expect(searchLibrary('', lib), hasLength(49));
       expect(searchLibrary('endometriosis', lib).first.id, 'endo');
     });
 
@@ -151,7 +151,7 @@ void main() {
       expect(s.articles['cramps'], (true, 2));
       expect(s.articles['pcos'], (false, 1));
       final dump = await r.exportVault();
-      expect(dump['schema'], 4);
+      expect(dump['schema'], LaineRepository.snapshotSchema);
       await r.setArticleState('cramps', bookmarked: false, day: 20802);
       await r.importVault(dump);
       s = await r.load();
@@ -239,7 +239,7 @@ void main() {
       final fake = await pumpOpen(tester, showLibrary);
       // Browse first: a featured article and topic tiles; search switches to a list.
       await waitFor(tester, find.byKey(const ValueKey('library-featured')));
-      expect(find.textContaining('47 articles'), findsOneWidget);
+      expect(find.textContaining('49 articles'), findsOneWidget);
       expect(find.byKey(const ValueKey('library-branch-Pain')), findsOneWidget);
       await tester.enterText(find.byKey(const ValueKey('library-search')), 'puson');
       await tester.pumpAndSettle();

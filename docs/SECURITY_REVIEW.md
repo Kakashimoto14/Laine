@@ -1,22 +1,23 @@
-# Laine security and privacy review (v0.6.0, updated for v0.7.0 and v0.7.1, December 2026)
+# Laine security and privacy review (v0.6.0–v0.7.2, December 2026)
 
-Scope: the code in this repository at v0.6.0. This review was done by reading the code and
-checking it with CI guards. It is not a penetration test or a formal Data Privacy Act audit.
+Scope: the code in this repository through v0.7.2. This review was done by reading the code and
+checking it with automated tests and CI guards. It is not an independent penetration test or a formal Data Privacy Act audit.
 
 ## What is protected and how (verified in code)
 
 | Area | Implementation | Verified by |
 | --- | --- | --- |
-| Encrypted vault | SQLite3MultipleCiphers through Drift. The key comes from the PIN plus a hardware-backed secret (flutter_secure_storage / Android Keystore) | `vault_test.dart` |
-| PIN and decoy vault | Separate vault files and keys. The decoy PIN opens an isolated, empty-looking vault | `vault_test.dart` |
-| Biometrics | Android BiometricPrompt unlocks the stored key. The PIN is still required after a restart | Kotlin `Biometrics.kt` |
-| Backups | `.laine` files: AES-256-GCM with a key from a 12-word recovery phrase (PBKDF2-HMAC-SHA256, 210,000 iterations). The header is bound as associated data. Imports reject newer schemas | `m3_test.dart`, repository import |
-| Partner Mode | AES-256-GCM end to end. The pairing handshake is sealed with a key derived from the 6-digit code (PBKDF2-HMAC-SHA256) and deleted on claim, after 10 minutes or after 5 failed tries. The relay (Supabase) stores only ciphertext and hashes, behind RLS and security-definer RPCs | `m4_test.dart`, `m4_widget_test.dart`, `supabase/partner_relay.sql` |
-| Network | Only `AppUpdater.kt` (GitHub Releases) and `PartnerRelay.kt` (relay) open connections. Enforced by CI | CI guard, `m51_test.dart` |
-| Permissions | Allowlist enforced by CI. INTERNET is used only by the updater and the relay | CI guard |
-| Backups by Android | `allowBackup="false"`, `fullBackupContent="false"`, data-extraction rules | Manifest |
-| Logs | No `print`, `debugPrint` or `Log.*` calls in `lib/` or Kotlin. Errors shown to her never include raw health data | grep audit (v0.6.0) |
-| Third parties | No ad, analytics or HTTP packages in `pubspec.yaml` | CI guard |
+| Encrypted vault | SQLite3MultipleCiphers through Drift with `PRAGMA secure_delete = ON` and `PRAGMA foreign_keys = ON`. In v0.7.2+, the random 256-bit database key (DEK) is wrapped with PBKDF2-HMAC-SHA256 (310,000 iterations) + AES-256-GCM from the user's PIN (6-digit default) and stored in `flutter_secure_storage` (`resetOnError: false`, `unlocked_this_device`). No raw DB key is stored at rest. | `vault_test.dart`, `v072_test.dart` |
+| PIN and decoy vault | Separate vault files and PIN-wrapped keys. Monotonic uptime + boot-count PIN lockout resists wall-clock rollback. Decoy "Delete everything" wipes only `laine_decoy.db` and never touches the real vault or Partner room. | `vault_test.dart`, `v072_test.dart` |
+| Biometrics | Android BiometricPrompt (`AUTH_BIOMETRIC_STRONG`, StrongBox attempted with TEE fallback) unwraps the real-vault DEK via non-destructive alias staging; honors PIN lockout. | Kotlin `Biometrics.kt`, `v072_test.dart` |
+| Backups | `.laine` files: AES-256-GCM with a key from a 12-word recovery phrase (PBKDF2-HMAC-SHA256, 210,000 iterations; bounded to ≤1,000,000 iterations and ≤25 MB chunked gunzip). Header bound as AAD; active Partner sync disconnects before restore. | `m3_test.dart`, `v072_test.dart` |
+| Partner Mode | AES-256-GCM end to end with monotonic rollback sequence numbers (`seq`). Pairing uses a 128-bit Crockford Base32 invite secret, HMAC-SHA256 lookup, and HKDF-SHA256 + AES-256-GCM handshake with full header AAD. Room keys rotate on every new invite; Supabase relay enforces 30-day room TTL, non-overwriting lookup, and no global DoS wipe. Partner-only mode is gated behind PIN setup/lock. | `m4_test.dart`, `m4_widget_test.dart`, `v072_test.dart`, `supabase/partner_relay.sql` |
+| Network | Only `AppUpdater.kt` (GitHub Releases, bounded manifest, pre-install SHA-256 re-check) and `PartnerRelay.kt` (configured Supabase host) open connections. Enforced by CI. | CI guard, `m51_test.dart` |
+| Permissions | Allowlist enforced by CI. INTERNET is used only by the updater and the relay. `MainActivity` is `android:exported="false"`. | CI guard |
+| Backups by Android | `allowBackup="false"`, `fullBackupContent="false"`, data-extraction rules. | Manifest |
+| Screen security | `FLAG_SECURE` always enforced on PIN entry, Change PIN, Decoy PIN, and 12-word recovery phrase screens, unconditionally on Android < 13, and app-wide when "Block all screenshots" is enabled. | `MainActivity.kt`, `lock_screen.dart`, `you_tab.dart` |
+| Logs | No `print`, `debugPrint` or `Log.*` calls in `lib/` or Kotlin. Errors shown to her never include raw health data or raw Postgres error bodies. | grep audit |
+| Third parties | No ad, analytics or HTTP packages in `pubspec.yaml`. | CI guard |
 
 ## Changes in v0.6.0
 

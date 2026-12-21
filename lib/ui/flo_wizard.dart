@@ -67,6 +67,7 @@ class _FloWizardState extends ConsumerState<FloWizard> {
 
   Future<void> _pickFile() async {
     setState(() => _error = null);
+    ref.read(sessionProvider.notifier).pauseAutoLock();
     final bytes = await native.openFile();
     if (bytes == null || !mounted) return;
     try {

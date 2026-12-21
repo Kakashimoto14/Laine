@@ -261,7 +261,6 @@ jobs:
 
   screens:
     name: Render screens for visual QA
-    if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -307,7 +306,6 @@ jobs:
   emulator:
     name: Emulator smoke test (release APK, Android 14, x86_64)
     needs: build
-    if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -368,7 +366,7 @@ jobs:
 
   release:
     name: Publish live GitHub Release
-    needs: build
+    needs: [build, screens, emulator]
     # Every push to main publishes; "Run workflow" on main republishes (for example after adding secrets).
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest

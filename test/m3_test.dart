@@ -36,7 +36,7 @@ void main() {
       expect(quickTopics.map((o) => o.label), containsAll([
         'My period is late', 'I missed a birth control pill', "What's happening in my body today?", //
         'Pain or bleeding with sex', 'PMS vs PMDD', 'Heavy bleeding or clots', 'Emergency contraception (PH)',
-        'Irregular cycles & PCOS', 'First periods', 'Pregnancy & postpartum', 'Perimenopause',
+        'Irregular cycles & PMOS (PCOS)', 'First periods', 'Pregnancy & postpartum', 'Perimenopause',
       ]));
       for (final o in quickTopics) {
         expect(chatNode(o.next!, ctx).text, isNotEmpty, reason: o.label);

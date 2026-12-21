@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -8,6 +9,7 @@ import '../data/vault_service.dart';
 import '../state/onboarding_state.dart';
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
+import 'native.dart' as native;
 import 'painters.dart';
 import 'widgets.dart';
 
@@ -15,9 +17,9 @@ enum _Step { enterPin, createPin, confirmPin, askDecoy, createDecoy, confirmDeco
 
 /// PIN screen for both first-time setup and unlocking.
 ///
-/// Setup: create PIN → confirm → optional decoy PIN → confirm. Unlock: one PIN field; the real
-/// PIN opens your vault, the decoy PIN opens the separate decoy vault. Nothing on this screen
-/// says which one opened.
+/// Setup: create 6-digit (or 4-digit) PIN → confirm → optional decoy PIN → confirm.
+/// Unlock: one PIN field; the real PIN opens your vault, the decoy PIN opens the separate
+/// decoy vault. Nothing on this screen says which one opened.
 class LockScreen extends ConsumerStatefulWidget {
   const LockScreen({super.key, required this.setup});
   final bool setup;
@@ -27,21 +29,85 @@ class LockScreen extends ConsumerStatefulWidget {
 }
 
 class _LockScreenState extends ConsumerState<LockScreen> {
-  static const int _len = 4;
   late _Step _step = widget.setup ? _Step.createPin : _Step.enterPin;
+  int _setupLen = 6;
   String _pin = '';
   String? _first;
   String? _realPin;
   String? _error;
   int _shakes = 0;
   bool _busy = false;
+  bool _bioHardware = false;
+  Duration _lockLeft = Duration.zero;
+  Timer? _lockTimer;
+  bool _restoreSecure = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreSecure = ref.read(sessionProvider).blockScreenshots;
+    // Always protect PIN entry from screenshots and screen recording.
+    native.setScreenSecure(true);
+    if (widget.setup) {
+      native.biometricAvailable().then((ok) {
+        if (mounted) setState(() => _bioHardware = ok);
+      });
+    } else {
+      Future.microtask(_refreshLockout);
+    }
+  }
+
+  @override
+  void dispose() {
+    _lockTimer?.cancel();
+    // Restore user's app-wide screenshot preference when leaving LockScreen.
+    native.setScreenSecure(_restoreSecure);
+    super.dispose();
+  }
+
+  Future<void> _refreshLockout() async {
+    final left = await ref.read(sessionProvider.notifier).pinLockoutRemaining();
+    if (!mounted) return;
+    _startCountdown(left);
+  }
+
+  void _startCountdown(Duration left) {
+    _lockTimer?.cancel();
+    if (left <= Duration.zero) {
+      setState(() => _lockLeft = Duration.zero);
+      return;
+    }
+    setState(() {
+      _lockLeft = left;
+      _error = _waitText(left);
+    });
+    _lockTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      final next = _lockLeft - const Duration(seconds: 1);
+      if (next <= Duration.zero) {
+        t.cancel();
+        setState(() {
+          _lockLeft = Duration.zero;
+          _error = null;
+        });
+      } else {
+        setState(() {
+          _lockLeft = next;
+          _error = _waitText(next);
+        });
+      }
+    });
+  }
 
   String get _prompt => switch (_step) {
         _Step.enterPin => 'Enter your PIN',
-        _Step.createPin => 'Create a 4-digit PIN',
+        _Step.createPin => 'Create a $_setupLen-digit PIN',
         _Step.confirmPin => 'Enter it once more',
         _Step.askDecoy => 'Add a decoy PIN?',
-        _Step.createDecoy => 'Create a decoy PIN',
+        _Step.createDecoy => 'Create a $_setupLen-digit decoy PIN',
         _Step.confirmDecoy => 'Enter the decoy PIN again',
       };
 
@@ -55,13 +121,14 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   }
 
   Future<void> _press(String d) async {
-    if (_busy || _pin.length >= _len) return;
+    final targetLen = widget.setup ? _setupLen : ref.read(sessionProvider).pinLength;
+    if (_busy || _lockLeft > Duration.zero || _pin.length >= targetLen) return;
     HapticFeedback.selectionClick();
     setState(() {
       _pin += d;
       _error = null;
     });
-    if (_pin.length == _len) await _complete(_pin);
+    if (_pin.length == targetLen) await _complete(_pin);
   }
 
   void _backspace() {
@@ -88,12 +155,26 @@ class _LockScreenState extends ConsumerState<LockScreen> {
           if (!ok) {
             final wait = await session.pinLockoutRemaining();
             if (!mounted) return;
-            _fail(wait > Duration.zero ? _waitText(wait) : "That PIN didn't match. Try again.");
+            if (wait > Duration.zero) {
+              _startCountdown(wait);
+              _fail(_waitText(wait));
+            } else {
+              _fail("That PIN didn't match. Try again.");
+            }
           }
         } on PinLockedOut catch (e) {
           if (!mounted) return;
           setState(() => _busy = false);
+          _startCountdown(e.remaining);
           _fail(_waitText(e.remaining));
+        } on VaultKeyStoreError catch (e) {
+          if (!mounted) return;
+          setState(() => _busy = false);
+          _fail(e.message);
+        } on Object {
+          if (!mounted) return;
+          setState(() => _busy = false);
+          _fail('Could not open your vault right now. Please try again.');
         }
       case _Step.createPin:
         setState(() {
@@ -107,11 +188,13 @@ class _LockScreenState extends ConsumerState<LockScreen> {
           _fail("Those PINs didn't match. Start again.");
           return;
         }
+        final partnerOnly = ref.read(onboardingProvider).partnerOnly;
         setState(() {
           _realPin = pin;
           _pin = '';
-          _step = _Step.askDecoy;
+          if (!partnerOnly) _step = _Step.askDecoy;
         });
+        if (partnerOnly) await _finishSetup(null);
       case _Step.askDecoy:
         break;
       case _Step.createDecoy:
@@ -138,7 +221,14 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     setState(() => _busy = true);
     try {
       final o = ref.read(onboardingProvider);
-      await ref.read(sessionProvider.notifier).setUp(_realPin!, decoy, mode: o.mode, history: o.history, biometric: o.biometric);
+      await ref.read(sessionProvider.notifier).setUp(
+            _realPin!,
+            decoy,
+            mode: o.mode,
+            history: o.history,
+            biometric: _bioHardware && o.biometric,
+            partnerOnly: o.partnerOnly,
+          );
     } on PinSetupError catch (e) {
       if (!mounted) return;
       setState(() {
@@ -146,11 +236,18 @@ class _LockScreenState extends ConsumerState<LockScreen> {
         _step = _Step.createPin;
       });
       _fail(e.message);
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _step = _Step.createPin;
+      });
+      _fail('Could not create your vault right now. Please try again.');
     }
   }
 
   Future<void> _biometric() async {
-    if (_busy) return;
+    if (_busy || _lockLeft > Duration.zero) return;
     setState(() => _busy = true);
     final msg = await ref.read(sessionProvider.notifier).unlockWithBiometric();
     if (!mounted) return;
@@ -165,6 +262,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     final c = context.laine;
     final asking = _step == _Step.askDecoy;
     final disguised = ref.watch(sessionProvider.select((s) => s.disguised));
+    final bootError = ref.watch(sessionProvider.select((s) => s.bootError));
+    final displayLen = widget.setup ? _setupLen : ref.watch(sessionProvider.select((s) => s.pinLength));
+    final errText = _error ?? bootError;
     return Scaffold(
       backgroundColor: c.bg,
       body: DecoratedBox(
@@ -187,17 +287,27 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                   else
                     LaineMark(color: c.rose, size: 46),
                   const SizedBox(height: 12),
-                  Text(disguised ? 'Notes' : 'Laine',
-                      style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.9, color: c.ink)),
+                  Semantics(
+                    header: true,
+                    child: Text(disguised ? 'Notes' : 'Laine',
+                        style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.9, color: c.ink)),
+                  ),
                   Semantics(
                     liveRegion: true,
                     child: Text(_busy ? 'Opening your vault…' : _prompt, style: TextStyle(fontSize: 15, color: c.mute)),
                   ),
-                  if (asking) ..._decoyChoice(c) else ..._keypadArea(c),
+                  if (asking) ..._decoyChoice(c) else ..._keypadArea(c, displayLen, errText),
                   if (widget.setup && _step == _Step.createPin && !_busy)
                     TextButton(
                       key: const ValueKey('setup-back'),
-                      onPressed: () => ref.read(onboardingProvider.notifier).back(),
+                      onPressed: () {
+                        final o = ref.read(onboardingProvider);
+                        if (o.partnerOnly) {
+                          ref.read(onboardingProvider.notifier).choosePartner(false);
+                        } else {
+                          ref.read(onboardingProvider.notifier).back();
+                        }
+                      },
                       child: Text('Back', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.roseInk)),
                     ),
                 ],
@@ -220,24 +330,66 @@ class _LockScreenState extends ConsumerState<LockScreen> {
           ),
         ),
         const SizedBox(height: 20),
-        _ChoiceButton(label: 'Set a decoy PIN', solid: true, onTap: () => setState(() => _step = _Step.createDecoy)),
-        const SizedBox(height: 10),
-        _ChoiceButton(label: 'Not now', solid: false, onTap: _busy ? null : () => _finishSetup(null)),
-        const SizedBox(height: 16),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 320),
-          child: LaineSwitchRow(
-            key: const ValueKey('setup-biometric'),
-            label: 'Unlock with fingerprint or face',
-            hint: 'Opens your real vault only. Your PIN always works too.',
-            value: ref.watch(onboardingProvider).biometric,
-            onChanged: (v) => ref.read(onboardingProvider.notifier).setBiometric(v),
+          constraints: const BoxConstraints(maxWidth: 280),
+          child: SizedBox(
+            width: double.infinity,
+            child: PillButton(label: 'Set a decoy PIN', big: true, onPressed: () => setState(() => _step = _Step.createDecoy)),
           ),
         ),
+        const SizedBox(height: 10),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 280),
+          child: SizedBox(
+            width: double.infinity,
+            child: PillButton(
+              label: 'Not now',
+              kind: PillKind.line,
+              big: true,
+              onPressed: _busy ? null : () => _finishSetup(null),
+            ),
+          ),
+        ),
+        if (_bioHardware) ...[
+          const SizedBox(height: 16),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: LaineSwitchRow(
+              key: const ValueKey('setup-biometric'),
+              label: 'Unlock with fingerprint or face',
+              hint: 'Opens your real vault only. Turn this off if you may be asked to unlock under pressure.',
+              value: ref.watch(onboardingProvider).biometric,
+              onChanged: (v) => ref.read(onboardingProvider.notifier).setBiometric(v),
+            ),
+          ),
+        ],
       ];
 
-  List<Widget> _keypadArea(LaineColors c) => [
-        PinDots(key: ValueKey(_shakes), filled: _pin.length, total: _len, shake: _shakes > 0),
+  List<Widget> _keypadArea(LaineColors c, int displayLen, String? errText) => [
+        PinDots(key: ValueKey('$_shakes-$displayLen'), filled: _pin.length, total: displayLen, shake: _shakes > 0),
+        if (widget.setup && _step == _Step.createPin && !_busy) ...[
+          Wrap(spacing: 8, children: [
+            LaineChip(
+              key: const ValueKey('pin-len-6'),
+              label: '6 digits (recommended)',
+              on: _setupLen == 6,
+              onTap: () => setState(() {
+                _setupLen = 6;
+                _pin = '';
+              }),
+            ),
+            LaineChip(
+              key: const ValueKey('pin-len-4'),
+              label: '4 digits',
+              on: _setupLen == 4,
+              onTap: () => setState(() {
+                _setupLen = 4;
+                _pin = '';
+              }),
+            ),
+          ]),
+          const SizedBox(height: 12),
+        ],
         Container(
           margin: const EdgeInsets.only(bottom: 18),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -255,52 +407,27 @@ class _LockScreenState extends ConsumerState<LockScreen> {
             ),
           ]),
         ),
-        PinKeypad(
-          onDigit: _press,
-          onBackspace: _backspace,
-          onBiometric: !widget.setup && ref.watch(sessionProvider.select((s) => s.biometric)) ? _biometric : null,
+        Opacity(
+          opacity: _busy || _lockLeft > Duration.zero ? 0.5 : 1,
+          child: PinKeypad(
+            onDigit: _press,
+            onBackspace: _backspace,
+            onBiometric: !widget.setup && _lockLeft == Duration.zero && ref.watch(sessionProvider.select((s) => s.biometric))
+                ? _biometric
+                : null,
+          ),
         ),
         const SizedBox(height: 14),
         Semantics(
           liveRegion: true,
-          child: SizedBox(
-            height: 40,
-            child: Text(_error ?? '',
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40),
+            child: Text(errText ?? '',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: c.roseInk)),
           ),
         ),
       ];
-}
-
-class _ChoiceButton extends StatelessWidget {
-  const _ChoiceButton({required this.label, required this.solid, required this.onTap});
-  final String label;
-  final bool solid;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.laine;
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 260,
-          height: 52,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: solid ? c.roseSolid : c.card,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: solid ? c.roseSolid : c.line),
-          ),
-          child: Text(label,
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: solid ? c.onRose : c.ink)),
-        ),
-      ),
-    );
-  }
 }
 
 /// PIN dots. A wrong PIN rebuilds this with a new key, which plays one 240 ms shake.

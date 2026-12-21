@@ -117,6 +117,8 @@ final partnerOwnerProvider = NotifierProvider<PartnerOwnerNotifier, PartnerOwner
 class PartnerOwnerNotifier extends Notifier<PartnerOwnerState> {
   String? _lastPushed;
   bool _pushing = false;
+  bool _pendingResync = false;
+  int _seq = 0;
 
   @override
   PartnerOwnerState build() {
@@ -127,6 +129,8 @@ class PartnerOwnerNotifier extends Notifier<PartnerOwnerState> {
         unawaited(load());
       } else {
         _lastPushed = null;
+        _pendingResync = false;
+        _seq = 0;
         state = const PartnerOwnerState();
       }
     });
@@ -144,16 +148,17 @@ class PartnerOwnerNotifier extends Notifier<PartnerOwnerState> {
   Future<void> load() async {
     final repo = ref.read(sessionProvider.notifier).realRepository;
     final configured = await _relay.configured();
-    if (repo == null) {
+    if (repo == null || ref.read(sessionProvider.notifier).realRepository != repo) {
       _set(PartnerOwnerState(loaded: true, configured: configured));
       return;
     }
     final row = await repo.partnerLink();
     final room = await ref.read(appPrefsProvider).partnerRoom();
-    if (row == null || room == null) {
+    if (row == null || room == null || room['revokePending'] == true) {
       _set(PartnerOwnerState(loaded: true, configured: configured));
       return;
     }
+    _seq = (room['seq'] as num?)?.toInt() ?? 0;
     _set(PartnerOwnerState(
       loaded: true,
       configured: configured,
@@ -189,7 +194,8 @@ class PartnerOwnerNotifier extends Notifier<PartnerOwnerState> {
     );
   }
 
-  /// Creates the room (first time) and a fresh 6-digit code valid for 10 minutes.
+  /// Rotates to a fresh room keypair and creates a 128-bit invite code valid for 10 minutes.
+  /// Any previous room is revoked best-effort so old partner devices lose access immediately.
   Future<void> startPairing() async {
     final repo = ref.read(sessionProvider.notifier).realRepository;
     if (repo == null || state.busy) return;
@@ -201,19 +207,30 @@ class PartnerOwnerNotifier extends Notifier<PartnerOwnerState> {
     _set(state.copyWith(busy: true, message: null));
     final prefs = ref.read(appPrefsProvider);
     try {
-      final saved = await prefs.partnerRoom();
-      final room = saved != null && saved['revokePending'] != true ? PartnerRoom.fromJson(saved) : PartnerRoom.generate();
+      final prior = await prefs.partnerRoom();
+      final room = PartnerRoom.generate();
       final code = newPairingCode();
       final sealed = await Isolate.run(() => sealHandshake(room, code));
       await _relay.createPairing(pairingLookup(code), sealed);
-      await prefs.setPartnerRoom(room.toJson());
-      if (!state.linked) {
-        await repo.setPartnerLink(PartnerLinksCompanion.insert(
-          roomId: room.roomId,
-          linkedAt: _now().millisecondsSinceEpoch,
-          scopes: Value(jsonEncode(state.scopes.toJson())),
-        ));
+      // Abort cleanly if the vault locked while the pairing RPC was in flight.
+      if (ref.read(sessionProvider.notifier).realRepository != repo) return;
+      if (prior != null && prior['roomId'] is String && prior['writeToken'] is String) {
+        try {
+          await _relay.revoke(prior['roomId']! as String, prior['writeToken']! as String);
+        } on RelayException {
+          // Best-effort revoke of old room; new room is independent.
+        }
       }
+      if (ref.read(sessionProvider.notifier).realRepository != repo) return;
+      _seq = 0;
+      await prefs.setPartnerRoom({...room.toJson(), 'seq': 0});
+      await repo.setPartnerLink(PartnerLinksCompanion.insert(
+        roomId: room.roomId,
+        linkedAt: _now().millisecondsSinceEpoch,
+        scopes: Value(jsonEncode(state.scopes.toJson())),
+        careSignal: Value(state.care?.name),
+        careDay: Value(state.careDay),
+      ));
       _lastPushed = null;
       _set(state.copyWith(
         linked: true,
@@ -230,28 +247,44 @@ class PartnerOwnerNotifier extends Notifier<PartnerOwnerState> {
   }
 
   /// Pushes the latest encrypted payload when something changed. Offline: marks it queued.
+  /// Concurrent edits while a push is in flight set [_pendingResync] so no update is dropped.
   Future<void> sync({bool force = false}) async {
-    if (!state.linked || _pushing) return;
+    if (!state.linked) return;
+    if (_pushing) {
+      _pendingResync = true;
+      return;
+    }
     final repo = ref.read(sessionProvider.notifier).realRepository;
-    final roomJson = await ref.read(appPrefsProvider).partnerRoom();
+    final prefs = ref.read(appPrefsProvider);
+    final roomJson = await prefs.partnerRoom();
     final payload = currentPayload();
-    if (repo == null || roomJson == null || payload == null) return;
+    if (repo == null || roomJson == null || roomJson['revokePending'] == true || payload == null) return;
     final comparable = jsonEncode({...payload}..remove('at'));
     if (!force && !state.dirty && comparable == _lastPushed) return;
     final room = PartnerRoom.fromJson(roomJson);
+    final nextSeq = _seq + 1;
     _pushing = true;
     try {
-      final blob = sealRoom(payload, room);
+      final blob = sealRoom(payload, room, seq: nextSeq);
       await _relay.push(room.roomId, room.writeTokenHex!, blob);
+      if (ref.read(sessionProvider.notifier).realRepository != repo) return;
       final now = _now();
+      _seq = nextSeq;
       _lastPushed = comparable;
+      await prefs.setPartnerRoom({...room.toJson(), 'seq': _seq});
       await repo.updatePartnerLink(PartnerLinksCompanion(lastSyncAt: Value(now.millisecondsSinceEpoch), dirty: const Value(false)));
       _set(state.copyWith(lastSyncAt: now, dirty: false, message: null));
     } on RelayException catch (e) {
-      await repo.updatePartnerLink(const PartnerLinksCompanion(dirty: Value(true)));
-      _set(state.copyWith(dirty: true, message: e.error == RelayError.offline ? null : e.message));
+      if (ref.read(sessionProvider.notifier).realRepository == repo) {
+        await repo.updatePartnerLink(const PartnerLinksCompanion(dirty: Value(true)));
+        _set(state.copyWith(dirty: true, message: e.error == RelayError.offline ? null : e.message));
+      }
     } finally {
       _pushing = false;
+      if (_pendingResync) {
+        _pendingResync = false;
+        unawaited(sync(force: true));
+      }
     }
   }
 
@@ -299,6 +332,8 @@ class PartnerOwnerNotifier extends Notifier<PartnerOwnerState> {
     }
     await repo?.clearPartnerLink();
     _lastPushed = null;
+    _pendingResync = false;
+    _seq = 0;
     _set(PartnerOwnerState(
       loaded: true,
       configured: state.configured,
@@ -448,19 +483,20 @@ class PartnerViewerNotifier extends Notifier<PartnerViewerState> {
     });
   }
 
-  /// Claims her 6-digit code. Returns an error message, or null on success.
+  /// Claims her 128-bit invite code. Returns an error message, or null on success.
   Future<String?> claim(String input) async {
     final code = normalizePairingCode(input);
-    if (code == null) return 'Enter the 6-digit code from her phone.';
+    if (code == null) return 'Enter the full invite code from her phone.';
     if (!await _relay.configured()) return const RelayException(RelayError.notConfigured).message;
     _set(state.copyWith(busy: true, error: null));
     try {
       final blob = await _relay.claimPairing(pairingLookup(code));
       if (blob == null) {
         _set(state.copyWith(busy: false));
-        return "That code didn't work. Codes last 10 minutes and work once, so ask her for a new one.";
+        return "That invite code didn't work. Codes last 10 minutes and work once, so ask her for a new one.";
       }
       final room = await Isolate.run(() => openHandshake(blob, code));
+      await ref.read(appPrefsProvider).setPartnerLastSeq(0);
       _set(state.copyWith(linked: true, ended: false, preview: false, busy: false, loaded: true));
       await _save(room: room);
       await refresh();
@@ -475,9 +511,11 @@ class PartnerViewerNotifier extends Notifier<PartnerViewerState> {
   }
 
   /// Pulls and decrypts the latest update. Offline: keeps the last synced state.
+  /// Rejects strictly older sequence numbers to prevent server rollback attacks.
   Future<void> refresh() async {
     if (state.preview) return;
-    final j = await ref.read(appPrefsProvider).partnerViewer();
+    final prefs = ref.read(appPrefsProvider);
+    final j = await prefs.partnerViewer();
     if (j == null || j['roomId'] == null) return;
     final room = PartnerRoom(roomId: j['roomId']! as String, roomKeyHex: j['roomKey']! as String);
     try {
@@ -488,6 +526,17 @@ class PartnerViewerNotifier extends Notifier<PartnerViewerState> {
         return;
       }
       final payload = openRoom(update.blob, room);
+      final incomingSeq = (payload['seq'] as num?)?.toInt();
+      if (incomingSeq != null) {
+        final lastSeq = await prefs.partnerLastSeq();
+        if (incomingSeq < lastSeq) {
+          _set(state.copyWith(error: 'Ignored an outdated relay update.'));
+          return;
+        }
+        if (incomingSeq > lastSeq) {
+          await prefs.setPartnerLastSeq(incomingSeq);
+        }
+      }
       final view = PartnerView.fromPayload(payload);
       _set(state.copyWith(view: view, syncedAt: _now(), ended: false, error: null));
       await _save(payload: payload);
@@ -543,7 +592,9 @@ class PartnerViewerNotifier extends Notifier<PartnerViewerState> {
 
   /// Leaves the partner view and wipes its keys and cached update.
   Future<void> disconnect() async {
-    await ref.read(appPrefsProvider).setPartnerViewer(null);
+    final prefs = ref.read(appPrefsProvider);
+    await prefs.setPartnerViewer(null);
+    await prefs.setPartnerLastSeq(0);
     await native.schedulePartnerReminder('[]');
     _set(const PartnerViewerState(loaded: true));
   }

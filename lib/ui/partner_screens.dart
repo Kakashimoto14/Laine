@@ -44,14 +44,14 @@ class PartnerModeCard extends ConsumerWidget {
     } else if (!st.linked) {
       children.addAll([
         Text(
-          'Your partner sees only what you choose: your phase, mood and comfort signals. Notes, intimacy entries and private logs are never shared. The relay stores only encrypted data. Pair in person: the 6-digit code works for 10 minutes.',
+          'Your partner sees only what you choose: your phase, mood and comfort signals. Notes, intimacy entries and private logs are never shared. The relay stores only encrypted data. Share the invite code directly: it works once for 10 minutes.',
           style: TextStyle(fontSize: 14.5, height: 1.45, color: c.ink),
         ),
         const SizedBox(height: 12),
         if (st.configured)
           PillButton(
             key: const ValueKey('partner-link'),
-            label: st.busy ? 'Creating a code…' : 'Link your partner',
+            label: st.busy ? 'Creating an invite…' : 'Link your partner',
             icon: Icons.link,
             onPressed: st.busy ? null : n.startPairing,
           )
@@ -73,26 +73,54 @@ class PartnerModeCard extends ConsumerWidget {
         ]),
         if (codeLive) ...[
           const SizedBox(height: 12),
-          Center(
-            child: Text(formatPairingCode(code),
-                key: const ValueKey('partner-code'),
-                style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: 4, color: c.ink)),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(14), border: Border.all(color: c.line)),
+            child: SelectableText(
+              formatPairingCode(code),
+              key: const ValueKey('partner-code'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.2,
+                color: c.ink,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
           ),
+          const SizedBox(height: 6),
           Center(
             child: Text('Valid for 10 minutes · works once', style: TextStyle(fontSize: 13.5, color: c.mute)),
           ),
           const SizedBox(height: 10),
-          PillButton(
-            key: const ValueKey('partner-share'),
-            label: 'Share invite',
-            icon: Icons.ios_share,
-            onPressed: () => native.shareText(partnerInviteMessage(code)),
-          ),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            PillButton(
+              key: const ValueKey('partner-share'),
+              label: 'Share invite',
+              icon: Icons.ios_share,
+              onPressed: () {
+                ref.read(sessionProvider.notifier).pauseAutoLock();
+                native.shareText(partnerInviteMessage(code));
+              },
+            ),
+            PillButton(
+              key: const ValueKey('partner-copy'),
+              label: 'Copy code',
+              icon: Icons.copy_outlined,
+              kind: PillKind.line,
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: formatPairingCode(code)));
+                ref.read(sessionProvider.notifier).showToast('Invite code copied');
+              },
+            ),
+          ]),
         ] else ...[
           const SizedBox(height: 8),
           PillButton(
             key: const ValueKey('partner-new-code'),
-            label: 'New 6-digit code',
+            label: 'New invite code',
             kind: PillKind.line,
             onPressed: st.busy ? null : n.startPairing,
           ),
@@ -178,7 +206,7 @@ class PartnerModeCard extends ConsumerWidget {
           ),
           PillButton(
             key: const ValueKey('partner-enter-code'),
-            label: "Enter partner's 6-digit code",
+            label: "Enter partner's invite code",
             kind: PillKind.line,
             onPressed: () {
               ref.read(partnerViewerProvider.notifier).endPreview();
@@ -200,7 +228,7 @@ class PartnerModeCard extends ConsumerWidget {
 }
 
 String partnerInviteMessage(String code) =>
-    'I’d like to share how I’m doing with you on Laine. Install Laine, choose “I’m a partner” and enter this code within 10 minutes: '
+    'I’d like to share how I’m doing with you on Laine. Install Laine, choose “I’m a partner” and enter this invite code within 10 minutes: '
     '${formatPairingCode(code)}. It’s private and end-to-end encrypted.';
 
 class SectionHeading extends StatelessWidget {
@@ -340,58 +368,70 @@ class _PartnerHomeState extends ConsumerState<PartnerHome> {
     );
   }
 
-  Widget _enterCode(LaineColors c, PartnerViewerState st) => ListView(
-        key: const ValueKey('partner-enter'),
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-        children: [
-          Center(child: LaineMark(color: c.rose, size: 48)),
+  Widget _enterCode(LaineColors c, PartnerViewerState st) {
+    final partnerOnly = ref.watch(sessionProvider.select((s) => s.partnerOnly)) || ref.watch(onboardingProvider).partnerOnly;
+    return ListView(
+      key: const ValueKey('partner-enter'),
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+      children: [
+        Center(child: LaineMark(color: c.rose, size: 48)),
+        const SizedBox(height: 12),
+        Text("Enter your partner's invite code", textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: c.ink)),
+        const SizedBox(height: 6),
+        Text('Ask her to open You → Partner Mode → Link your partner. Paste or type the code — it works once, for 10 minutes.',
+            textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: c.mute)),
+        const SizedBox(height: 20),
+        TextField(
+          enableIMEPersonalizedLearning: false,
+          key: const ValueKey('partner-code-input'),
+          controller: _code,
+          keyboardType: TextInputType.visiblePassword,
+          textCapitalization: TextCapitalization.characters,
+          autocorrect: false,
+          enableSuggestions: false,
+          textAlign: TextAlign.center,
+          minLines: 1,
+          maxLines: 2,
+          maxLength: 40,
+          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9A-Za-z\-_ ]'))],
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 1.5, color: c.ink),
+          decoration: InputDecoration(
+            hintText: 'XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XX',
+            hintStyle: TextStyle(fontSize: 14, color: c.mute, letterSpacing: 0.8),
+            counterText: '',
+            filled: true,
+            fillColor: c.card,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide(color: c.line)),
+          ),
+          onSubmitted: (_) => _claim(),
+        ),
+        const SizedBox(height: 16),
+        PillButton(
+          key: const ValueKey('partner-claim'),
+          label: st.busy ? 'Connecting securely…' : 'Connect',
+          big: true,
+          onPressed: st.busy ? null : _claim,
+        ),
+        if (_error != null) ...[
           const SizedBox(height: 12),
-          Text("Enter your partner's code", textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: c.ink)),
-          const SizedBox(height: 6),
-          Text('Ask her to open You → Partner Mode → Link your partner. The code works once, for 10 minutes.',
-              textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: c.mute)),
-          const SizedBox(height: 20),
-          TextField(
-            enableIMEPersonalizedLearning: false,
-            key: const ValueKey('partner-code-input'),
-            controller: _code,
-            keyboardType: TextInputType.number,
-            textAlign: TextAlign.center,
-            maxLength: 7,
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]'))],
-            style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: 6, color: c.ink),
-            decoration: InputDecoration(
-              hintText: '000 000',
-              counterText: '',
-              filled: true,
-              fillColor: c.card,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide(color: c.line)),
-            ),
-            onSubmitted: (_) => _claim(),
-          ),
-          const SizedBox(height: 16),
-          PillButton(
-            key: const ValueKey('partner-claim'),
-            label: st.busy ? 'Connecting securely…' : 'Connect',
-            big: true,
-            onPressed: st.busy ? null : _claim,
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Text(_error!, key: const ValueKey('partner-claim-error'), textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, color: c.roseInk)),
-          ],
-          const SizedBox(height: 24),
-          Text('End-to-end encrypted. No account, no ads, no tracking.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.mute)),
-          if (!widget.asRoute && ref.watch(onboardingProvider).partnerOnly) ...[
-            const SizedBox(height: 12),
-            TextButton(
-              key: const ValueKey('partner-switch-back'),
-              onPressed: () => ref.read(onboardingProvider.notifier).choosePartner(false),
-              child: Text('Track my own cycle instead', style: TextStyle(color: c.roseInk, fontWeight: FontWeight.w600)),
-            ),
-          ],
+          Text(_error!, key: const ValueKey('partner-claim-error'), textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, color: c.roseInk)),
         ],
-      );
+        const SizedBox(height: 24),
+        Text('End-to-end encrypted. No account, no ads, no tracking.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.mute)),
+        if (!widget.asRoute && partnerOnly) ...[
+          const SizedBox(height: 12),
+          TextButton(
+            key: const ValueKey('partner-switch-back'),
+            onPressed: () async {
+              ref.read(onboardingProvider.notifier).choosePartner(false);
+              await ref.read(sessionProvider.notifier).exitPartnerOnly();
+            },
+            child: Text('Track my own cycle instead', style: TextStyle(color: c.roseInk, fontWeight: FontWeight.w600)),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 class PartnerDashboard extends ConsumerWidget {
@@ -525,6 +565,23 @@ class PartnerDashboard extends ConsumerWidget {
           label: 'Switch back / Disconnect partner view',
           kind: PillKind.line,
           onPressed: () async {
+            final ok = await showLaineSheet<bool>(
+              context,
+              title: 'Disconnect partner view?',
+              builder: (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(
+                  'This clears the saved partner link and cached updates from this phone. To reconnect later, you will need a new invite code.',
+                  style: TextStyle(fontSize: 15, height: 1.45, color: ctx.laine.ink),
+                ),
+                const SizedBox(height: 16),
+                PillButton(
+                  key: const ValueKey('partner-view-disconnect-confirm'),
+                  label: 'Disconnect partner view',
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                ),
+              ]),
+            );
+            if (ok != true) return;
             await n.disconnect();
             if (context.mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
           },

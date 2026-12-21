@@ -430,7 +430,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('partner-code-input')), findsOneWidget);
       expect(find.byKey(const ValueKey('partner-claim')), findsOneWidget);
-      expect(find.text("Enter your partner's code"), findsOneWidget);
+      expect(find.text("Enter your partner's invite code"), findsOneWidget);
     });
 
     testWidgets('Linked partner sees her Care Signal strip on Today', (tester) async {
@@ -480,7 +480,7 @@ void main() {
       expect(find.text('History ready'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('onboarding-continue')));
       await tester.pumpAndSettle();
-      expect(find.text('Create a 4-digit PIN'), findsOneWidget);
+      expect(find.text('Create a 6-digit PIN'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('setup-back')));
       await tester.pumpAndSettle();
       expect(find.text('Add your history'), findsOneWidget);
@@ -490,8 +490,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('onboarding-partner')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('partner-code-input')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('partner-switch-back')));
+      // Partner-only mode now sets a PIN before entering the invite code.
+      expect(find.text('Create a 6-digit PIN'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('setup-back')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('onboarding-track')), findsOneWidget);
       expect(tester.takeException(), isNull);

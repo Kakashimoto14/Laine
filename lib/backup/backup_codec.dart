@@ -8,7 +8,7 @@
 library;
 
 import 'dart:convert';
-import 'dart:io' show gzip;
+import 'dart:io' show ZLibDecoder, gzip;
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -17,11 +17,13 @@ import 'package:pointycastle/api.dart';
 import 'package:pointycastle/block/aes.dart';
 import 'package:pointycastle/block/modes/gcm.dart';
 
-import '../data/pin_hash.dart' show pbkdf2Sha256, toHex, fromHex;
+import '../data/pin_hash.dart' show pbkdf2Sha256, toHex, fromHex, zeroBytes;
 
 const String backupMagic = 'LAINEBK1';
 const int backupFormatVersion = 1;
 const int backupKdfIterations = 210000;
+const int maxBackupKdfIterations = 1000000;
+const int maxBackupPlainBytes = 25 * 1024 * 1024;
 const String backupWordlistAsset = 'assets/backup/bip39_english.txt';
 
 enum BackupFailure { invalidPhrase, notABackup, unsupportedVersion, wrongPhraseOrDamaged, unreadable }
@@ -130,11 +132,42 @@ Uint8List encryptBackup(
     ..add(header);
   final aad = prefix.toBytes();
   final plain = Uint8List.fromList(gzip.encode(utf8.encode(jsonEncode(snapshot))));
-  final sealed = aesGcm(true, _key(phrase, salt, iterations), nonce, aad, plain);
-  return (BytesBuilder()
-        ..add(aad)
-        ..add(sealed))
-      .toBytes();
+  final key = _key(phrase, salt, iterations);
+  try {
+    final sealed = aesGcm(true, key, nonce, aad, plain);
+    return (BytesBuilder()
+          ..add(aad)
+          ..add(sealed))
+        .toBytes();
+  } finally {
+    zeroBytes(key);
+    zeroBytes(plain);
+  }
+}
+
+Uint8List _gunzipBounded(Uint8List compressed, int maxBytes) {
+  final out = BytesBuilder(copy: false);
+  final decoder = ZLibDecoder(gzip: true);
+  // Decode in chunks via startChunkedConversion so a crafted gzip bomb aborts immediately.
+  var total = 0;
+  final converter = decoder.startChunkedConversion(
+    ChunkedConversionSink<List<int>>.withCallback((chunks) {
+      for (final c in chunks) {
+        total += c.length;
+        if (total > maxBytes) throw const BackupException(BackupFailure.unreadable);
+        out.add(c);
+      }
+    }),
+  );
+  // Feed small 16 KB slices so inflation checks happen progressively.
+  const step = 16 * 1024;
+  for (var offset = 0; offset < compressed.length; offset += step) {
+    final end = offset + step > compressed.length ? compressed.length : offset + step;
+    converter.add(Uint8List.sublistView(compressed, offset, end));
+    if (total > maxBytes) throw const BackupException(BackupFailure.unreadable);
+  }
+  converter.close();
+  return out.takeBytes();
 }
 
 /// Decrypts a backup. Throws [BackupException]; never returns partial data.
@@ -153,33 +186,50 @@ Map<String, Object?> decryptBackup(Uint8List file, List<String> phrase) {
     throw const BackupException(BackupFailure.notABackup);
   }
   if (header['format'] != 'laine-backup') throw const BackupException(BackupFailure.notABackup);
-  if ((header['version'] as num? ?? 0) > backupFormatVersion) {
+  final version = (header['version'] as num?)?.toInt();
+  if (version == null || version < 1) throw const BackupException(BackupFailure.notABackup);
+  if (version > backupFormatVersion) {
     throw const BackupException(BackupFailure.unsupportedVersion);
   }
   if (header['kdf'] != 'pbkdf2-hmac-sha256' || header['cipher'] != 'aes-256-gcm') {
     throw const BackupException(BackupFailure.unsupportedVersion);
   }
-  final iterations = (header['iterations'] as num).toInt();
-  final salt = fromHex(header['salt'] as String);
-  final nonce = fromHex(header['nonce'] as String);
-  if (iterations < 1000 || salt.length != 16 || nonce.length != 12) {
+  final int iterations;
+  final Uint8List salt;
+  final Uint8List nonce;
+  try {
+    iterations = (header['iterations'] as num).toInt();
+    salt = fromHex(header['salt'] as String);
+    nonce = fromHex(header['nonce'] as String);
+  } catch (_) {
     throw const BackupException(BackupFailure.notABackup);
   }
-  final aad = Uint8List.sublistView(file, 0, 12 + headerLen);
-  final sealed = Uint8List.sublistView(file, 12 + headerLen);
+  if (iterations < 1000 || iterations > maxBackupKdfIterations || salt.length != 16 || nonce.length != 12) {
+    throw const BackupException(BackupFailure.notABackup);
+  }
+  final aad = Uint8List.fromList(Uint8List.sublistView(file, 0, 12 + headerLen));
+  final sealed = Uint8List.fromList(Uint8List.sublistView(file, 12 + headerLen));
+  final key = _key(phrase, salt, iterations);
   final Uint8List plain;
   try {
-    plain = aesGcm(false, _key(phrase, salt, iterations), nonce, Uint8List.fromList(aad), Uint8List.fromList(sealed));
+    plain = aesGcm(false, key, nonce, aad, sealed);
   } on InvalidCipherTextException {
     throw const BackupException(BackupFailure.wrongPhraseOrDamaged);
   } on ArgumentError {
     throw const BackupException(BackupFailure.wrongPhraseOrDamaged);
+  } finally {
+    zeroBytes(key);
   }
   try {
-    final m = jsonDecode(utf8.decode(gzip.decode(plain))) as Map<String, dynamic>;
+    final inflated = _gunzipBounded(plain, maxBackupPlainBytes);
+    final m = jsonDecode(utf8.decode(inflated)) as Map<String, dynamic>;
     return m.cast<String, Object?>();
+  } on BackupException {
+    rethrow;
   } catch (_) {
     throw const BackupException(BackupFailure.unreadable);
+  } finally {
+    zeroBytes(plain);
   }
 }
 
@@ -188,6 +238,7 @@ Map<String, Object?>? backupHeader(Uint8List file) {
   try {
     if (ascii.decode(file.sublist(0, 8), allowInvalid: true) != backupMagic) return null;
     final len = ByteData.sublistView(file, 8, 12).getUint32(0);
+    if (len <= 0 || len > 4096 || 12 + len > file.length) return null;
     return (jsonDecode(utf8.decode(file.sublist(12, 12 + len))) as Map<String, dynamic>).cast<String, Object?>();
   } catch (_) {
     return null;

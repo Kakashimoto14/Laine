@@ -5,20 +5,27 @@
 -- plaintext health field. Tables have RLS on with NO policies and no grants, so nothing can be
 -- read or written directly; the only way in is the five SECURITY DEFINER functions below.
 --
--- Setup: create a Supabase project, open SQL Editor, run this file once. Then add the project
--- URL and anon key as the GitHub secrets LAINE_RELAY_URL and LAINE_RELAY_ANON_KEY.
+-- Setup: create a Supabase project, open SQL Editor, run this file once (safe to re-run when
+-- upgrading from v0.7.1). Then add the project URL and anon key as the GitHub secrets
+-- LAINE_RELAY_URL and LAINE_RELAY_ANON_KEY.
 --
--- Honest limit: a 6-digit code has 1,000,000 values. Claims are capped (5 failed attempts delete
--- every pending pairing) and pairings live 10 minutes, but whoever operates this database could
--- try every code against a pending handshake during those 10 minutes. Run your own project.
+-- v0.7.2 security hardening:
+--  - Invite secrets carry 128 bits of entropy (26-char Crockford Base32), making offline
+--    brute-force of pending handshakes infeasible even for the database operator.
+--  - Removed the global failed-claim wipe in claim_pairing (which allowed an unauthenticated
+--    caller to DoS all pending pairings across all users with 5 bogus calls).
+--  - create_pairing refuses to overwrite an existing lookup (ON CONFLICT DO NOTHING).
+--  - partner_rooms carry a 30-day rolling TTL (refreshed on authenticated push) so abandoned
+--    rooms are purged automatically.
+--  - Hex token format is validated before decode() in push/revoke RPCs.
 
 create extension if not exists pgcrypto with schema extensions;
 
 -- ---- Tables -------------------------------------------------------------------------------
 
 create table if not exists public.partner_pairings (
-  lookup      text primary key check (length(lookup) = 64),       -- SHA-256 of the code, hex
-  blob        text not null check (length(blob) <= 4096),         -- handshake sealed with the code
+  lookup      text primary key check (length(lookup) = 64),       -- HMAC-SHA256 of the invite secret, hex
+  blob        text not null check (length(blob) <= 4096),         -- handshake sealed with HKDF-SHA256 + AES-256-GCM
   attempts    int  not null default 0,
   created_at  timestamptz not null default now(),
   expires_at  timestamptz not null default now() + interval '10 minutes'
@@ -29,8 +36,13 @@ create table if not exists public.partner_rooms (
   ciphertext       text not null check (length(ciphertext) <= 32768), -- base64 AES-GCM blob
   nonce            text not null check (length(nonce) <= 64),
   updated_at       timestamptz not null default now(),
+  expires_at       timestamptz not null default now() + interval '30 days',
   write_token_hash text not null check (length(write_token_hash) = 64)
 );
+
+-- Safe migration for existing v0.7.1 deployments.
+alter table public.partner_rooms
+  add column if not exists expires_at timestamptz not null default now() + interval '30 days';
 
 alter table public.partner_pairings enable row level security;
 alter table public.partner_rooms    enable row level security;
@@ -43,29 +55,29 @@ create or replace function public.create_pairing(p_lookup text, p_blob text)
 returns boolean
 language plpgsql security definer set search_path = public, extensions as $$
 begin
+  if p_lookup is null or length(p_lookup) <> 64 or p_lookup !~ '^[0-9a-f]+$' then
+    raise exception 'invalid_lookup';
+  end if;
   delete from partner_pairings where expires_at < now();
   if (select count(*) from partner_pairings) > 500 then
     raise exception 'busy';
   end if;
   insert into partner_pairings(lookup, blob) values (p_lookup, p_blob)
-  on conflict (lookup) do update set blob = excluded.blob, attempts = 0,
-    created_at = now(), expires_at = now() + interval '10 minutes';
-  return true;
+  on conflict (lookup) do nothing;
+  return found;
 end $$;
 
--- Single use: returns the sealed handshake once and deletes it. A wrong code counts as a failed
--- attempt against every pending pairing; after 5, they are deleted.
+-- Single use: returns the sealed handshake once and deletes it.
 create or replace function public.claim_pairing(p_lookup text)
 returns text
 language plpgsql security definer set search_path = public, extensions as $$
 declare v_blob text;
 begin
+  if p_lookup is null or length(p_lookup) <> 64 or p_lookup !~ '^[0-9a-f]+$' then
+    return null;
+  end if;
   delete from partner_pairings where expires_at < now();
   delete from partner_pairings where lookup = p_lookup returning blob into v_blob;
-  if v_blob is null then
-    update partner_pairings set attempts = attempts + 1;
-    delete from partner_pairings where attempts >= 5;
-  end if;
   return v_blob;
 end $$;
 
@@ -73,13 +85,21 @@ create or replace function public.push_partner_blob(p_room uuid, p_token text, p
 returns timestamptz
 language plpgsql security definer set search_path = public, extensions as $$
 declare
-  v_hash text := encode(digest(decode(p_token, 'hex'), 'sha256'), 'hex');
+  v_hash text;
   v_now  timestamptz := now();
 begin
-  insert into partner_rooms(room_id, ciphertext, nonce, updated_at, write_token_hash)
-  values (p_room, p_ciphertext, p_nonce, v_now, v_hash)
+  if p_token is null or length(p_token) <> 64 or p_token !~ '^[0-9a-f]+$' then
+    raise exception 'forbidden';
+  end if;
+  v_hash := encode(digest(decode(p_token, 'hex'), 'sha256'), 'hex');
+  delete from partner_rooms where expires_at < v_now;
+  insert into partner_rooms(room_id, ciphertext, nonce, updated_at, expires_at, write_token_hash)
+  values (p_room, p_ciphertext, p_nonce, v_now, v_now + interval '30 days', v_hash)
   on conflict (room_id) do update
-    set ciphertext = excluded.ciphertext, nonce = excluded.nonce, updated_at = v_now
+    set ciphertext = excluded.ciphertext,
+        nonce      = excluded.nonce,
+        updated_at = v_now,
+        expires_at = v_now + interval '30 days'
     where partner_rooms.write_token_hash = v_hash;
   if not found then
     raise exception 'forbidden';
@@ -90,13 +110,19 @@ end $$;
 create or replace function public.pull_partner_blob(p_room uuid)
 returns table(ciphertext text, nonce text, updated_at timestamptz)
 language sql security definer set search_path = public, extensions as $$
-  select r.ciphertext, r.nonce, r.updated_at from partner_rooms r where r.room_id = p_room;
+  select r.ciphertext, r.nonce, r.updated_at
+  from partner_rooms r
+  where r.room_id = p_room and r.expires_at >= now();
 $$;
 
 create or replace function public.revoke_partner_room(p_room uuid, p_token text)
 returns boolean
 language plpgsql security definer set search_path = public, extensions as $$
 begin
+  if p_token is null or length(p_token) <> 64 or p_token !~ '^[0-9a-f]+$' then
+    return false;
+  end if;
+  delete from partner_rooms where expires_at < now();
   delete from partner_rooms
   where room_id = p_room and write_token_hash = encode(digest(decode(p_token, 'hex'), 'sha256'), 'hex');
   return found;

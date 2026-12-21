@@ -122,48 +122,44 @@ class NativePartnerRelay implements PartnerRelayApi {
 /// An in-memory relay with the same rules as supabase/partner_relay.sql. Used by tests and by
 /// "Preview Partner View".
 class MemoryPartnerRelay implements PartnerRelayApi {
-  final Map<String, (String, DateTime, int)> pairings = {};
-  final Map<String, (SealedBlob, String, DateTime)> rooms = {};
+  final Map<String, (String, DateTime)> pairings = {};
+  final Map<String, (SealedBlob, String, DateTime, DateTime)> rooms = {};
   DateTime Function() now = DateTime.now;
+  static const Duration roomLifetime = Duration(days: 30);
 
   @override
   Future<bool> configured() async => true;
 
   @override
   Future<void> createPairing(String lookup, String sealedHandshake) async {
-    pairings[lookup] = (sealedHandshake, now().add(pairingLifetime), 0);
+    pairings.removeWhere((_, v) => v.$2.isBefore(now()));
+    pairings.putIfAbsent(lookup, () => (sealedHandshake, now().add(pairingLifetime)));
   }
 
   @override
   Future<String?> claimPairing(String lookup) async {
     pairings.removeWhere((_, v) => v.$2.isBefore(now()));
     final hit = pairings.remove(lookup);
-    if (hit != null) return hit.$1;
-    for (final k in pairings.keys.toList()) {
-      final v = pairings[k]!;
-      if (v.$3 + 1 >= 5) {
-        pairings.remove(k);
-      } else {
-        pairings[k] = (v.$1, v.$2, v.$3 + 1);
-      }
-    }
-    return null;
+    return hit?.$1;
   }
 
   @override
   Future<DateTime?> push(String roomId, String writeTokenHex, SealedBlob blob) async {
+    final t = now();
+    rooms.removeWhere((_, v) => v.$4.isBefore(t));
     final hash = writeTokenHash(writeTokenHex);
     final existing = rooms[roomId];
     if (existing != null && existing.$2 != hash) throw const RelayException(RelayError.forbidden);
-    final t = now();
-    rooms[roomId] = (blob, hash, t);
+    rooms[roomId] = (blob, hash, t, t.add(roomLifetime));
     return t;
   }
 
   @override
   Future<RoomUpdate?> pull(String roomId) async {
+    final t = now();
     final r = rooms[roomId];
-    return r == null ? null : RoomUpdate(r.$1, r.$3);
+    if (r == null || r.$4.isBefore(t)) return null;
+    return RoomUpdate(r.$1, r.$3);
   }
 
   @override

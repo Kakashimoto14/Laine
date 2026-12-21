@@ -1,6 +1,6 @@
 # Laine health library: OB-GYN review packet
 
-Generated from library version 6 by `tool/review_packet.py`. Articles awaiting clinical review: **47 of 47**.
+Generated from library version 7 by `tool/review_packet.py`. Articles awaiting clinical review: **49 of 49**.
 
 **Nothing in this packet has been clinically reviewed.** Sources were linked and each claim was compared with the linked page by the developer, who is not a clinician. Filipino text is a draft by a non-clinician and needs a native-speaking clinician.
 
@@ -71,23 +71,23 @@ Decision: approved as is / approved with changes / rewrite needed. Initials and 
 
 ## `ovulation`: When do I ovulate?
 
-**Answer:** Ovulation usually happens about 14 days before your next period, not always on day 14. The egg lives about a day, but sperm can last up to 5.
+**Answer:** Ovulation often happens 10 to 16 days before your next period, not always on day 14. The egg lives about a day, while sperm can survive up to 5 days.
 
-- Clear, stretchy discharge often comes before ovulation.
-- Some people feel a brief twinge on one side.
-- LH tests can confirm the surge.
+- Clear, stretchy discharge or LH tests can signal ovulation is near.
+- Calendar estimates vary and are not reliable birth control on their own.
+- Use proven contraception if you want to avoid pregnancy.
 
 <details><summary>Full text</summary>
 
-Ovulation usually happens about 14 days before your next period, not always on day 14. The egg lives about a day, but sperm can last up to 5. Clear, stretchy discharge often comes before ovulation. Some people feel a brief twinge on one side. LH tests can confirm the surge.
+Ovulation often happens 10 to 16 days before your next period, not always on day 14. The egg lives about a day, while sperm can survive up to 5 days. Clear, stretchy discharge or LH tests can signal ovulation is near. Calendar estimates vary and are not reliable birth control on their own. Use proven contraception if you want to avoid pregnancy.
 
 </details>
 
-**Filipino draft (draft):** *Kailan ako nag-o-obulasyon?*. Karaniwang nag-o-obulasyon mga 14 araw bago ang susunod mong regla, hindi palaging sa ika-14 na araw. Mga isang araw lang nabubuhay ang itlog, pero hanggang 5 araw ang semilya.
+**Filipino draft (draft):** *Kailan ako nag-o-obulasyon?*. Kadalasang nangyayari ang obulasyon 10 hanggang 16 na araw bago ang susunod na regla, hindi palaging sa ika-14 na araw. Isang araw lang nabubuhay ang itlog, pero hanggang 5 araw ang semilya.
 
-- Malinaw at madulas na discharge ang madalas na senyales bago mag-obulasyon.
-- May nakakaramdam ng saglit na kirot sa isang tagiliran.
-- Makukumpirma ng LH test ang pagtaas ng hormone.
+- Ang malinaw at madulas na discharge o LH test ay maaaring magpahiwatig na malapit ang obulasyon.
+- Nag-iiba ang tantsa sa kalendaryo at hindi ito maaasahang birth control nang mag-isa.
+- Gumamit ng subok na contraception kung ayaw mabuntis.
 
 **Sources:**
 - NHS, *Planning your pregnancy: when you ovulate* <https://www.nhs.uk/pregnancy/trying-for-a-baby/planning-another-pregnancy/>
@@ -180,23 +180,23 @@ Decision: approved as is / approved with changes / rewrite needed. Initials and 
 
 ## `products`: Pads, tampons and menstrual cups
 
-**Answer:** Pads, tampons, and menstrual cups all work well, so choose what feels comfortable. Change tampons every 4 to 8 hours and never wear one longer than 8 hours.
+**Answer:** Pads, tampons and cups all work well. Change tampons every 4 to 8 hours and never exceed 8 hours to lower toxic shock syndrome (TSS) risk.
 
-- Use the lowest tampon absorbency you need.
-- Change pads when they feel full, and empty a cup as often as its instructions say.
-- Wash your hands before and after.
+- Use the lowest tampon absorbency needed, and wash hands before and after.
+- Change pads when full; empty cups per their instructions.
+- Remove tampons and get emergency care for sudden high fever, rash, vomiting or dizziness.
 
 <details><summary>Full text</summary>
 
-Pads, tampons, and menstrual cups all work well, so choose what feels comfortable. Change tampons every 4 to 8 hours and never wear one longer than 8 hours. Use the lowest tampon absorbency you need. Change pads when they feel full, and empty a cup as often as its instructions say. Wash your hands before and after.
+Pads, tampons and cups all work well. Change tampons every 4 to 8 hours and never exceed 8 hours to lower toxic shock syndrome (TSS) risk. Use the lowest tampon absorbency needed, and wash hands before and after. Change pads when full; empty cups per their instructions. Remove tampons and get emergency care for sudden high fever, rash, vomiting or dizziness.
 
 </details>
 
-**Filipino draft (draft):** *Napkin, tampon at menstrual cup*. Maayos ang napkin, tampon at menstrual cup, kaya piliin ang komportable sa iyo. Palitan ang tampon tuwing 4 hanggang 8 oras at huwag lalampas sa 8 oras.
+**Filipino draft (draft):** *Napkin, tampon at menstrual cup*. Maayos ang napkin, tampon at cup. Palitan ang tampon tuwing 4 hanggang 8 oras at huwag lalampas sa 8 oras upang mabawasan ang panganib ng toxic shock syndrome (TSS).
 
-- Gamitin ang pinakamababang absorbency ng tampon na kailangan mo.
-- Palitan ang napkin kapag puno na, at alisan ng laman ang cup ayon sa instructions nito.
-- Maghugas ng kamay bago at pagkatapos.
+- Gamitin ang pinakamababang absorbency ng tampon at maghugas ng kamay bago at pagkatapos.
+- Palitan ang napkin kapag puno na; alisan ng laman ang cup ayon sa gabay.
+- Alisin ang tampon at magpa-emergency kung may biglang mataas na lagnat, pantal, pagsusuka o pagkahilo.
 
 **Sources:**
 - ACOG, *Committee Opinion 651: Menstruation in girls and adolescents* <https://pubmed.ncbi.nlm.nih.gov/26595586/>
@@ -232,7 +232,7 @@ Decision: approved as is / approved with changes / rewrite needed. Initials and 
 
 ## `late`: My period is late. What now?
 
-**Answer:** A period a week or more later than expected is worth looking into. Pregnancy, stress, illness, weight change and PCOS are common reasons.
+**Answer:** A period a week or more later than expected is worth looking into. Pregnancy, stress, illness, weight change and PMOS (PCOS) are common reasons.
 
 - If you had sex, take a pregnancy test.
 - Retest in a few days if it is negative and still no period.
@@ -240,11 +240,11 @@ Decision: approved as is / approved with changes / rewrite needed. Initials and 
 
 <details><summary>Full text</summary>
 
-A period a week or more later than expected is worth looking into. Pregnancy, stress, illness, weight change and PCOS are common reasons. If you had sex, take a pregnancy test. Retest in a few days if it is negative and still no period. See a doctor after 3 missed periods in a row.
+A period a week or more later than expected is worth looking into. Pregnancy, stress, illness, weight change and PMOS (PCOS) are common reasons. If you had sex, take a pregnancy test. Retest in a few days if it is negative and still no period. See a doctor after 3 missed periods in a row.
 
 </details>
 
-**Filipino draft (draft):** *Delayed ang regla ko. Ano ngayon?*. Dapat alamin ang dahilan kapag isang linggo o higit pang delayed ang regla. Karaniwang dahilan ang pagbubuntis, stress, sakit, pagbabago ng timbang at PCOS.
+**Filipino draft (draft):** *Delayed ang regla ko. Ano ngayon?*. Dapat alamin ang dahilan kapag isang linggo o higit pang delayed ang regla. Karaniwang dahilan ang pagbubuntis, stress, sakit, pagbabago ng timbang at PMOS (PCOS).
 
 - Kung nakipagtalik ka, mag-pregnancy test.
 - Ulitin ang test makalipas ang ilang araw kung negative at wala pa ring regla.
@@ -311,23 +311,23 @@ Decision: approved as is / approved with changes / rewrite needed. Initials and 
 
 ## `spotting`: Spotting between periods
 
-**Answer:** Light spotting can happen in the first months of hormonal contraception or early in pregnancy, but it can also come from infections or small growths.
+**Answer:** Light spotting can happen with hormonal contraception, early pregnancy, infections or small growths. Spotting with one-sided belly pain in early pregnancy needs urgent care to rule out ectopic pregnancy.
 
 - Take a pregnancy test if pregnancy is possible.
-- Log the days you spot.
-- See a doctor if it keeps happening, or after sex or menopause.
+- Get urgent care for strong pain, shoulder pain or dizziness.
+- See a doctor if spotting keeps happening, or after sex or menopause.
 
 <details><summary>Full text</summary>
 
-Light spotting can happen in the first months of hormonal contraception or early in pregnancy, but it can also come from infections or small growths. Take a pregnancy test if pregnancy is possible. Log the days you spot. See a doctor if it keeps happening, or after sex or menopause.
+Light spotting can happen with hormonal contraception, early pregnancy, infections or small growths. Spotting with one-sided belly pain in early pregnancy needs urgent care to rule out ectopic pregnancy. Take a pregnancy test if pregnancy is possible. Get urgent care for strong pain, shoulder pain or dizziness. See a doctor if spotting keeps happening, or after sex or menopause.
 
 </details>
 
-**Filipino draft (draft):** *Spotting sa pagitan ng regla*. Maaaring magka-spotting sa unang mga buwan ng hormonal contraception o sa maagang pagbubuntis, pero maaari rin itong galing sa impeksiyon o maliliit na bukol.
+**Filipino draft (draft):** *Spotting sa pagitan ng regla*. Maaaring magka-spotting sa hormonal contraception, maagang pagbubuntis, impeksiyon o maliliit na bukol. Ipatingin agad ang spotting na may sakit sa isang tagiliran kapag buntis para ma-rule out ang ectopic pregnancy.
 
 - Mag-pregnancy test kung posibleng buntis.
-- I-log ang mga araw na may spotting.
-- Magpatingin kung paulit-ulit, o kung pagkatapos makipagtalik o pagkatapos ng menopause.
+- Magpatingin agad kung may matinding sakit, sakit sa balikat o pagkahilo.
+- Magpatingin kung paulit-ulit, pagkatapos makipagtalik o pagkatapos ng menopause.
 
 **Sources:**
 - NHS, *Bleeding between periods or after sex* <https://www.nhs.uk/conditions/vaginal-bleeding-between-periods-or-after-sex/>
@@ -414,23 +414,23 @@ Decision: approved as is / approved with changes / rewrite needed. Initials and 
 
 ## `pelvic`: Pelvic pain between periods
 
-**Answer:** A brief, one-sided ache around mid-cycle is often ovulation pain and passes within a day or two. Pain that is sudden, severe or keeps returning needs a check.
+**Answer:** A brief one-sided mid-cycle ache is often ovulation pain. Sudden, severe or one-sided pain can signal an emergency like ectopic pregnancy or ovarian torsion.
 
-- Log which side and when it happens.
-- Take a pregnancy test if pregnancy is possible.
-- Go to an emergency room for severe pain with fever or fainting.
+- Take a pregnancy test right away if pregnancy is possible.
+- Go to an ER for severe one-sided pain, shoulder pain, fever or fainting.
+- Log which side and when it happens for your doctor.
 
 <details><summary>Full text</summary>
 
-A brief, one-sided ache around mid-cycle is often ovulation pain and passes within a day or two. Pain that is sudden, severe or keeps returning needs a check. Log which side and when it happens. Take a pregnancy test if pregnancy is possible. Go to an emergency room for severe pain with fever or fainting.
+A brief one-sided mid-cycle ache is often ovulation pain. Sudden, severe or one-sided pain can signal an emergency like ectopic pregnancy or ovarian torsion. Take a pregnancy test right away if pregnancy is possible. Go to an ER for severe one-sided pain, shoulder pain, fever or fainting. Log which side and when it happens for your doctor.
 
 </details>
 
-**Filipino draft (draft):** *Sakit sa puson sa pagitan ng regla*. Ang saglit na kirot sa isang tagiliran sa gitna ng cycle ay kadalasang ovulation pain at nawawala sa loob ng isa o dalawang araw. Ipatingin ang sakit na biglaan, matindi o paulit-ulit.
+**Filipino draft (draft):** *Sakit sa puson sa pagitan ng regla*. Ang saglit na kirot sa gitna ng cycle ay kadalasang ovulation pain. Ang biglaan o matinding sakit sa isang tagiliran ay maaaring emergency tulad ng ectopic pregnancy o ovarian torsion.
 
-- I-log kung aling tagiliran at kailan.
-- Mag-pregnancy test kung posibleng buntis.
-- Pumunta sa emergency room kung matindi ang sakit at may lagnat o pagkahimatay.
+- Mag-pregnancy test agad kung posibleng buntis.
+- Pumunta sa ER kung matindi ang sakit sa isang tagiliran, sakit sa balikat, lagnat o pagkahimatay.
+- I-log kung aling tagiliran at kailan ito nangyayari para sa doktor.
 
 **Sources:**
 - NHS, *Ovulation pain* <https://www.nhs.uk/conditions/ovulation-pain/>
@@ -466,23 +466,23 @@ Decision: approved as is / approved with changes / rewrite needed. Initials and 
 
 ## `pmdd`: PMS or PMDD?
 
-**Answer:** PMDD is a severe form of PMS: mood symptoms are strong enough to affect work, school or relationships, then lift after your period starts. Doctors use a 2-cycle mood diary.
+**Answer:** PMDD is severe PMS where mood symptoms disrupt work, school or relationships, then lift once your period starts. Doctors use a 2-cycle mood diary.
 
-- Rate your mood daily in Laine.
-- Your report shows before-and-after mood.
-- Treatment options exist, so ask a doctor.
+- Rate your mood daily in Laine and share your report with a doctor.
+- Effective treatments exist, from lifestyle support to prescribed care.
+- Self-harm thoughts? Call NCMH 1553, 0919 057 1553, 0917 899 8727, or 911.
 
 <details><summary>Full text</summary>
 
-PMDD is a severe form of PMS: mood symptoms are strong enough to affect work, school or relationships, then lift after your period starts. Doctors use a 2-cycle mood diary. Rate your mood daily in Laine. Your report shows before-and-after mood. Treatment options exist, so ask a doctor.
+PMDD is severe PMS where mood symptoms disrupt work, school or relationships, then lift once your period starts. Doctors use a 2-cycle mood diary. Rate your mood daily in Laine and share your report with a doctor. Effective treatments exist, from lifestyle support to prescribed care. Self-harm thoughts? Call NCMH 1553, 0919 057 1553, 0917 899 8727, or 911.
 
 </details>
 
-**Filipino draft (draft):** *PMS ba o PMDD?*. Ang PMDD ay matinding uri ng PMS: sapat na malakas ang sintomas sa mood para maapektuhan ang trabaho, pag-aaral o relasyon, at gumagaan pagkatapos magsimula ang regla. Gumagamit ang doktor ng mood diary sa loob ng 2 cycle.
+**Filipino draft (draft):** *PMS ba o PMDD?*. Ang PMDD ay matinding PMS kung saan naaapektuhan ang trabaho, pag-aaral o relasyon bago gumaan pagdating ng regla. Gumagamit ang doktor ng 2-cycle na mood diary.
 
-- I-rate ang mood mo araw-araw sa Laine.
-- Ipinapakita ng report mo ang mood bago at pagkatapos.
-- May mga gamutan, kaya magtanong sa doktor.
+- I-rate ang mood araw-araw sa Laine at ipakita ang report sa doktor.
+- May mga epektibong gamutan mula sa suporta sa pamumuhay hanggang sa reseta.
+- May naisip bang saktan ang sarili? Tumawag sa NCMH 1553, 0919 057 1553, 0917 899 8727, o 911.
 
 **Sources:**
 - NHS, *PMDD (premenstrual dysphoric disorder)* <https://www.nhs.uk/conditions/pmdd-premenstrual-dysphoric-disorder/>
@@ -624,22 +624,22 @@ Decision: approved as is / approved with changes / rewrite needed. Initials and 
 
 ## `pill`: I missed a pill
 
-**Answer:** If you miss one pill, take it as soon as you remember, even if that means two in one day. Missing two or more can lower protection.
+**Answer:** If you miss one combined pill, take it right away. Progestin-only pills are stricter: even 3 hours late lowers protection.
 
-- Use condoms for the next 7 days after 2 or more misses.
-- Check your pill leaflet for your brand.
+- Missed 2+ combined pills or late on a mini-pill? Use condoms for 7 days (2 days for mini-pills).
+- Missed 2+ combined pills in week 3? Skip the break and start a new pack.
 - Ask a doctor about emergency options after unprotected sex.
 
 <details><summary>Full text</summary>
 
-If you miss one pill, take it as soon as you remember, even if that means two in one day. Missing two or more can lower protection. Use condoms for the next 7 days after 2 or more misses. Check your pill leaflet for your brand. Ask a doctor about emergency options after unprotected sex.
+If you miss one combined pill, take it right away. Progestin-only pills are stricter: even 3 hours late lowers protection. Missed 2+ combined pills or late on a mini-pill? Use condoms for 7 days (2 days for mini-pills). Missed 2+ combined pills in week 3? Skip the break and start a new pack. Ask a doctor about emergency options after unprotected sex.
 
 </details>
 
-**Filipino draft (draft):** *Nakalimutan ko ang isang pill*. Kung isang pill ang nakalimutan, inumin ito agad pagkaalala mo, kahit dalawa sa isang araw. Maaaring bumaba ang proteksiyon kapag dalawa o higit pa ang nakalimutan.
+**Filipino draft (draft):** *Nakalimutan ko ang isang pill*. Kung isang combined pill ang nakalimutan, inumin agad. Mas mahigpit ang progestin-only pill: kahit 3 oras na atrasado ay bumababa ang proteksiyon.
 
-- Gumamit ng condom sa susunod na 7 araw kapag 2 o higit pa ang nakalimutan.
-- Basahin ang leaflet ng brand mo.
+- Kung 2+ combined pill o na-late sa mini-pill, gumamit ng condom sa 7 araw (2 araw sa mini-pill).
+- Kung 2+ combined pill sa week 3, laktawan ang pahinga at magsimula ng bagong pack.
 - Magtanong sa doktor tungkol sa emergency options pagkatapos ng unprotected sex.
 
 **Sources:**
@@ -804,7 +804,7 @@ Many sexually transmitted infections cause no symptoms, so testing is the only w
 
 **Sources:**
 - WHO, *Sexually transmitted infections* <https://www.who.int/news-room/fact-sheets/detail/sexually-transmitted-infections-(stis)>
-- GMA News, *Where to get tested for HIV in the Philippines* <https://www.gmanetwork.com/news/lifestyle/healthandwellness/948323/hiv-testing-philippines/story>
+- DOH Philippines, *National HIV, AIDS & STI Prevention and Control Program (Social Hygiene Clinics)* <https://doh.gov.ph/>
 
 **Reviewer question:** One source is a news article (GMA News) for free HIV testing. Please confirm or suggest a DOH or clinic source.
 
@@ -917,23 +917,23 @@ Decision: approved as is / approved with changes / rewrite needed. Initials and 
 
 ## `pregwarn`: Warning signs in pregnancy
 
-**Answer:** Get care right away for heavy bleeding, severe headache, blurry vision, sudden swelling, fever, leaking fluid or fewer baby movements.
+**Answer:** Get urgent care for any vaginal bleeding, severe headache, blurry vision, sudden face or hand swelling, chest pain, trouble breathing, fever, leaking fluid or fewer baby movements.
 
-- Know your nearest hospital with a delivery room.
-- Keep your prenatal booklet with you.
-- Call 911 in an emergency.
+- One-sided belly pain, shoulder-tip pain, dizziness or calf swelling also need immediate care.
+- Keep your prenatal booklet ready and know your nearest hospital.
+- Call 911 or go to the nearest ER right away.
 
 <details><summary>Full text</summary>
 
-Get care right away for heavy bleeding, severe headache, blurry vision, sudden swelling, fever, leaking fluid or fewer baby movements. Know your nearest hospital with a delivery room. Keep your prenatal booklet with you. Call 911 in an emergency.
+Get urgent care for any vaginal bleeding, severe headache, blurry vision, sudden face or hand swelling, chest pain, trouble breathing, fever, leaking fluid or fewer baby movements. One-sided belly pain, shoulder-tip pain, dizziness or calf swelling also need immediate care. Keep your prenatal booklet ready and know your nearest hospital. Call 911 or go to the nearest ER right away.
 
 </details>
 
-**Filipino draft (draft):** *Mga babalang senyales sa pagbubuntis*. Magpatingin agad kung may malakas na pagdurugo, matinding sakit ng ulo, malabong paningin, biglang pamamaga, lagnat, tumatagas na tubig o mas kaunting galaw ng baby.
+**Filipino draft (draft):** *Mga babalang senyales sa pagbubuntis*. Magpatingin agad kung may pagdurugo, matinding sakit ng ulo, malabong paningin, biglang pamamaga ng mukha o kamay, pananakit ng dibdib, hirap huminga, lagnat, tumatagas na tubig o mas kaunting galaw ng baby.
 
-- Alamin ang pinakamalapit na ospital na may delivery room.
-- Laging dalhin ang prenatal booklet mo.
-- Tumawag sa 911 kapag emergency.
+- Kailangan din ng agarang lunas kung may sakit sa isang tagiliran, sakit sa balikat, pagkahilo o pamamaga ng binti.
+- Ihanda ang prenatal booklet at alamin ang pinakamalapit na ospital.
+- Tumawag sa 911 o pumunta agad sa pinakamalapit na ER.
 
 **Sources:**
 - CDC, *Urgent Maternal Warning Signs* <https://www.cdc.gov/hearher/maternal-warning-signs/index.html>
@@ -1024,23 +1024,23 @@ Decision: approved as is / approved with changes / rewrite needed. Initials and 
 
 ## `ppmood`: Mood after having a baby
 
-**Answer:** Baby blues, with tearfulness in the first two weeks, are common. Low mood that lasts longer or makes it hard to cope may be postpartum depression, which is treatable.
+**Answer:** Baby blues in the first 2 weeks are common, while lasting low mood may be treatable postpartum depression. Sudden confusion, hallucinations or extreme agitation is a medical emergency (postpartum psychosis).
 
-- Tell someone you trust how you feel.
-- Ask your doctor about support.
-- NCMH crisis line: 1553, free and 24/7.
+- Go to an ER or call 911 for confusion, hallucinations or self-harm thoughts.
+- Ask your doctor or midwife about counseling and support.
+- NCMH (24/7, free): 1553, 0919 057 1553, 0917 899 8727.
 
 <details><summary>Full text</summary>
 
-Baby blues, with tearfulness in the first two weeks, are common. Low mood that lasts longer or makes it hard to cope may be postpartum depression, which is treatable. Tell someone you trust how you feel. Ask your doctor about support. NCMH crisis line: 1553, free and 24/7.
+Baby blues in the first 2 weeks are common, while lasting low mood may be treatable postpartum depression. Sudden confusion, hallucinations or extreme agitation is a medical emergency (postpartum psychosis). Go to an ER or call 911 for confusion, hallucinations or self-harm thoughts. Ask your doctor or midwife about counseling and support. NCMH (24/7, free): 1553, 0919 057 1553, 0917 899 8727.
 
 </details>
 
-**Filipino draft (draft):** *Mood pagkatapos manganak*. Karaniwan ang baby blues, na may pag-iyak sa unang dalawang linggo. Kung mas matagal ang lungkot o nahihirapan kang kumilos, maaaring postpartum depression ito, na nagagamot.
+**Filipino draft (draft):** *Mood pagkatapos manganak*. Karaniwan ang baby blues sa unang 2 linggo, at ang matagal na lungkot ay maaaring postpartum depression na nagagamot. Emergency ang biglang pagkalito, guni-guni o matinding pagkabalisa (postpartum psychosis).
 
-- Sabihin sa taong pinagkakatiwalaan mo ang nararamdaman mo.
-- Magtanong sa doktor tungkol sa suporta.
-- NCMH crisis line: 1553, libre at 24/7.
+- Pumunta sa ER o tumawag sa 911 kung may pagkalito, guni-guni o naisip na saktan ang sarili.
+- Magtanong sa doktor o midwife tungkol sa suporta at counseling.
+- NCMH (24/7, libre): 1553, 0919 057 1553, 0917 899 8727.
 
 **Sources:**
 - NHS, *Postnatal depression* <https://www.nhs.uk/mental-health/conditions/post-natal-depression/overview/>
@@ -1050,22 +1050,22 @@ Decision: approved as is / approved with changes / rewrite needed. Initials and 
 
 ## `ppreturn`: When periods come back after birth
 
-**Answer:** Periods can return as soon as 5 to 6 weeks after birth if you are not only breastfeeding, and often later if you are.
+**Answer:** Periods can return 5 to 6 weeks after birth if not exclusively breastfeeding, and later if you are. Pregnancy is possible from 3 weeks.
 
-- You can get pregnant from 3 weeks after birth, before your first period.
-- Start contraception within 21 days if you want to avoid pregnancy.
+- Avoid estrogen birth control for the first 21 days after birth due to blood clot risk (WHO).
+- Ask your doctor about postpartum-safe options like progestin-only methods, implants, IUDs or condoms.
 - See a doctor for very heavy bleeding.
 
 <details><summary>Full text</summary>
 
-Periods can return as soon as 5 to 6 weeks after birth if you are not only breastfeeding, and often later if you are. You can get pregnant from 3 weeks after birth, before your first period. Start contraception within 21 days if you want to avoid pregnancy. See a doctor for very heavy bleeding.
+Periods can return 5 to 6 weeks after birth if not exclusively breastfeeding, and later if you are. Pregnancy is possible from 3 weeks. Avoid estrogen birth control for the first 21 days after birth due to blood clot risk (WHO). Ask your doctor about postpartum-safe options like progestin-only methods, implants, IUDs or condoms. See a doctor for very heavy bleeding.
 
 </details>
 
-**Filipino draft (draft):** *Kailan babalik ang regla pagkatapos manganak*. Maaaring bumalik ang regla kasing-aga ng 5 hanggang 6 na linggo pagkatapos manganak kung hindi puro breastfeeding, at kadalasang mas huli kung puro breastfeeding.
+**Filipino draft (draft):** *Kailan babalik ang regla pagkatapos manganak*. Maaaring bumalik ang regla 5–6 na linggo pagkatapos manganak kung hindi puro breastfeeding, at mas huli kung puro ito. Puwedeng mabuntis mula 3 linggo.
 
-- Puwede kang mabuntis mula 3 linggo pagkatapos manganak, bago pa ang unang regla.
-- Magsimula ng contraception sa loob ng 21 araw kung ayaw mo pang mabuntis.
+- Iwasan ang birth control na may estrogen sa unang 21 araw dahil sa panganib ng blood clot (WHO).
+- Magtanong sa doktor tungkol sa ligtas na opsyon tulad ng progestin-only, implant, IUD o condom.
 - Magpatingin kung napakalakas ng pagdurugo.
 
 **Sources:**
@@ -1078,27 +1078,27 @@ Decision: approved as is / approved with changes / rewrite needed. Initials and 
 
 ## `pcos`: Signs worth asking about PMOS (PCOS)
 
-**Answer:** Irregular or missing periods, acne, extra hair growth or weight changes together are worth asking a doctor about. PMOS, the new name for PCOS since 2026, is common and manageable.
+**Answer:** Irregular or missing periods, acne, extra hair growth or weight changes together are worth asking a doctor about. Renamed PMOS (polyendocrine metabolic ovarian syndrome) in 2026 (still widely called PCOS), it is common and manageable.
 
-- Log cycle lengths and symptoms.
-- Laine never diagnoses it.
+- Log cycle lengths and symptoms in Laine.
+- Laine never diagnoses PMOS (PCOS).
 - A doctor may suggest blood tests or an ultrasound.
 
 <details><summary>Full text</summary>
 
-Irregular or missing periods, acne, extra hair growth or weight changes together are worth asking a doctor about. PCOS was renamed PMOS (polyendocrine metabolic ovarian syndrome) in 2026, and many records still say PCOS. It is common and manageable. Log cycle lengths and symptoms. Laine never diagnoses it. A doctor may suggest blood tests or an ultrasound.
+Irregular or missing periods, acne, extra hair growth or weight changes together are worth asking a doctor about. Renamed PMOS (polyendocrine metabolic ovarian syndrome) in 2026 (still widely called PCOS), it is common and manageable. Log cycle lengths and symptoms in Laine. Laine never diagnoses PMOS (PCOS). A doctor may suggest blood tests or an ultrasound.
 
 </details>
 
-**Filipino draft (draft):** *Mga senyales na dapat itanong tungkol sa PMOS (PCOS)*. Dapat itanong sa doktor kung sabay-sabay ang iregular o nawawalang regla, tagihawat, sobrang buhok o pagbabago ng timbang. Pinalitan ang pangalang PCOS ng PMOS (polyendocrine metabolic ovarian syndrome) noong 2026, at PCOS pa rin ang nakasulat sa maraming record.
+**Filipino draft (draft):** *Mga senyales na dapat itanong tungkol sa PMOS (PCOS)*. Dapat itanong sa doktor kung sabay-sabay ang iregular o nawawalang regla, tagihawat, sobrang buhok o pagbabago ng timbang. Tinawag itong PMOS (polyendocrine metabolic ovarian syndrome) noong 2026 (kilala pa rin bilang PCOS), at karaniwan itong nakokontrol.
 
-- Karaniwan ito at nakokontrol.
-- I-log ang haba ng cycle at mga sintomas.
-- Hindi kailanman nagda-diagnose ang Laine.
+- I-log ang haba ng cycle at mga sintomas sa Laine.
+- Hindi kailanman nagda-diagnose ang Laine ng PMOS (PCOS).
+- Maaaring magmungkahi ang doktor ng blood test o ultrasound.
 
 **Sources:**
-- Yale Medicine, *PCOS is renamed PMOS (2026 Lancet consensus)* <https://www.yalemedicine.org/news/pcos-is-renamed-pmos>
-- NHS, *Irregular periods* <https://www.nhs.uk/conditions/irregular-periods/>
+- Endocrine Society, *International Consensus on Renaming PCOS to PMOS (May 2026)* <https://www.endocrine.org/>
+- NHS, *Polycystic ovary syndrome (PCOS) and irregular periods* <https://www.nhs.uk/conditions/polycystic-ovary-syndrome-pcos/>
 
 **Reviewer question:** Uses the 2026 name PMOS with PCOS in brackets. Please confirm local clinicians use this name.
 
@@ -1178,7 +1178,7 @@ An overactive or underactive thyroid can change your cycle, energy, weight and h
 
 **Sources:**
 - NHS, *Underactive thyroid (hypothyroidism)* <https://www.nhs.uk/conditions/underactive-thyroid-hypothyroidism/>
-- nidirect (NI Government), *Heavy periods: causes include an underactive thyroid* <https://www.nidirect.gov.uk/conditions/heavy-periods>
+- NHS, *Overactive thyroid (hyperthyroidism)* <https://www.nhs.uk/conditions/overactive-thyroid-hyperthyroidism/>
 
 Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
 
@@ -1186,19 +1186,19 @@ Decision: approved as is / approved with changes / rewrite needed. Initials and 
 
 **Answer:** Low iron is common with heavy periods and can make you tired, pale, dizzy or short of breath. A blood test can check your iron.
 
-- Eat iron-rich foods like malunggay, monggo and liver.
+- Eat iron-rich foods like malunggay, monggo, beans, lean meat or liver (avoid liver in pregnancy due to vitamin A).
 - Ask a doctor before starting iron tablets.
 - Treat the heavy bleeding too.
 
 <details><summary>Full text</summary>
 
-Low iron is common with heavy periods and can make you tired, pale, dizzy or short of breath. A blood test can check your iron. Eat iron-rich foods like malunggay, monggo and liver. Ask a doctor before starting iron tablets. Treat the heavy bleeding too.
+Low iron is common with heavy periods and can make you tired, pale, dizzy or short of breath. A blood test can check your iron. Eat iron-rich foods like malunggay, monggo, beans, lean meat or liver (avoid liver in pregnancy due to vitamin A). Ask a doctor before starting iron tablets. Treat the heavy bleeding too.
 
 </details>
 
 **Filipino draft (draft):** *Mababang iron (anemia)*. Karaniwan ang mababang iron kapag malakas ang regla, at maaari kang mapagod, mamutla, mahilo o hingalin. Masusuri ng blood test ang iron mo.
 
-- Kumain ng pagkaing mayaman sa iron tulad ng malunggay, monggo at atay.
+- Kumain ng pagkaing mayaman sa iron tulad ng malunggay, monggo, beans, karne o atay (iwasan ang atay kapag buntis dahil sa sobrang vitamin A).
 - Magtanong sa doktor bago uminom ng iron tablet.
 - Gamutin din ang malakas na pagdurugo.
 
@@ -1260,6 +1260,58 @@ Menopause is 12 months in a row without a period, usually between ages 45 and 55
 - nidirect (NI Government), *Period problems: menopause usually 45 to 55* <https://www.nidirect.gov.uk/conditions/period-problems>
 
 **Reviewer question:** Gives 45 to 55 as the usual age range and says any bleeding after menopause needs a doctor. Please confirm.
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `miscarriage`: Miscarriage and pregnancy loss
+
+**Answer:** Pregnancy loss is common and almost never your fault. Bleeding and cramps often last 1 to 2 weeks, and grief has no set timeline.
+
+- Go to an ER for soaking a pad hourly, fever, foul discharge, severe pain or dizziness.
+- Periods usually return in 4 to 8 weeks; ask your doctor about follow-up.
+- Lean on loved ones, your doctor, or NCMH (1553).
+
+<details><summary>Full text</summary>
+
+Pregnancy loss is common and almost never your fault. Bleeding and cramps often last 1 to 2 weeks, and grief has no set timeline. Go to an ER for soaking a pad hourly, fever, foul discharge, severe pain or dizziness. Periods usually return in 4 to 8 weeks; ask your doctor about follow-up. Lean on loved ones, your doctor, or NCMH (1553).
+
+</details>
+
+**Filipino draft (draft):** *Miscarriage at pagkawala ng pagbubuntis*. Karaniwan ang miscarriage at halos hindi mo kailanman kasalanan ito. Kadalasang tumatagal ng 1 hanggang 2 linggo ang pagdurugo at hilab, at walang takdang oras ang pagluluksa.
+
+- Pumunta sa ER kung napupuno ang napkin kada oras, may lagnat, mabahong discharge, matinding sakit o pagkahilo.
+- Karaniwang bumabalik ang regla sa 4 hanggang 8 linggo; magtanong sa doktor tungkol sa follow-up.
+- Humingi ng suporta sa mahal sa buhay, doktor, o NCMH (1553).
+
+**Sources:**
+- NHS, *Miscarriage* <https://www.nhs.uk/conditions/miscarriage/>
+- WHO, *Why we need to talk about losing a baby* <https://www.who.int/news-room/spotlight/why-we-need-to-talk-about-losing-a-baby>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `ectopic`: Ectopic pregnancy warning signs
+
+**Answer:** An ectopic pregnancy grows outside the womb, usually in a fallopian tube. It cannot continue safely and becomes a medical emergency if it ruptures.
+
+- Signs include sharp one-sided belly pain, vaginal bleeding, shoulder-tip pain, dizziness or fainting.
+- Take a pregnancy test if a period is missed with one-sided pain.
+- Go to an ER or call 911 right away.
+
+<details><summary>Full text</summary>
+
+An ectopic pregnancy grows outside the womb, usually in a fallopian tube. It cannot continue safely and becomes a medical emergency if it ruptures. Signs include sharp one-sided belly pain, vaginal bleeding, shoulder-tip pain, dizziness or fainting. Take a pregnancy test if a period is missed with one-sided pain. Go to an ER or call 911 right away.
+
+</details>
+
+**Filipino draft (draft):** *Mga babalang senyales ng ectopic pregnancy*. Lumalaki ang ectopic pregnancy sa labas ng matris, kadalasan sa fallopian tube. Hindi ito ligtas na maitutuloy at nagiging emergency kapag pumutok.
+
+- Kasama sa senyales ang matinding sakit sa isang tagiliran ng puson, pagdurugo, sakit sa balikat, pagkahilo o pagkahimatay.
+- Mag-pregnancy test kung na-delay ang regla na may sakit sa isang tagiliran.
+- Pumunta agad sa ER o tumawag sa 911.
+
+**Sources:**
+- NHS, *Ectopic pregnancy* <https://www.nhs.uk/conditions/ectopic-pregnancy/>
+- ACOG, *Ectopic Pregnancy* <https://www.acog.org/womens-health/faqs/ectopic-pregnancy>
 
 Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
 

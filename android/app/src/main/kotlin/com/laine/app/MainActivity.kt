@@ -10,6 +10,9 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import android.provider.Settings
+import android.view.WindowManager
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -18,16 +21,19 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 /**
- * Laine's native side. Everything here is offline except AppUpdater, which is the only class
- * allowed to touch the network (CI enforces this).
+ * Laine's native side. Everything here is offline except AppUpdater and PartnerRelay, which are
+ * the only classes allowed to touch the network (CI enforces this).
  *
  * Channel "com.laine.app/native":
  *  - dial, sharePdf, saveFile, openFile: crisis dialer, report sharing, backup files (SAF)
- *  - permissions, appInfo: privacy monitor and installed version
+ *  - permissions, appInfo, uptimeInfo: privacy monitor, installed version, monotonic clock
  *  - setDisguise / getDisguise: launcher alias swap ("Laine" <-> "Notes")
- *  - requestNotifications, scheduleReminders: local reminders
+ *  - setScreenSecure: toggle FLAG_SECURE (forced on for API < 33, lock screen & recovery phrase)
+ *  - clearExports / clearAllLocalArtifacts: wipe cached reports, updates, reminders & clipboard
+ *  - requestNotifications, scheduleReminders, schedulePartnerReminder: local reminders
  *  - bioAvailable, bioEnroll, bioUnlock, bioClear: biometric unlock of the real vault
  * Channel "com.laine.app/updater" (+ EventChannel "com.laine.app/update_progress"): AppUpdater.
+ * Channel "com.laine.app/partner_relay": PartnerRelay.
  */
 class MainActivity : FlutterFragmentActivity() {
     private var pendingSave: Pair<ByteArray, MethodChannel.Result>? = null
@@ -35,15 +41,20 @@ class MainActivity : FlutterFragmentActivity() {
     private var pendingNotif: MethodChannel.Result? = null
     private lateinit var updater: AppUpdater
     private lateinit var biometrics: Biometrics
+    private var relay: PartnerRelay? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppUpdater.cleanStaleFiles(this)
         // A shared report is plain health data in the cache; keep it only briefly.
         clearReports(olderThanMs = 10 * 60 * 1000L)
-        // Health data never appears in the recent-apps thumbnail (Android 13+). Ordinary
-        // screenshots stay possible, so she can still save her own report or a chart.
-        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
+        // Health data never appears in the recent-apps thumbnail: Android 13+ uses the dedicated
+        // recents-hiding API; Android 12 and below enforce FLAG_SECURE unconditionally.
+        if (Build.VERSION.SDK_INT >= 33) {
+            setRecentsScreenshotEnabled(false)
+        } else {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -66,6 +77,11 @@ class MainActivity : FlutterFragmentActivity() {
                     "openFile" -> openFile(result)
                     "permissions" -> result.success(permissions())
                     "appInfo" -> result.success(appInfo())
+                    "uptimeInfo" -> result.success(uptimeInfo())
+                    "setScreenSecure" -> {
+                        setScreenSecure(call.arguments as? Boolean == true)
+                        result.success(null)
+                    }
                     "setDisguise" -> {
                         setDisguise(call.arguments as? Boolean == true)
                         result.success(null)
@@ -73,6 +89,13 @@ class MainActivity : FlutterFragmentActivity() {
                     "getDisguise" -> result.success(isDisguised())
                     "clearExports" -> {
                         clearReports(0L)
+                        result.success(null)
+                    }
+                    "clearAllLocalArtifacts" -> {
+                        clearReports(0L)
+                        AppUpdater.cleanStaleFiles(this)
+                        Reminders.clearAll(this)
+                        clearClipboard()
                         result.success(null)
                     }
                     "copySensitive" -> {
@@ -91,7 +114,12 @@ class MainActivity : FlutterFragmentActivity() {
                     "shareText" -> shareText(call.arguments as? String, result)
                     "bioAvailable" -> result.success(biometrics.available())
                     "bioEnroll" -> biometrics.enroll(call.arguments as String, result)
-                    "bioUnlock" -> biometrics.unlock(call.argument<String>("iv")!!, call.argument<String>("ct")!!, result)
+                    "bioUnlock" -> biometrics.unlock(
+                        call.argument<String>("iv")!!,
+                        call.argument<String>("ct")!!,
+                        call.argument<String>("alias"),
+                        result,
+                    )
                     "bioClear" -> {
                         biometrics.clear()
                         result.success(null)
@@ -108,9 +136,10 @@ class MainActivity : FlutterFragmentActivity() {
         }
         EventChannel(messenger, "com.laine.app/update_progress").setStreamHandler(updater)
 
-        val relay = PartnerRelay()
+        val partnerRelay = PartnerRelay()
+        relay = partnerRelay
         MethodChannel(messenger, "com.laine.app/partner_relay").setMethodCallHandler { call, result ->
-            relay.handle(call, result)
+            partnerRelay.handle(call, result)
         }
     }
 
@@ -131,6 +160,47 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onResume() {
         super.onResume()
         if (::updater.isInitialized) updater.onResume()
+    }
+
+    override fun onDestroy() {
+        if (::updater.isInitialized) updater.shutdown()
+        relay?.shutdown()
+        super.onDestroy()
+    }
+
+    private fun uptimeInfo(): Map<String, Any> {
+        val bootCount = try {
+            Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, 0)
+        } catch (_: Exception) {
+            0
+        }
+        return mapOf(
+            "uptimeMs" to SystemClock.elapsedRealtime(),
+            "bootCount" to bootCount,
+        )
+    }
+
+    private fun setScreenSecure(on: Boolean) {
+        runOnUiThread {
+            if (on || Build.VERSION.SDK_INT < 33) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
+    }
+
+    private fun clearClipboard() {
+        try {
+            val cm = getSystemService(android.content.ClipboardManager::class.java) ?: return
+            if (Build.VERSION.SDK_INT >= 28) {
+                cm.clearPrimaryClip()
+            } else {
+                cm.setPrimaryClip(ClipData.newPlainText("", ""))
+            }
+        } catch (_: Exception) {
+            // Best-effort clipboard wipe.
+        }
     }
 
     // ---- Dialer, report sharing, files -------------------------------------

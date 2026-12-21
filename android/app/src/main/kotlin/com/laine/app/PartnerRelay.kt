@@ -42,6 +42,10 @@ class PartnerRelay {
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
+    fun shutdown() {
+        io.shutdownNow()
+    }
+
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "configured" -> result.success(base() != null)
@@ -53,7 +57,7 @@ class PartnerRelay {
                     result.error("blocked", "Unknown relay function", null)
                     return
                 }
-                if (body.toByteArray().size > MAX_BODY_BYTES) {
+                if (body.toByteArray(Charsets.UTF_8).size > MAX_BODY_BYTES) {
                     result.error("failed", "Request too large", null)
                     return
                 }
@@ -84,7 +88,7 @@ class PartnerRelay {
                 setRequestProperty("apikey", BuildConfig.LAINE_RELAY_ANON_KEY)
                 setRequestProperty("Authorization", "Bearer ${BuildConfig.LAINE_RELAY_ANON_KEY}")
             }
-            conn.outputStream.use { it.write(body.toByteArray()) }
+            conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val bytes = stream?.use { s ->
@@ -98,13 +102,14 @@ class PartnerRelay {
                 }
                 out.toByteArray()
             } ?: ByteArray(0)
-            val text = String(bytes)
+            val text = String(bytes, Charsets.UTF_8)
             main.post {
                 when {
                     code in 200..299 -> result.success(text)
-                    code == 401 || code == 403 -> result.error("forbidden", "Relay refused the request", null)
+                    code == 401 || code == 403 || (code == 400 && text.contains("forbidden", ignoreCase = true)) ->
+                        result.error("forbidden", "Relay refused the request", null)
                     code in 300..399 -> result.error("blocked", "Relay tried to redirect", null)
-                    else -> result.error("failed", "Relay error $code", text.take(200))
+                    else -> result.error("failed", "Relay error $code", null)
                 }
             }
         } catch (e: UnknownHostException) {
@@ -114,7 +119,7 @@ class PartnerRelay {
         } catch (e: SecurityException) {
             main.post { result.error("blocked", "Blocked by the relay allowlist", null) }
         } catch (e: Exception) {
-            main.post { result.error("failed", e.message ?: "Relay error", null) }
+            main.post { result.error("failed", "Relay error", null) }
         } finally {
             conn?.disconnect()
         }

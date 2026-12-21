@@ -112,6 +112,9 @@ String _why(CheckInInput i, Set<String> sym, bool bleeding, bool prolonged, bool
     return 'Bleeding for ${i.phase!.bleedDay} days in a row is longer than usual. Common causes, like hormone changes or fibroids, are treatable, and a doctor can help find out why.';
   }
   if (i.mode == LifeMode.pregnant) {
+    if (bleeding) {
+      return 'Any vaginal bleeding or spotting during pregnancy deserves prompt medical care. Contact your doctor or midwife today, and go to an emergency room right away if bleeding is heavy or you have strong belly or shoulder pain or feel faint.';
+    }
     final w = i.pregnancyWeek ?? 0;
     final logged = sym.isEmpty ? 'how you feel' : _join(sym.take(3));
     return w < 14
@@ -239,9 +242,15 @@ List<String> _tips(CheckInInput i, Set<String> sym, bool bleeding, bool prolonge
   }
 
   if (l.selfHarm) add('Stay close to someone you trust, and move away from anything you could use to hurt yourself.');
+  if (i.mode == LifeMode.pregnant && bleeding) {
+    add('Use a pad (not a tampon) so you can note the amount and color for your doctor or midwife.');
+    add('Avoid taking over-the-counter painkillers without checking with your prenatal care team first.');
+  }
   if (prolonged || l.flooding) {
     add('Change pads or tampons often and note how fast they fill; it helps your doctor.');
-    add('Drink plenty of water and eat iron-rich food like malunggay, monggo or liver.');
+    add(i.mode == LifeMode.pregnant
+        ? 'Drink plenty of water and eat pregnancy-safe iron-rich foods like malunggay, monggo, beans or lean meat (avoid liver in pregnancy).'
+        : 'Drink plenty of water and eat iron-rich food like malunggay, monggo or liver.');
   }
   if (l.pill == 'missed') add('Take the missed pill as soon as you remember, and check your leaflet for your pill type.');
   if (l.mucus == 'egg-white' && !teen) {
@@ -253,11 +262,13 @@ List<String> _tips(CheckInInput i, Set<String> sym, bool bleeding, bool prolonge
     final t = _tipFor[s];
     if (t != null) add(t);
   }
-  if (l.pain >= 5) add('Pain relief works best taken early; ask a pharmacist which one suits you.');
+  if (l.pain >= 5 && i.mode != LifeMode.pregnant) {
+    add('Pain relief works best taken early; ask a pharmacist which one suits you.');
+  }
   if (i.intimacy != null && (i.intimacy!.pain || i.intimacy!.bleeding)) {
     add('A water-based lubricant and going slower can help, and it is always okay to stop.');
   }
-  if (bleeding) add('Warmth, water and rest go a long way on period days.');
+  if (bleeding && i.mode != LifeMode.pregnant) add('Warmth, water and rest go a long way on period days.');
   add('Keep logging: a few more days make your patterns clearer.');
   add('A glass of water and a short walk outside can lift your energy.');
   return out;
@@ -273,6 +284,14 @@ List<CheckInAlert> _alerts(CheckInInput i, bool prolonged, bool teen) {
       crisis: true,
       title: Crisis.title,
       body: Crisis.body,
+    ));
+  }
+  if (i.mode == LifeMode.pregnant && l.flow != FlowLevel.none) {
+    out.add(const CheckInAlert(
+      id: 'preg_bleed',
+      inReport: true,
+      title: 'Bleeding during pregnancy needs prompt care',
+      body: 'Any vaginal bleeding or spotting during pregnancy should be checked by a doctor or midwife right away. Go to an emergency room immediately if it is heavy, you have strong one-sided belly or shoulder pain, or you feel faint or dizzy.',
     ));
   }
   if (l.flooding) {

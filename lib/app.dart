@@ -67,13 +67,13 @@ class _Root extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final onboarding = ref.watch(onboardingProvider);
+    final partnerOnly = ref.watch(sessionProvider.select((s) => s.partnerOnly));
     final child = switch (phase) {
       SessionPhase.booting => ColoredBox(key: const ValueKey('boot'), color: context.laine.bg),
-      // First run: the warm onboarding, or the partner view for someone who chose "I'm a partner".
-      SessionPhase.setup when onboarding.partnerOnly => const PartnerHome(key: ValueKey('partner-home')),
       SessionPhase.setup when onboarding.step == OnboardingStep.pin => const LockScreen(key: ValueKey('setup'), setup: true),
       SessionPhase.setup => const OnboardingScreen(key: ValueKey('onboarding')),
       SessionPhase.locked => const LockScreen(key: ValueKey('lock'), setup: false),
+      SessionPhase.unlocked when partnerOnly => const PartnerHome(key: ValueKey('partner-home')),
       SessionPhase.unlocked => const HomeShell(key: ValueKey('home')),
     };
     // One 220 ms cross-fade (Opacity only); instant under reduced motion.

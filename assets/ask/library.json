@@ -1,1727 +1,1801 @@
 {
- "version": 6,
- "status": "Sources linked and claim-checked · Pending OB-GYN review",
- "guardrail": "Laine does not diagnose.",
- "language": "en-PH",
- "articles": [
-  {
-   "id": "cycle",
-   "branch": "Cycle basics",
-   "title": "What is a normal cycle?",
-   "tags": "cycle normal length regular days 28 mens regla ikot",
-   "body": "A normal adult cycle runs 24 to 38 days, counted from the first day of one period to the next. Bleeding usually lasts 2 to 7 days. A few days of difference each month is normal. Teens can range from 21 to 45 days. See a doctor if cycles suddenly change a lot.",
-   "answer": "A normal adult cycle runs 24 to 38 days, counted from the first day of one period to the next. Bleeding usually lasts 2 to 7 days.",
-   "points": [
-    "A few days of difference each month is normal.",
-    "Teens can range from 21 to 45 days.",
-    "See a doctor if cycles suddenly change a lot."
-   ],
-   "sources": [
+  "version": 7,
+  "status": "Sources linked and claim-checked · Pending OB-GYN review",
+  "guardrail": "Laine does not diagnose.",
+  "language": "en-PH",
+  "articles": [
     {
-     "org": "FIGO",
-     "title": "AUB System 1: normal cycle limits (Munro et al., 2018)",
-     "url": "https://pubmed.ncbi.nlm.nih.gov/30198563/"
+      "id": "cycle",
+      "branch": "Cycle basics",
+      "title": "What is a normal cycle?",
+      "tags": "cycle normal length regular days 28 mens regla ikot",
+      "body": "A normal adult cycle runs 24 to 38 days, counted from the first day of one period to the next. Bleeding usually lasts 2 to 7 days. A few days of difference each month is normal. Teens can range from 21 to 45 days. See a doctor if cycles suddenly change a lot.",
+      "answer": "A normal adult cycle runs 24 to 38 days, counted from the first day of one period to the next. Bleeding usually lasts 2 to 7 days.",
+      "points": [
+        "A few days of difference each month is normal.",
+        "Teens can range from 21 to 45 days.",
+        "See a doctor if cycles suddenly change a lot."
+      ],
+      "sources": [
+        {
+          "org": "FIGO",
+          "title": "AUB System 1: normal cycle limits (Munro et al., 2018)",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/30198563/"
+        },
+        {
+          "org": "NHS",
+          "title": "Irregular periods",
+          "url": "https://www.nhs.uk/conditions/irregular-periods/"
+        },
+        {
+          "org": "ACOG",
+          "title": "Committee Opinion 651: Menstruation in girls and adolescents",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26595586/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Ano ang normal na cycle?",
+        "answer": "Ang normal na cycle ng adulto ay 24 hanggang 38 araw, mula sa unang araw ng isang regla hanggang sa susunod. Karaniwang 2 hanggang 7 araw ang regla.",
+        "points": [
+          "Normal ang ilang araw na pagkakaiba bawat buwan.",
+          "Sa mga teen, normal ang 21 hanggang 45 araw.",
+          "Magpatingin kung biglang nagbago nang malaki ang cycle."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "NHS",
-     "title": "Irregular periods",
-     "url": "https://www.nhs.uk/conditions/irregular-periods/"
+      "id": "phases",
+      "branch": "Cycle basics",
+      "title": "The four phases of your cycle",
+      "tags": "phases follicular ovulation luteal hormones estrogen progesterone",
+      "body": "Your cycle has four phases: period, follicular, ovulation and luteal. Estrogen rises before ovulation, and progesterone rises after it. The phase before ovulation varies most in length; the phase after is steadier, about 14 days. Some people notice energy, mood or bloating change across the cycle. Logging helps you see your own pattern.",
+      "answer": "Your cycle has four phases: period, follicular, ovulation and luteal. Estrogen rises before ovulation, and progesterone rises after it.",
+      "points": [
+        "The phase before ovulation varies most in length; the phase after is steadier, about 14 days.",
+        "Some people notice energy, mood or bloating change across the cycle.",
+        "Logging helps you see your own pattern."
+      ],
+      "sources": [
+        {
+          "org": "MSD Manual",
+          "title": "Menstrual cycle (consumer version)",
+          "url": "https://www.merckmanuals.com/home/women-s-health-issues/biology-of-the-female-reproductive-system/menstrual-cycle"
+        },
+        {
+          "org": "npj Digital Medicine",
+          "title": "Bull et al. (2019): 600,000+ real-world cycles",
+          "url": "https://www.nature.com/articles/s41746-019-0152-7"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Ang apat na yugto ng cycle",
+        "answer": "May apat na yugto ang cycle: regla, follicular, obulasyon at luteal. Tumataas ang estrogen bago mag-obulasyon, at ang progesterone pagkatapos.",
+        "points": [
+          "Pinakanagbabago ang haba ng yugto bago ang obulasyon; mas pare-pareho ang pagkatapos, mga 14 araw.",
+          "May napapansin ang iba na pagbabago sa lakas, mood o kabag sa buong cycle.",
+          "Makikita mo ang sarili mong pattern kapag nagla-log ka."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "ACOG",
-     "title": "Committee Opinion 651: Menstruation in girls and adolescents",
-     "url": "https://pubmed.ncbi.nlm.nih.gov/26595586/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Ano ang normal na cycle?",
-    "answer": "Ang normal na cycle ng adulto ay 24 hanggang 38 araw, mula sa unang araw ng isang regla hanggang sa susunod. Karaniwang 2 hanggang 7 araw ang regla.",
-    "points": [
-     "Normal ang ilang araw na pagkakaiba bawat buwan.",
-     "Sa mga teen, normal ang 21 hanggang 45 araw.",
-     "Magpatingin kung biglang nagbago nang malaki ang cycle."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "phases",
-   "branch": "Cycle basics",
-   "title": "The four phases of your cycle",
-   "tags": "phases follicular ovulation luteal hormones estrogen progesterone",
-   "body": "Your cycle has four phases: period, follicular, ovulation and luteal. Estrogen rises before ovulation, and progesterone rises after it. The phase before ovulation varies most in length; the phase after is steadier, about 14 days. Some people notice energy, mood or bloating change across the cycle. Logging helps you see your own pattern.",
-   "answer": "Your cycle has four phases: period, follicular, ovulation and luteal. Estrogen rises before ovulation, and progesterone rises after it.",
-   "points": [
-    "The phase before ovulation varies most in length; the phase after is steadier, about 14 days.",
-    "Some people notice energy, mood or bloating change across the cycle.",
-    "Logging helps you see your own pattern."
-   ],
-   "sources": [
-    {
-     "org": "MSD Manual",
-     "title": "Menstrual cycle (consumer version)",
-     "url": "https://www.merckmanuals.com/home/women-s-health-issues/biology-of-the-female-reproductive-system/menstrual-cycle"
+      "id": "ovulation",
+      "branch": "Cycle basics",
+      "title": "When do I ovulate?",
+      "tags": "ovulation ovulate egg fertile window mid-cycle",
+      "body": "Ovulation often happens 10 to 16 days before your next period, not always on day 14. The egg lives about a day, while sperm can survive up to 5 days. Clear, stretchy discharge or LH tests can signal ovulation is near. Calendar estimates vary and are not reliable birth control on their own. Use proven contraception if you want to avoid pregnancy.",
+      "answer": "Ovulation often happens 10 to 16 days before your next period, not always on day 14. The egg lives about a day, while sperm can survive up to 5 days.",
+      "points": [
+        "Clear, stretchy discharge or LH tests can signal ovulation is near.",
+        "Calendar estimates vary and are not reliable birth control on their own.",
+        "Use proven contraception if you want to avoid pregnancy."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Planning your pregnancy: when you ovulate",
+          "url": "https://www.nhs.uk/pregnancy/trying-for-a-baby/planning-another-pregnancy/"
+        },
+        {
+          "org": "MSD Manual",
+          "title": "Menstrual cycle (consumer version)",
+          "url": "https://www.merckmanuals.com/home/women-s-health-issues/biology-of-the-female-reproductive-system/menstrual-cycle"
+        },
+        {
+          "org": "WHO",
+          "title": "Family planning: a global handbook for providers (2022)",
+          "url": "https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Kailan ako nag-o-obulasyon?",
+        "answer": "Kadalasang nangyayari ang obulasyon 10 hanggang 16 na araw bago ang susunod na regla, hindi palaging sa ika-14 na araw. Isang araw lang nabubuhay ang itlog, pero hanggang 5 araw ang semilya.",
+        "points": [
+          "Ang malinaw at madulas na discharge o LH test ay maaaring magpahiwatig na malapit ang obulasyon.",
+          "Nag-iiba ang tantsa sa kalendaryo at hindi ito maaasahang birth control nang mag-isa.",
+          "Gumamit ng subok na contraception kung ayaw mabuntis."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "npj Digital Medicine",
-     "title": "Bull et al. (2019): 600,000+ real-world cycles",
-     "url": "https://www.nature.com/articles/s41746-019-0152-7"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Ang apat na yugto ng cycle",
-    "answer": "May apat na yugto ang cycle: regla, follicular, obulasyon at luteal. Tumataas ang estrogen bago mag-obulasyon, at ang progesterone pagkatapos.",
-    "points": [
-     "Pinakanagbabago ang haba ng yugto bago ang obulasyon; mas pare-pareho ang pagkatapos, mga 14 araw.",
-     "May napapansin ang iba na pagbabago sa lakas, mood o kabag sa buong cycle.",
-     "Makikita mo ang sarili mong pattern kapag nagla-log ka."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "ovulation",
-   "branch": "Cycle basics",
-   "title": "When do I ovulate?",
-   "tags": "ovulation ovulate egg fertile window mid-cycle",
-   "body": "Ovulation usually happens about 14 days before your next period, not always on day 14. The egg lives about a day, but sperm can last up to 5. Clear, stretchy discharge often comes before ovulation. Some people feel a brief twinge on one side. LH tests can confirm the surge.",
-   "answer": "Ovulation usually happens about 14 days before your next period, not always on day 14. The egg lives about a day, but sperm can last up to 5.",
-   "points": [
-    "Clear, stretchy discharge often comes before ovulation.",
-    "Some people feel a brief twinge on one side.",
-    "LH tests can confirm the surge."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Planning your pregnancy: when you ovulate",
-     "url": "https://www.nhs.uk/pregnancy/trying-for-a-baby/planning-another-pregnancy/"
+      "id": "irregular",
+      "branch": "Cycle basics",
+      "title": "Irregular cycles",
+      "tags": "irregular cycle different every month unpredictable delay iregular",
+      "body": "Cycles are called irregular when they vary by more than 7 to 9 days or fall outside 24 to 38 days. Stress, weight change, illness and PCOS are common causes. Keep logging start dates. Take a pregnancy test if sex could be a cause. See a doctor if this keeps happening.",
+      "answer": "Cycles are called irregular when they vary by more than 7 to 9 days or fall outside 24 to 38 days. Stress, weight change, illness and PCOS are common causes.",
+      "points": [
+        "Keep logging start dates.",
+        "Take a pregnancy test if sex could be a cause.",
+        "See a doctor if this keeps happening."
+      ],
+      "sources": [
+        {
+          "org": "FIGO",
+          "title": "AUB System 1: normal cycle limits (Munro et al., 2018)",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/30198563/"
+        },
+        {
+          "org": "NHS",
+          "title": "Irregular periods",
+          "url": "https://www.nhs.uk/conditions/irregular-periods/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Iregular na cycle",
+        "answer": "Iregular ang cycle kapag nagbabago nang higit 7 hanggang 9 araw o labas sa 24 hanggang 38 araw. Karaniwang dahilan ang stress, pagbabago ng timbang, sakit at PCOS.",
+        "points": [
+          "Patuloy na i-log ang unang araw ng regla.",
+          "Mag-pregnancy test kung may posibilidad na buntis.",
+          "Magpatingin kung paulit-ulit itong nangyayari."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "MSD Manual",
-     "title": "Menstrual cycle (consumer version)",
-     "url": "https://www.merckmanuals.com/home/women-s-health-issues/biology-of-the-female-reproductive-system/menstrual-cycle"
+      "id": "first",
+      "branch": "Puberty and first periods",
+      "title": "Your first period",
+      "tags": "first period teen puberty menarche pads unang regla",
+      "body": "A first period usually comes between ages 9 and 15, often about two years after breasts start growing. It can be light, brown and short. Keep a pad in your bag just in case. Change pads when they feel full. See a doctor if there is no period by age 15.",
+      "answer": "A first period usually comes between ages 9 and 15, often about two years after breasts start growing. It can be light, brown and short.",
+      "points": [
+        "Keep a pad in your bag just in case.",
+        "Change pads when they feel full.",
+        "See a doctor if there is no period by age 15."
+      ],
+      "sources": [
+        {
+          "org": "ACOG",
+          "title": "Committee Opinion 651: Menstruation in girls and adolescents",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26595586/"
+        },
+        {
+          "org": "NHS",
+          "title": "Missed or late periods",
+          "url": "https://www.nhs.uk/symptoms/missed-or-late-periods/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Ang unang regla",
+        "answer": "Karaniwang dumarating ang unang regla sa edad 9 hanggang 15, mga dalawang taon matapos magsimulang lumaki ang dibdib. Maaari itong mahina, kulay brown at maikli.",
+        "points": [
+          "Magdala ng napkin sa bag para sigurado.",
+          "Palitan ang napkin kapag puno na.",
+          "Magpatingin kung wala pang regla sa edad 15."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "WHO",
-     "title": "Family planning: a global handbook for providers (2022)",
-     "url": "https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Kailan ako nag-o-obulasyon?",
-    "answer": "Karaniwang nag-o-obulasyon mga 14 araw bago ang susunod mong regla, hindi palaging sa ika-14 na araw. Mga isang araw lang nabubuhay ang itlog, pero hanggang 5 araw ang semilya.",
-    "points": [
-     "Malinaw at madulas na discharge ang madalas na senyales bago mag-obulasyon.",
-     "May nakakaramdam ng saglit na kirot sa isang tagiliran.",
-     "Makukumpirma ng LH test ang pagtaas ng hormone."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "irregular",
-   "branch": "Cycle basics",
-   "title": "Irregular cycles",
-   "tags": "irregular cycle different every month unpredictable delay iregular",
-   "body": "Cycles are called irregular when they vary by more than 7 to 9 days or fall outside 24 to 38 days. Stress, weight change, illness and PCOS are common causes. Keep logging start dates. Take a pregnancy test if sex could be a cause. See a doctor if this keeps happening.",
-   "answer": "Cycles are called irregular when they vary by more than 7 to 9 days or fall outside 24 to 38 days. Stress, weight change, illness and PCOS are common causes.",
-   "points": [
-    "Keep logging start dates.",
-    "Take a pregnancy test if sex could be a cause.",
-    "See a doctor if this keeps happening."
-   ],
-   "sources": [
-    {
-     "org": "FIGO",
-     "title": "AUB System 1: normal cycle limits (Munro et al., 2018)",
-     "url": "https://pubmed.ncbi.nlm.nih.gov/30198563/"
+      "id": "teencycle",
+      "branch": "Puberty and first periods",
+      "title": "Why teen cycles change a lot",
+      "tags": "teen irregular young body adjusting years",
+      "body": "In the first few years, cycles often change length because your body is still learning its rhythm. Cycles from 21 to 45 days are normal for teens. Skipped or early periods are common at first. See a doctor if there is no period for 3 months. Very heavy bleeding needs a check.",
+      "answer": "In the first few years, cycles often change length because your body is still learning its rhythm. Cycles from 21 to 45 days are normal for teens.",
+      "points": [
+        "Skipped or early periods are common at first.",
+        "See a doctor if there is no period for 3 months.",
+        "Very heavy bleeding needs a check."
+      ],
+      "sources": [
+        {
+          "org": "ACOG",
+          "title": "Committee Opinion 651: Menstruation in girls and adolescents",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26595586/"
+        },
+        {
+          "org": "NHS",
+          "title": "Irregular periods",
+          "url": "https://www.nhs.uk/conditions/irregular-periods/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Bakit pabago-bago ang cycle ng teen",
+        "answer": "Sa unang ilang taon, madalas magbago ang haba ng cycle dahil nag-aadjust pa ang katawan. Normal ang 21 hanggang 45 araw para sa teen.",
+        "points": [
+          "Karaniwan sa simula ang lumaktaw o mapaagang regla.",
+          "Magpatingin kung 3 buwan nang walang regla.",
+          "Ipatingin ang napakalakas na pagdurugo."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "NHS",
-     "title": "Irregular periods",
-     "url": "https://www.nhs.uk/conditions/irregular-periods/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Iregular na cycle",
-    "answer": "Iregular ang cycle kapag nagbabago nang higit 7 hanggang 9 araw o labas sa 24 hanggang 38 araw. Karaniwang dahilan ang stress, pagbabago ng timbang, sakit at PCOS.",
-    "points": [
-     "Patuloy na i-log ang unang araw ng regla.",
-     "Mag-pregnancy test kung may posibilidad na buntis.",
-     "Magpatingin kung paulit-ulit itong nangyayari."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "first",
-   "branch": "Puberty and first periods",
-   "title": "Your first period",
-   "tags": "first period teen puberty menarche pads unang regla",
-   "body": "A first period usually comes between ages 9 and 15, often about two years after breasts start growing. It can be light, brown and short. Keep a pad in your bag just in case. Change pads when they feel full. See a doctor if there is no period by age 15.",
-   "answer": "A first period usually comes between ages 9 and 15, often about two years after breasts start growing. It can be light, brown and short.",
-   "points": [
-    "Keep a pad in your bag just in case.",
-    "Change pads when they feel full.",
-    "See a doctor if there is no period by age 15."
-   ],
-   "sources": [
-    {
-     "org": "ACOG",
-     "title": "Committee Opinion 651: Menstruation in girls and adolescents",
-     "url": "https://pubmed.ncbi.nlm.nih.gov/26595586/"
+      "id": "products",
+      "branch": "Puberty and first periods",
+      "title": "Pads, tampons and menstrual cups",
+      "tags": "pads tampons cup napkin napkins tss toxic shock syndrome use change how often",
+      "body": "Pads, tampons and cups all work well. Change tampons every 4 to 8 hours and never exceed 8 hours to lower toxic shock syndrome (TSS) risk. Use the lowest tampon absorbency needed, and wash hands before and after. Change pads when full; empty cups per their instructions. Remove tampons and get emergency care for sudden high fever, rash, vomiting or dizziness.",
+      "answer": "Pads, tampons and cups all work well. Change tampons every 4 to 8 hours and never exceed 8 hours to lower toxic shock syndrome (TSS) risk.",
+      "points": [
+        "Use the lowest tampon absorbency needed, and wash hands before and after.",
+        "Change pads when full; empty cups per their instructions.",
+        "Remove tampons and get emergency care for sudden high fever, rash, vomiting or dizziness."
+      ],
+      "sources": [
+        {
+          "org": "ACOG",
+          "title": "Committee Opinion 651: Menstruation in girls and adolescents",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26595586/"
+        },
+        {
+          "org": "FDA",
+          "title": "The Facts on Tampons and Tampon Safety",
+          "url": "https://www.fda.gov/consumers/consumer-updates/facts-tampons-and-tampon-safety"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Napkin, tampon at menstrual cup",
+        "answer": "Maayos ang napkin, tampon at cup. Palitan ang tampon tuwing 4 hanggang 8 oras at huwag lalampas sa 8 oras upang mabawasan ang panganib ng toxic shock syndrome (TSS).",
+        "points": [
+          "Gamitin ang pinakamababang absorbency ng tampon at maghugas ng kamay bago at pagkatapos.",
+          "Palitan ang napkin kapag puno na; alisan ng laman ang cup ayon sa gabay.",
+          "Alisin ang tampon at magpa-emergency kung may biglang mataas na lagnat, pantal, pagsusuka o pagkahilo."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "NHS",
-     "title": "Missed or late periods",
-     "url": "https://www.nhs.uk/symptoms/missed-or-late-periods/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Ang unang regla",
-    "answer": "Karaniwang dumarating ang unang regla sa edad 9 hanggang 15, mga dalawang taon matapos magsimulang lumaki ang dibdib. Maaari itong mahina, kulay brown at maikli.",
-    "points": [
-     "Magdala ng napkin sa bag para sigurado.",
-     "Palitan ang napkin kapag puno na.",
-     "Magpatingin kung wala pang regla sa edad 15."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "teencycle",
-   "branch": "Puberty and first periods",
-   "title": "Why teen cycles change a lot",
-   "tags": "teen irregular young body adjusting years",
-   "body": "In the first few years, cycles often change length because your body is still learning its rhythm. Cycles from 21 to 45 days are normal for teens. Skipped or early periods are common at first. See a doctor if there is no period for 3 months. Very heavy bleeding needs a check.",
-   "answer": "In the first few years, cycles often change length because your body is still learning its rhythm. Cycles from 21 to 45 days are normal for teens.",
-   "points": [
-    "Skipped or early periods are common at first.",
-    "See a doctor if there is no period for 3 months.",
-    "Very heavy bleeding needs a check."
-   ],
-   "sources": [
-    {
-     "org": "ACOG",
-     "title": "Committee Opinion 651: Menstruation in girls and adolescents",
-     "url": "https://pubmed.ncbi.nlm.nih.gov/26595586/"
+      "id": "schoolpain",
+      "branch": "Puberty and first periods",
+      "title": "Period pain at school",
+      "tags": "school pain miss class cramps puson teen",
+      "body": "Mild cramps at school are common, and warmth, water and moving gently can help. Pain that makes you miss class is worth telling an adult and a doctor about. Ask the school clinic for a warm compress. Eat something before taking pain relief. Log the pain so you can show a doctor.",
+      "answer": "Mild cramps at school are common, and warmth, water and moving gently can help. Pain that makes you miss class is worth telling an adult and a doctor about.",
+      "points": [
+        "Ask the school clinic for a warm compress.",
+        "Eat something before taking pain relief.",
+        "Log the pain so you can show a doctor."
+      ],
+      "sources": [
+        {
+          "org": "ACOG",
+          "title": "Committee Opinion 760: Dysmenorrhea and endometriosis in the adolescent",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/30461694/"
+        },
+        {
+          "org": "NHS",
+          "title": "Period pain",
+          "url": "https://www.nhs.uk/conditions/period-pain/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Sakit ng puson sa school",
+        "answer": "Karaniwan ang banayad na sakit ng puson sa school, at nakakatulong ang init, tubig at banayad na paggalaw. Kung napapaliban ka sa klase dahil sa sakit, sabihin ito sa matanda at sa doktor.",
+        "points": [
+          "Humingi ng warm compress sa school clinic.",
+          "Kumain muna bago uminom ng pain reliever.",
+          "I-log ang sakit para maipakita sa doktor."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "NHS",
-     "title": "Irregular periods",
-     "url": "https://www.nhs.uk/conditions/irregular-periods/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Bakit pabago-bago ang cycle ng teen",
-    "answer": "Sa unang ilang taon, madalas magbago ang haba ng cycle dahil nag-aadjust pa ang katawan. Normal ang 21 hanggang 45 araw para sa teen.",
-    "points": [
-     "Karaniwan sa simula ang lumaktaw o mapaagang regla.",
-     "Magpatingin kung 3 buwan nang walang regla.",
-     "Ipatingin ang napakalakas na pagdurugo."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "products",
-   "branch": "Puberty and first periods",
-   "title": "Pads, tampons and menstrual cups",
-   "tags": "pads tampons cup napkin napkins use change how often",
-   "body": "Pads, tampons, and menstrual cups all work well, so choose what feels comfortable. Change tampons every 4 to 8 hours and never wear one longer than 8 hours. Use the lowest tampon absorbency you need. Change pads when they feel full, and empty a cup as often as its instructions say. Wash your hands before and after.",
-   "answer": "Pads, tampons, and menstrual cups all work well, so choose what feels comfortable. Change tampons every 4 to 8 hours and never wear one longer than 8 hours.",
-   "points": [
-    "Use the lowest tampon absorbency you need.",
-    "Change pads when they feel full, and empty a cup as often as its instructions say.",
-    "Wash your hands before and after."
-   ],
-   "sources": [
-    {
-     "org": "ACOG",
-     "title": "Committee Opinion 651: Menstruation in girls and adolescents",
-     "url": "https://pubmed.ncbi.nlm.nih.gov/26595586/"
+      "id": "late",
+      "branch": "Bleeding and flow",
+      "title": "My period is late. What now?",
+      "tags": "late missed period delay delayed pregnant pregnancy test atrasado regla mens dumating",
+      "body": "A period a week or more later than expected is worth looking into. Pregnancy, stress, illness, weight change and PMOS (PCOS) are common reasons. If you had sex, take a pregnancy test. Retest in a few days if it is negative and still no period. See a doctor after 3 missed periods in a row.",
+      "answer": "A period a week or more later than expected is worth looking into. Pregnancy, stress, illness, weight change and PMOS (PCOS) are common reasons.",
+      "points": [
+        "If you had sex, take a pregnancy test.",
+        "Retest in a few days if it is negative and still no period.",
+        "See a doctor after 3 missed periods in a row."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Missed or late periods",
+          "url": "https://www.nhs.uk/symptoms/missed-or-late-periods/"
+        },
+        {
+          "org": "NHS",
+          "title": "Doing a pregnancy test",
+          "url": "https://www.nhs.uk/pregnancy/trying-for-a-baby/doing-a-pregnancy-test/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Delayed ang regla ko. Ano ngayon?",
+        "answer": "Dapat alamin ang dahilan kapag isang linggo o higit pang delayed ang regla. Karaniwang dahilan ang pagbubuntis, stress, sakit, pagbabago ng timbang at PMOS (PCOS).",
+        "points": [
+          "Kung nakipagtalik ka, mag-pregnancy test.",
+          "Ulitin ang test makalipas ang ilang araw kung negative at wala pa ring regla.",
+          "Magpatingin kung 3 sunod-sunod na buwang walang regla."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "FDA",
-     "title": "The Facts on Tampons and Tampon Safety",
-     "url": "https://www.fda.gov/consumers/consumer-updates/facts-tampons-and-tampon-safety"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Napkin, tampon at menstrual cup",
-    "answer": "Maayos ang napkin, tampon at menstrual cup, kaya piliin ang komportable sa iyo. Palitan ang tampon tuwing 4 hanggang 8 oras at huwag lalampas sa 8 oras.",
-    "points": [
-     "Gamitin ang pinakamababang absorbency ng tampon na kailangan mo.",
-     "Palitan ang napkin kapag puno na, at alisan ng laman ang cup ayon sa instructions nito.",
-     "Maghugas ng kamay bago at pagkatapos."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "schoolpain",
-   "branch": "Puberty and first periods",
-   "title": "Period pain at school",
-   "tags": "school pain miss class cramps puson teen",
-   "body": "Mild cramps at school are common, and warmth, water and moving gently can help. Pain that makes you miss class is worth telling an adult and a doctor about. Ask the school clinic for a warm compress. Eat something before taking pain relief. Log the pain so you can show a doctor.",
-   "answer": "Mild cramps at school are common, and warmth, water and moving gently can help. Pain that makes you miss class is worth telling an adult and a doctor about.",
-   "points": [
-    "Ask the school clinic for a warm compress.",
-    "Eat something before taking pain relief.",
-    "Log the pain so you can show a doctor."
-   ],
-   "sources": [
-    {
-     "org": "ACOG",
-     "title": "Committee Opinion 760: Dysmenorrhea and endometriosis in the adolescent",
-     "url": "https://pubmed.ncbi.nlm.nih.gov/30461694/"
+      "id": "heavy",
+      "branch": "Bleeding and flow",
+      "title": "How heavy is too heavy?",
+      "tags": "heavy flow bleeding clots soaking pad tampon anemia iron malakas",
+      "body": "Bleeding is too heavy if you soak a pad or tampon every 1 to 2 hours, pass clots bigger than a ₱5 coin, or bleed over 7 days. Heavy periods can lower your iron. Log flooding so it goes in your report. Go to an emergency room if you feel faint or dizzy.",
+      "answer": "Bleeding is too heavy if you soak a pad or tampon every 1 to 2 hours, pass clots bigger than a ₱5 coin, or bleed over 7 days.",
+      "points": [
+        "Heavy periods can lower your iron.",
+        "Log flooding so it goes in your report.",
+        "Go to an emergency room if you feel faint or dizzy."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Heavy periods",
+          "url": "https://www.nhs.uk/conditions/heavy-periods/"
+        },
+        {
+          "org": "WHO",
+          "title": "Anaemia",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/anaemia"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Gaano kalakas ang sobrang lakas?",
+        "answer": "Sobrang lakas ang regla kung napupuno mo ang napkin o tampon tuwing 1 hanggang 2 oras, may buo-buong dugo na mas malaki sa ₱5 na barya, o higit 7 araw ang regla.",
+        "points": [
+          "Maaaring bumaba ang iron mo dahil sa malakas na regla.",
+          "I-log ang flooding para makasama sa report mo.",
+          "Pumunta sa emergency room kung nahihilo o parang mahihimatay."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "NHS",
-     "title": "Period pain",
-     "url": "https://www.nhs.uk/conditions/period-pain/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Sakit ng puson sa school",
-    "answer": "Karaniwan ang banayad na sakit ng puson sa school, at nakakatulong ang init, tubig at banayad na paggalaw. Kung napapaliban ka sa klase dahil sa sakit, sabihin ito sa matanda at sa doktor.",
-    "points": [
-     "Humingi ng warm compress sa school clinic.",
-     "Kumain muna bago uminom ng pain reliever.",
-     "I-log ang sakit para maipakita sa doktor."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "late",
-   "branch": "Bleeding and flow",
-   "title": "My period is late. What now?",
-   "tags": "late missed period delay delayed pregnant pregnancy test atrasado regla mens hindi dumating",
-   "body": "A period a week or more later than expected is worth looking into. Pregnancy, stress, illness, weight change and PCOS are common reasons. If you had sex, take a pregnancy test. Retest in a few days if it is negative and still no period. See a doctor after 3 missed periods in a row.",
-   "answer": "A period a week or more later than expected is worth looking into. Pregnancy, stress, illness, weight change and PCOS are common reasons.",
-   "points": [
-    "If you had sex, take a pregnancy test.",
-    "Retest in a few days if it is negative and still no period.",
-    "See a doctor after 3 missed periods in a row."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Missed or late periods",
-     "url": "https://www.nhs.uk/symptoms/missed-or-late-periods/"
+      "id": "clots",
+      "branch": "Bleeding and flow",
+      "title": "Blood clots in your period",
+      "tags": "clots clot jelly blood dark big",
+      "body": "Small, dark clots on heavy days are usually normal; they form when blood pools before leaving the uterus. Clots bigger than a ₱5 coin are worth checking. Note how big and how often they are. Frequent large clots can mean heavy bleeding. Mention them to an OB-GYN.",
+      "answer": "Small, dark clots on heavy days are usually normal; they form when blood pools before leaving the uterus. Clots bigger than a ₱5 coin are worth checking.",
+      "points": [
+        "Note how big and how often they are.",
+        "Frequent large clots can mean heavy bleeding.",
+        "Mention them to an OB-GYN."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Heavy periods",
+          "url": "https://www.nhs.uk/conditions/heavy-periods/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Buo-buong dugo sa regla",
+        "answer": "Karaniwang normal ang maliliit at madilim na buo-buong dugo sa malalakas na araw; nabubuo ito kapag naiipon ang dugo bago lumabas sa matris. Ipatingin ang mas malaki sa ₱5 na barya.",
+        "points": [
+          "Tandaan kung gaano kalaki at kadalas.",
+          "Ang madalas na malalaking buo ay maaaring senyales ng malakas na pagdurugo.",
+          "Banggitin ito sa OB-GYN."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "NHS",
-     "title": "Doing a pregnancy test",
-     "url": "https://www.nhs.uk/pregnancy/trying-for-a-baby/doing-a-pregnancy-test/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Delayed ang regla ko. Ano ngayon?",
-    "answer": "Dapat alamin ang dahilan kapag isang linggo o higit pang delayed ang regla. Karaniwang dahilan ang pagbubuntis, stress, sakit, pagbabago ng timbang at PCOS.",
-    "points": [
-     "Kung nakipagtalik ka, mag-pregnancy test.",
-     "Ulitin ang test makalipas ang ilang araw kung negative at wala pa ring regla.",
-     "Magpatingin kung 3 sunod-sunod na buwang walang regla."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "heavy",
-   "branch": "Bleeding and flow",
-   "title": "How heavy is too heavy?",
-   "tags": "heavy flow bleeding clots soaking pad tampon anemia iron malakas",
-   "body": "Bleeding is too heavy if you soak a pad or tampon every 1 to 2 hours, pass clots bigger than a ₱5 coin, or bleed over 7 days. Heavy periods can lower your iron. Log flooding so it goes in your report. Go to an emergency room if you feel faint or dizzy.",
-   "answer": "Bleeding is too heavy if you soak a pad or tampon every 1 to 2 hours, pass clots bigger than a ₱5 coin, or bleed over 7 days.",
-   "points": [
-    "Heavy periods can lower your iron.",
-    "Log flooding so it goes in your report.",
-    "Go to an emergency room if you feel faint or dizzy."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Heavy periods",
-     "url": "https://www.nhs.uk/conditions/heavy-periods/"
+      "id": "spotting",
+      "branch": "Bleeding and flow",
+      "title": "Spotting between periods",
+      "tags": "spotting bleeding between periods brown light patak",
+      "body": "Light spotting can happen with hormonal contraception, early pregnancy, infections or small growths. Spotting with one-sided belly pain in early pregnancy needs urgent care to rule out ectopic pregnancy. Take a pregnancy test if pregnancy is possible. Get urgent care for strong pain, shoulder pain or dizziness. See a doctor if spotting keeps happening, or after sex or menopause.",
+      "answer": "Light spotting can happen with hormonal contraception, early pregnancy, infections or small growths. Spotting with one-sided belly pain in early pregnancy needs urgent care to rule out ectopic pregnancy.",
+      "points": [
+        "Take a pregnancy test if pregnancy is possible.",
+        "Get urgent care for strong pain, shoulder pain or dizziness.",
+        "See a doctor if spotting keeps happening, or after sex or menopause."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Bleeding between periods or after sex",
+          "url": "https://www.nhs.uk/conditions/vaginal-bleeding-between-periods-or-after-sex/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Spotting sa pagitan ng regla",
+        "answer": "Maaaring magka-spotting sa hormonal contraception, maagang pagbubuntis, impeksiyon o maliliit na bukol. Ipatingin agad ang spotting na may sakit sa isang tagiliran kapag buntis para ma-rule out ang ectopic pregnancy.",
+        "points": [
+          "Mag-pregnancy test kung posibleng buntis.",
+          "Magpatingin agad kung may matinding sakit, sakit sa balikat o pagkahilo.",
+          "Magpatingin kung paulit-ulit, pagkatapos makipagtalik o pagkatapos ng menopause."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "WHO",
-     "title": "Anaemia",
-     "url": "https://www.who.int/news-room/fact-sheets/detail/anaemia"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Gaano kalakas ang sobrang lakas?",
-    "answer": "Sobrang lakas ang regla kung napupuno mo ang napkin o tampon tuwing 1 hanggang 2 oras, may buo-buong dugo na mas malaki sa ₱5 na barya, o higit 7 araw ang regla.",
-    "points": [
-     "Maaaring bumaba ang iron mo dahil sa malakas na regla.",
-     "I-log ang flooding para makasama sa report mo.",
-     "Pumunta sa emergency room kung nahihilo o parang mahihimatay."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "clots",
-   "branch": "Bleeding and flow",
-   "title": "Blood clots in your period",
-   "tags": "clots clot jelly blood dark big",
-   "body": "Small, dark clots on heavy days are usually normal; they form when blood pools before leaving the uterus. Clots bigger than a ₱5 coin are worth checking. Note how big and how often they are. Frequent large clots can mean heavy bleeding. Mention them to an OB-GYN.",
-   "answer": "Small, dark clots on heavy days are usually normal; they form when blood pools before leaving the uterus. Clots bigger than a ₱5 coin are worth checking.",
-   "points": [
-    "Note how big and how often they are.",
-    "Frequent large clots can mean heavy bleeding.",
-    "Mention them to an OB-GYN."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Heavy periods",
-     "url": "https://www.nhs.uk/conditions/heavy-periods/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Buo-buong dugo sa regla",
-    "answer": "Karaniwang normal ang maliliit at madilim na buo-buong dugo sa malalakas na araw; nabubuo ito kapag naiipon ang dugo bago lumabas sa matris. Ipatingin ang mas malaki sa ₱5 na barya.",
-    "points": [
-     "Tandaan kung gaano kalaki at kadalas.",
-     "Ang madalas na malalaking buo ay maaaring senyales ng malakas na pagdurugo.",
-     "Banggitin ito sa OB-GYN."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "spotting",
-   "branch": "Bleeding and flow",
-   "title": "Spotting between periods",
-   "tags": "spotting bleeding between periods brown light patak",
-   "body": "Light spotting can happen in the first months of hormonal contraception or early in pregnancy, but it can also come from infections or small growths. Take a pregnancy test if pregnancy is possible. Log the days you spot. See a doctor if it keeps happening, or after sex or menopause.",
-   "answer": "Light spotting can happen in the first months of hormonal contraception or early in pregnancy, but it can also come from infections or small growths.",
-   "points": [
-    "Take a pregnancy test if pregnancy is possible.",
-    "Log the days you spot.",
-    "See a doctor if it keeps happening, or after sex or menopause."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Bleeding between periods or after sex",
-     "url": "https://www.nhs.uk/conditions/vaginal-bleeding-between-periods-or-after-sex/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Spotting sa pagitan ng regla",
-    "answer": "Maaaring magka-spotting sa unang mga buwan ng hormonal contraception o sa maagang pagbubuntis, pero maaari rin itong galing sa impeksiyon o maliliit na bukol.",
-    "points": [
-     "Mag-pregnancy test kung posibleng buntis.",
-     "I-log ang mga araw na may spotting.",
-     "Magpatingin kung paulit-ulit, o kung pagkatapos makipagtalik o pagkatapos ng menopause."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "color",
-   "branch": "Bleeding and flow",
-   "title": "What period blood color means",
-   "tags": "color brown dark red pink blood kulay",
-   "body": "Bright red, dark red and brown blood are all normal; brown is simply older blood. Grey discharge or a strong bad smell is not normal. Pink or light blood is common at the start or end. See a doctor for grey or foul-smelling discharge. Fever with pain needs care soon.",
-   "answer": "Bright red, dark red and brown blood are all normal; brown is simply older blood. Grey discharge or a strong bad smell is not normal.",
-   "points": [
-    "Pink or light blood is common at the start or end.",
-    "See a doctor for grey or foul-smelling discharge.",
-    "Fever with pain needs care soon."
-   ],
-   "sources": [
-    {
-     "org": "Cleveland Clinic",
-     "title": "What does the color of your period mean?",
-     "url": "https://health.clevelandclinic.org/what-does-the-color-of-your-period-mean"
+      "id": "color",
+      "branch": "Bleeding and flow",
+      "title": "What period blood color means",
+      "tags": "color brown dark red pink blood kulay",
+      "body": "Bright red, dark red and brown blood are all normal; brown is simply older blood. Grey discharge or a strong bad smell is not normal. Pink or light blood is common at the start or end. See a doctor for grey or foul-smelling discharge. Fever with pain needs care soon.",
+      "answer": "Bright red, dark red and brown blood are all normal; brown is simply older blood. Grey discharge or a strong bad smell is not normal.",
+      "points": [
+        "Pink or light blood is common at the start or end.",
+        "See a doctor for grey or foul-smelling discharge.",
+        "Fever with pain needs care soon."
+      ],
+      "sources": [
+        {
+          "org": "Cleveland Clinic",
+          "title": "What does the color of your period mean?",
+          "url": "https://health.clevelandclinic.org/what-does-the-color-of-your-period-mean"
+        },
+        {
+          "org": "NHS",
+          "title": "Vaginal discharge",
+          "url": "https://www.nhs.uk/conditions/vaginal-discharge/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Ano ang ibig sabihin ng kulay ng dugo",
+        "answer": "Normal ang matingkad na pula, madilim na pula at brown na dugo; mas lumang dugo lang ang brown. Hindi normal ang kulay abong discharge o matapang na mabahong amoy.",
+        "points": [
+          "Karaniwan ang pink o mahinang dugo sa simula o dulo ng regla.",
+          "Magpatingin kung kulay abo o mabaho ang discharge.",
+          "Kailangang magpatingin agad kung may lagnat at sakit."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "NHS",
-     "title": "Vaginal discharge",
-     "url": "https://www.nhs.uk/conditions/vaginal-discharge/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Ano ang ibig sabihin ng kulay ng dugo",
-    "answer": "Normal ang matingkad na pula, madilim na pula at brown na dugo; mas lumang dugo lang ang brown. Hindi normal ang kulay abong discharge o matapang na mabahong amoy.",
-    "points": [
-     "Karaniwan ang pink o mahinang dugo sa simula o dulo ng regla.",
-     "Magpatingin kung kulay abo o mabaho ang discharge.",
-     "Kailangang magpatingin agad kung may lagnat at sakit."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "cramps",
-   "branch": "Pain",
-   "title": "Easing period cramps",
-   "tags": "cramps pain dysmenorrhea relief heat painkiller puson masakit sakit",
-   "body": "Cramps come from prostaglandins, which make the uterus squeeze. Heat on your lower belly, gentle movement and pain relief taken early usually help. Try a heat pad, hot water bottle or warm bath. Ask a pharmacist which pain reliever suits you. See a doctor if pain stops your day.",
-   "answer": "Cramps come from prostaglandins, which make the uterus squeeze. Heat on your lower belly, gentle movement and pain relief taken early usually help.",
-   "points": [
-    "Try a heat pad, hot water bottle or warm bath.",
-    "Ask a pharmacist which pain reliever suits you.",
-    "See a doctor if pain stops your day."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Period pain",
-     "url": "https://www.nhs.uk/conditions/period-pain/"
+      "id": "cramps",
+      "branch": "Pain",
+      "title": "Easing period cramps",
+      "tags": "cramps pain dysmenorrhea relief heat painkiller puson masakit sakit",
+      "body": "Cramps come from prostaglandins, which make the uterus squeeze. Heat on your lower belly, gentle movement and pain relief taken early usually help. Try a heat pad, hot water bottle or warm bath. Ask a pharmacist which pain reliever suits you. See a doctor if pain stops your day.",
+      "answer": "Cramps come from prostaglandins, which make the uterus squeeze. Heat on your lower belly, gentle movement and pain relief taken early usually help.",
+      "points": [
+        "Try a heat pad, hot water bottle or warm bath.",
+        "Ask a pharmacist which pain reliever suits you.",
+        "See a doctor if pain stops your day."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Period pain",
+          "url": "https://www.nhs.uk/conditions/period-pain/"
+        },
+        {
+          "org": "AAFP",
+          "title": "Dysmenorrhea (American Family Physician, 2021)",
+          "url": "https://www.aafp.org/pubs/afp/issues/2021/0800/p164.html"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Pagpapagaan ng sakit ng puson",
+        "answer": "Galing ang sakit ng puson sa prostaglandins, na nagpapapisil sa matris. Karaniwang nakakatulong ang init sa puson, banayad na paggalaw at pain reliever na maagang ininom.",
+        "points": [
+          "Subukan ang heat pad, hot water bottle o mainit na paligo.",
+          "Tanungin ang pharmacist kung aling pain reliever ang bagay sa iyo.",
+          "Magpatingin kung napapahinto ka ng sakit sa araw mo."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "AAFP",
-     "title": "Dysmenorrhea (American Family Physician, 2021)",
-     "url": "https://www.aafp.org/pubs/afp/issues/2021/0800/p164.html"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Pagpapagaan ng sakit ng puson",
-    "answer": "Galing ang sakit ng puson sa prostaglandins, na nagpapapisil sa matris. Karaniwang nakakatulong ang init sa puson, banayad na paggalaw at pain reliever na maagang ininom.",
-    "points": [
-     "Subukan ang heat pad, hot water bottle o mainit na paligo.",
-     "Tanungin ang pharmacist kung aling pain reliever ang bagay sa iyo.",
-     "Magpatingin kung napapahinto ka ng sakit sa araw mo."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "severepain",
-   "branch": "Pain",
-   "title": "When period pain is not normal",
-   "tags": "severe pain fainting vomiting endometriosis masakit sobrang",
-   "body": "Period pain that stops you from working or studying, or does not improve with pain relief, is not something you have to live with. A doctor can help find the cause. Log pain scores and missed days. Go to an emergency room for fainting or sudden severe pain. Ask your OB-GYN about endometriosis.",
-   "answer": "Period pain that stops you from working or studying, or does not improve with pain relief, is not something you have to live with. A doctor can help find the cause.",
-   "points": [
-    "Log pain scores and missed days.",
-    "Go to an emergency room for fainting or sudden severe pain.",
-    "Ask your OB-GYN about endometriosis."
-   ],
-   "sources": [
-    {
-     "org": "ACOG",
-     "title": "Committee Opinion 760: Dysmenorrhea and endometriosis in the adolescent",
-     "url": "https://pubmed.ncbi.nlm.nih.gov/30461694/"
+      "id": "severepain",
+      "branch": "Pain",
+      "title": "When period pain is not normal",
+      "tags": "severe pain fainting vomiting endometriosis masakit sobrang",
+      "body": "Period pain that stops you from working or studying, or does not improve with pain relief, is not something you have to live with. A doctor can help find the cause. Log pain scores and missed days. Go to an emergency room for fainting or sudden severe pain. Ask your OB-GYN about endometriosis.",
+      "answer": "Period pain that stops you from working or studying, or does not improve with pain relief, is not something you have to live with. A doctor can help find the cause.",
+      "points": [
+        "Log pain scores and missed days.",
+        "Go to an emergency room for fainting or sudden severe pain.",
+        "Ask your OB-GYN about endometriosis."
+      ],
+      "sources": [
+        {
+          "org": "ACOG",
+          "title": "Committee Opinion 760: Dysmenorrhea and endometriosis in the adolescent",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/30461694/"
+        },
+        {
+          "org": "WHO",
+          "title": "Endometriosis",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/endometriosis"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Kailan hindi normal ang sakit ng regla",
+        "answer": "Hindi mo kailangang tiisin ang sakit ng regla na pumipigil sa trabaho o pag-aaral, o hindi gumagaan sa pain reliever. Matutulungan ka ng doktor na hanapin ang sanhi.",
+        "points": [
+          "I-log ang pain score at mga araw na lumiban ka.",
+          "Pumunta sa emergency room kung nahimatay o biglang matindi ang sakit.",
+          "Tanungin ang OB-GYN tungkol sa endometriosis."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "WHO",
-     "title": "Endometriosis",
-     "url": "https://www.who.int/news-room/fact-sheets/detail/endometriosis"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Kailan hindi normal ang sakit ng regla",
-    "answer": "Hindi mo kailangang tiisin ang sakit ng regla na pumipigil sa trabaho o pag-aaral, o hindi gumagaan sa pain reliever. Matutulungan ka ng doktor na hanapin ang sanhi.",
-    "points": [
-     "I-log ang pain score at mga araw na lumiban ka.",
-     "Pumunta sa emergency room kung nahimatay o biglang matindi ang sakit.",
-     "Tanungin ang OB-GYN tungkol sa endometriosis."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "pelvic",
-   "branch": "Pain",
-   "title": "Pelvic pain between periods",
-   "tags": "pelvic pain ovulation pain one side mittelschmerz",
-   "body": "A brief, one-sided ache around mid-cycle is often ovulation pain and passes within a day or two. Pain that is sudden, severe or keeps returning needs a check. Log which side and when it happens. Take a pregnancy test if pregnancy is possible. Go to an emergency room for severe pain with fever or fainting.",
-   "answer": "A brief, one-sided ache around mid-cycle is often ovulation pain and passes within a day or two. Pain that is sudden, severe or keeps returning needs a check.",
-   "points": [
-    "Log which side and when it happens.",
-    "Take a pregnancy test if pregnancy is possible.",
-    "Go to an emergency room for severe pain with fever or fainting."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Ovulation pain",
-     "url": "https://www.nhs.uk/conditions/ovulation-pain/"
+      "id": "pelvic",
+      "branch": "Pain",
+      "title": "Pelvic pain between periods",
+      "tags": "pelvic pain ovulation pain one side mittelschmerz",
+      "body": "A brief one-sided mid-cycle ache is often ovulation pain. Sudden, severe or one-sided pain can signal an emergency like ectopic pregnancy or ovarian torsion. Take a pregnancy test right away if pregnancy is possible. Go to an ER for severe one-sided pain, shoulder pain, fever or fainting. Log which side and when it happens for your doctor.",
+      "answer": "A brief one-sided mid-cycle ache is often ovulation pain. Sudden, severe or one-sided pain can signal an emergency like ectopic pregnancy or ovarian torsion.",
+      "points": [
+        "Take a pregnancy test right away if pregnancy is possible.",
+        "Go to an ER for severe one-sided pain, shoulder pain, fever or fainting.",
+        "Log which side and when it happens for your doctor."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Ovulation pain",
+          "url": "https://www.nhs.uk/conditions/ovulation-pain/"
+        },
+        {
+          "org": "WHO",
+          "title": "Endometriosis",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/endometriosis"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Sakit sa puson sa pagitan ng regla",
+        "answer": "Ang saglit na kirot sa gitna ng cycle ay kadalasang ovulation pain. Ang biglaan o matinding sakit sa isang tagiliran ay maaaring emergency tulad ng ectopic pregnancy o ovarian torsion.",
+        "points": [
+          "Mag-pregnancy test agad kung posibleng buntis.",
+          "Pumunta sa ER kung matindi ang sakit sa isang tagiliran, sakit sa balikat, lagnat o pagkahimatay.",
+          "I-log kung aling tagiliran at kailan ito nangyayari para sa doktor."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "WHO",
-     "title": "Endometriosis",
-     "url": "https://www.who.int/news-room/fact-sheets/detail/endometriosis"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Sakit sa puson sa pagitan ng regla",
-    "answer": "Ang saglit na kirot sa isang tagiliran sa gitna ng cycle ay kadalasang ovulation pain at nawawala sa loob ng isa o dalawang araw. Ipatingin ang sakit na biglaan, matindi o paulit-ulit.",
-    "points": [
-     "I-log kung aling tagiliran at kailan.",
-     "Mag-pregnancy test kung posibleng buntis.",
-     "Pumunta sa emergency room kung matindi ang sakit at may lagnat o pagkahimatay."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "pms",
-   "branch": "Mood and PMDD",
-   "title": "PMS: mood changes before a period",
-   "tags": "pms mood swings irritable sad before period moody",
-   "body": "PMS is mood and body changes in the weeks before a period, like irritability, bloating or tiredness. It eases once bleeding starts. Regular exercise, sleep and smaller frequent meals can help. Keep a symptom diary for 2 to 3 cycles. See a doctor if it affects your daily life.",
-   "answer": "PMS is mood and body changes in the weeks before a period, like irritability, bloating or tiredness. It eases once bleeding starts.",
-   "points": [
-    "Regular exercise, sleep and smaller frequent meals can help.",
-    "Keep a symptom diary for 2 to 3 cycles.",
-    "See a doctor if it affects your daily life."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "PMS (premenstrual syndrome)",
-     "url": "https://www.nhs.uk/conditions/pre-menstrual-syndrome/"
+      "id": "pms",
+      "branch": "Mood and PMDD",
+      "title": "PMS: mood changes before a period",
+      "tags": "pms mood swings irritable sad before period moody",
+      "body": "PMS is mood and body changes in the weeks before a period, like irritability, bloating or tiredness. It eases once bleeding starts. Regular exercise, sleep and smaller frequent meals can help. Keep a symptom diary for 2 to 3 cycles. See a doctor if it affects your daily life.",
+      "answer": "PMS is mood and body changes in the weeks before a period, like irritability, bloating or tiredness. It eases once bleeding starts.",
+      "points": [
+        "Regular exercise, sleep and smaller frequent meals can help.",
+        "Keep a symptom diary for 2 to 3 cycles.",
+        "See a doctor if it affects your daily life."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "PMS (premenstrual syndrome)",
+          "url": "https://www.nhs.uk/conditions/pre-menstrual-syndrome/"
+        },
+        {
+          "org": "AAFP",
+          "title": "PMS and PMDD: common questions (2025)",
+          "url": "https://www.aafp.org/pubs/afp/issues/2025/0400/premenstrual-syndrome-premenstrual-dysphoric-disorder.html"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "PMS: pagbabago ng mood bago magregla",
+        "answer": "Ang PMS ay pagbabago sa mood at katawan sa mga linggo bago ang regla, tulad ng pagkairita, kabag o pagod. Gumagaan ito kapag nagsimula na ang regla.",
+        "points": [
+          "Nakakatulong ang regular na ehersisyo, tulog at maliliit na madalas na pagkain.",
+          "Magtala ng sintomas sa loob ng 2 hanggang 3 cycle.",
+          "Magpatingin kung naaapektuhan nito ang araw-araw mong buhay."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "AAFP",
-     "title": "PMS and PMDD: common questions (2025)",
-     "url": "https://www.aafp.org/pubs/afp/issues/2025/0400/premenstrual-syndrome-premenstrual-dysphoric-disorder.html"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "PMS: pagbabago ng mood bago magregla",
-    "answer": "Ang PMS ay pagbabago sa mood at katawan sa mga linggo bago ang regla, tulad ng pagkairita, kabag o pagod. Gumagaan ito kapag nagsimula na ang regla.",
-    "points": [
-     "Nakakatulong ang regular na ehersisyo, tulog at maliliit na madalas na pagkain.",
-     "Magtala ng sintomas sa loob ng 2 hanggang 3 cycle.",
-     "Magpatingin kung naaapektuhan nito ang araw-araw mong buhay."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "pmdd",
-   "branch": "Mood and PMDD",
-   "title": "PMS or PMDD?",
-   "tags": "pms pmdd mood sad angry anxious before period depression lungkot",
-   "body": "PMDD is a severe form of PMS: mood symptoms are strong enough to affect work, school or relationships, then lift after your period starts. Doctors use a 2-cycle mood diary. Rate your mood daily in Laine. Your report shows before-and-after mood. Treatment options exist, so ask a doctor.",
-   "answer": "PMDD is a severe form of PMS: mood symptoms are strong enough to affect work, school or relationships, then lift after your period starts. Doctors use a 2-cycle mood diary.",
-   "points": [
-    "Rate your mood daily in Laine.",
-    "Your report shows before-and-after mood.",
-    "Treatment options exist, so ask a doctor."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "PMDD (premenstrual dysphoric disorder)",
-     "url": "https://www.nhs.uk/conditions/pmdd-premenstrual-dysphoric-disorder/"
+      "id": "pmdd",
+      "branch": "Mood and PMDD",
+      "title": "PMS or PMDD?",
+      "tags": "pms pmdd mood sad angry anxious before period depression lungkot",
+      "body": "PMDD is severe PMS where mood symptoms disrupt work, school or relationships, then lift once your period starts. Doctors use a 2-cycle mood diary. Rate your mood daily in Laine and share your report with a doctor. Effective treatments exist, from lifestyle support to prescribed care. Self-harm thoughts? Call NCMH 1553, 0919 057 1553, 0917 899 8727, or 911.",
+      "answer": "PMDD is severe PMS where mood symptoms disrupt work, school or relationships, then lift once your period starts. Doctors use a 2-cycle mood diary.",
+      "points": [
+        "Rate your mood daily in Laine and share your report with a doctor.",
+        "Effective treatments exist, from lifestyle support to prescribed care.",
+        "Self-harm thoughts? Call NCMH 1553, 0919 057 1553, 0917 899 8727, or 911."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "PMDD (premenstrual dysphoric disorder)",
+          "url": "https://www.nhs.uk/conditions/pmdd-premenstrual-dysphoric-disorder/"
+        },
+        {
+          "org": "AAFP",
+          "title": "PMS and PMDD: common questions (2025)",
+          "url": "https://www.aafp.org/pubs/afp/issues/2025/0400/premenstrual-syndrome-premenstrual-dysphoric-disorder.html"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "PMS ba o PMDD?",
+        "answer": "Ang PMDD ay matinding PMS kung saan naaapektuhan ang trabaho, pag-aaral o relasyon bago gumaan pagdating ng regla. Gumagamit ang doktor ng 2-cycle na mood diary.",
+        "points": [
+          "I-rate ang mood araw-araw sa Laine at ipakita ang report sa doktor.",
+          "May mga epektibong gamutan mula sa suporta sa pamumuhay hanggang sa reseta.",
+          "May naisip bang saktan ang sarili? Tumawag sa NCMH 1553, 0919 057 1553, 0917 899 8727, o 911."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "AAFP",
-     "title": "PMS and PMDD: common questions (2025)",
-     "url": "https://www.aafp.org/pubs/afp/issues/2025/0400/premenstrual-syndrome-premenstrual-dysphoric-disorder.html"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "PMS ba o PMDD?",
-    "answer": "Ang PMDD ay matinding uri ng PMS: sapat na malakas ang sintomas sa mood para maapektuhan ang trabaho, pag-aaral o relasyon, at gumagaan pagkatapos magsimula ang regla. Gumagamit ang doktor ng mood diary sa loob ng 2 cycle.",
-    "points": [
-     "I-rate ang mood mo araw-araw sa Laine.",
-     "Ipinapakita ng report mo ang mood bago at pagkatapos.",
-     "May mga gamutan, kaya magtanong sa doktor."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "lowmood",
-   "branch": "Mood and PMDD",
-   "title": "Low mood that lasts",
-   "tags": "depression low mood hopeless all month anxiety mental health",
-   "body": "Low mood that lasts most days for 2 weeks or more, whatever your cycle day, deserves care. Talking to someone helps, and you do not have to wait. Reach out to a friend or family member today. The NCMH crisis line is 1553 or 0917 899 8727, free and 24/7. A doctor can help with depression or anxiety.",
-   "answer": "Low mood that lasts most days for 2 weeks or more, whatever your cycle day, deserves care. Talking to someone helps, and you do not have to wait.",
-   "points": [
-    "Reach out to a friend or family member today.",
-    "The NCMH crisis line is 1553 or 0917 899 8727, free and 24/7.",
-    "A doctor can help with depression or anxiety."
-   ],
-   "sources": [
-    {
-     "org": "WHO",
-     "title": "Depressive disorder (depression) fact sheet",
-     "url": "https://www.who.int/news-room/fact-sheets/detail/depression"
+      "id": "lowmood",
+      "branch": "Mood and PMDD",
+      "title": "Low mood that lasts",
+      "tags": "depression low mood hopeless all month anxiety mental health",
+      "body": "Low mood that lasts most days for 2 weeks or more, whatever your cycle day, deserves care. Talking to someone helps, and you do not have to wait. Reach out to a friend or family member today. The NCMH crisis line is 1553 or 0917 899 8727, free and 24/7. A doctor can help with depression or anxiety.",
+      "answer": "Low mood that lasts most days for 2 weeks or more, whatever your cycle day, deserves care. Talking to someone helps, and you do not have to wait.",
+      "points": [
+        "Reach out to a friend or family member today.",
+        "The NCMH crisis line is 1553 or 0917 899 8727, free and 24/7.",
+        "A doctor can help with depression or anxiety."
+      ],
+      "sources": [
+        {
+          "org": "WHO",
+          "title": "Depressive disorder (depression) fact sheet",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/depression"
+        },
+        {
+          "org": "WHO Philippines",
+          "title": "DOH and WHO on mental health: NCMH Crisis Hotline 1553",
+          "url": "https://www.who.int/philippines/news/detail/10-09-2020-doh-and-who-promote-holistic-mental-health-wellness-in-light-of-world-suicide-prevention-day"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Lungkot na hindi nawawala",
+        "answer": "Kailangan ng tulong kung halos araw-araw kang malungkot nang 2 linggo o higit pa, anuman ang araw ng cycle mo. Nakakatulong ang makipag-usap, at hindi mo kailangang maghintay.",
+        "points": [
+          "Kausapin ngayon ang kaibigan o kapamilya.",
+          "Ang NCMH crisis line ay 1553 o 0917 899 8727, libre at 24/7.",
+          "Matutulungan ka ng doktor sa depresyon o anxiety."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "WHO Philippines",
-     "title": "DOH and WHO on mental health: NCMH Crisis Hotline 1553",
-     "url": "https://www.who.int/philippines/news/detail/10-09-2020-doh-and-who-promote-holistic-mental-health-wellness-in-light-of-world-suicide-prevention-day"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Lungkot na hindi nawawala",
-    "answer": "Kailangan ng tulong kung halos araw-araw kang malungkot nang 2 linggo o higit pa, anuman ang araw ng cycle mo. Nakakatulong ang makipag-usap, at hindi mo kailangang maghintay.",
-    "points": [
-     "Kausapin ngayon ang kaibigan o kapamilya.",
-     "Ang NCMH crisis line ay 1553 o 0917 899 8727, libre at 24/7.",
-     "Matutulungan ka ng doktor sa depresyon o anxiety."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "dysp",
-   "branch": "Sex and intimacy",
-   "title": "Pain during sex",
-   "tags": "pain sex intercourse dyspareunia hurts masakit makipagtalik",
-   "body": "Pain during sex is common and often treatable, for example from dryness, tension, infection or endometriosis. You never have to keep going if something hurts. Slow down and use a water-based lubricant. Log when it happens. Talk to an OB-GYN if it keeps happening.",
-   "answer": "Pain during sex is common and often treatable, for example from dryness, tension, infection or endometriosis. You never have to keep going if something hurts.",
-   "points": [
-    "Slow down and use a water-based lubricant.",
-    "Log when it happens.",
-    "Talk to an OB-GYN if it keeps happening."
-   ],
-   "sources": [
-    {
-     "org": "healthdirect (Australian Government)",
-     "title": "Painful sex for women",
-     "url": "https://www.healthdirect.gov.au/amp/article/painful-sex-for-women"
+      "id": "dysp",
+      "branch": "Sex and intimacy",
+      "title": "Pain during sex",
+      "tags": "pain sex intercourse dyspareunia hurts masakit makipagtalik",
+      "body": "Pain during sex is common and often treatable, for example from dryness, tension, infection or endometriosis. You never have to keep going if something hurts. Slow down and use a water-based lubricant. Log when it happens. Talk to an OB-GYN if it keeps happening.",
+      "answer": "Pain during sex is common and often treatable, for example from dryness, tension, infection or endometriosis. You never have to keep going if something hurts.",
+      "points": [
+        "Slow down and use a water-based lubricant.",
+        "Log when it happens.",
+        "Talk to an OB-GYN if it keeps happening."
+      ],
+      "sources": [
+        {
+          "org": "healthdirect (Australian Government)",
+          "title": "Painful sex for women",
+          "url": "https://www.healthdirect.gov.au/amp/article/painful-sex-for-women"
+        },
+        {
+          "org": "NHS",
+          "title": "Endometriosis",
+          "url": "https://www.nhs.uk/conditions/endometriosis/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Sakit habang nakikipagtalik",
+        "answer": "Karaniwan at kadalasang nagagamot ang sakit habang nakikipagtalik, halimbawa dahil sa pagkatuyo, tensiyon, impeksiyon o endometriosis. Hindi mo kailangang magpatuloy kapag may masakit.",
+        "points": [
+          "Dahan-dahan at gumamit ng water-based na lubricant.",
+          "I-log kung kailan ito nangyayari.",
+          "Kausapin ang OB-GYN kung paulit-ulit."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "NHS",
-     "title": "Endometriosis",
-     "url": "https://www.nhs.uk/conditions/endometriosis/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Sakit habang nakikipagtalik",
-    "answer": "Karaniwan at kadalasang nagagamot ang sakit habang nakikipagtalik, halimbawa dahil sa pagkatuyo, tensiyon, impeksiyon o endometriosis. Hindi mo kailangang magpatuloy kapag may masakit.",
-    "points": [
-     "Dahan-dahan at gumamit ng water-based na lubricant.",
-     "I-log kung kailan ito nangyayari.",
-     "Kausapin ang OB-GYN kung paulit-ulit."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "postcoital",
-   "branch": "Sex and intimacy",
-   "title": "Bleeding after sex",
-   "tags": "bleeding after sex spotting intercourse",
-   "body": "Bleeding after sex can come from dryness, a small tear, an infection or changes on the cervix. It should be checked by a doctor, even if it was light. Log each time it happens. Ask about a cervical screening test. Get checked sooner if you have pain or unusual discharge.",
-   "answer": "Bleeding after sex can come from dryness, a small tear, an infection or changes on the cervix. It should be checked by a doctor, even if it was light.",
-   "points": [
-    "Log each time it happens.",
-    "Ask about a cervical screening test.",
-    "Get checked sooner if you have pain or unusual discharge."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Bleeding between periods or after sex",
-     "url": "https://www.nhs.uk/conditions/vaginal-bleeding-between-periods-or-after-sex/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Pagdurugo pagkatapos makipagtalik",
-    "answer": "Ang pagdurugo pagkatapos makipagtalik ay maaaring galing sa pagkatuyo, maliit na sugat, impeksiyon o pagbabago sa cervix. Dapat itong ipatingin sa doktor, kahit mahina lang.",
-    "points": [
-     "I-log tuwing mangyayari.",
-     "Magtanong tungkol sa cervical screening test.",
-     "Magpatingin agad kung may sakit o kakaibang discharge."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "libido",
-   "branch": "Sex and intimacy",
-   "title": "Changes in sex drive",
-   "tags": "libido desire low high sex drive",
-   "body": "Sex drive naturally changes with stress, sleep, health, relationships and life stages like pregnancy or menopause. Both high and low desire can be normal. Some medicines and hormonal contraception can lower desire. Talk to your partner about how you feel. Talk to a doctor if a change bothers you.",
-   "answer": "Sex drive naturally changes with stress, sleep, health, relationships and life stages like pregnancy or menopause. Both high and low desire can be normal.",
-   "points": [
-    "Some medicines and hormonal contraception can lower desire.",
-    "Talk to your partner about how you feel.",
-    "Talk to a doctor if a change bothers you."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Loss of libido",
-     "url": "https://www.nhs.uk/conditions/loss-of-libido/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Pagbabago ng sex drive",
-    "answer": "Natural na nagbabago ang sex drive dahil sa stress, tulog, kalusugan, relasyon at yugto ng buhay tulad ng pagbubuntis o menopause. Maaaring normal ang mataas man o mababang pagnanasa.",
-    "points": [
-     "Maaaring magpababa ng pagnanasa ang ilang gamot at hormonal contraception.",
-     "Kausapin ang partner mo tungkol sa nararamdaman mo.",
-     "Magpatingin kung naaabala ka ng pagbabago."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "consent",
-   "branch": "Sex and intimacy",
-   "title": "Consent and feeling safe",
-   "tags": "consent safe pressure partner relationship",
-   "body": "You can always say no, change your mind or stop, with anyone, at any time. A partner who pressures or threatens you is not keeping you safe. Trust how you feel and talk to someone you trust. In danger, call 911, which also takes violence against women calls. Your barangay VAW desk can help you too.",
-   "answer": "You can always say no, change your mind or stop, with anyone, at any time. A partner who pressures or threatens you is not keeping you safe.",
-   "points": [
-    "Trust how you feel and talk to someone you trust.",
-    "In danger, call 911, which also takes violence against women calls.",
-    "Your barangay VAW desk can help you too."
-   ],
-   "sources": [
-    {
-     "org": "DILG",
-     "title": "E911 hotline now caters to VAWC calls",
-     "url": "https://calabarzon.dilg.gov.ph/dilg-e911-hotline-now-caters-to-vawc-calls"
+      "id": "postcoital",
+      "branch": "Sex and intimacy",
+      "title": "Bleeding after sex",
+      "tags": "bleeding after sex spotting intercourse",
+      "body": "Bleeding after sex can come from dryness, a small tear, an infection or changes on the cervix. It should be checked by a doctor, even if it was light. Log each time it happens. Ask about a cervical screening test. Get checked sooner if you have pain or unusual discharge.",
+      "answer": "Bleeding after sex can come from dryness, a small tear, an infection or changes on the cervix. It should be checked by a doctor, even if it was light.",
+      "points": [
+        "Log each time it happens.",
+        "Ask about a cervical screening test.",
+        "Get checked sooner if you have pain or unusual discharge."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Bleeding between periods or after sex",
+          "url": "https://www.nhs.uk/conditions/vaginal-bleeding-between-periods-or-after-sex/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Pagdurugo pagkatapos makipagtalik",
+        "answer": "Ang pagdurugo pagkatapos makipagtalik ay maaaring galing sa pagkatuyo, maliit na sugat, impeksiyon o pagbabago sa cervix. Dapat itong ipatingin sa doktor, kahit mahina lang.",
+        "points": [
+          "I-log tuwing mangyayari.",
+          "Magtanong tungkol sa cervical screening test.",
+          "Magpatingin agad kung may sakit o kakaibang discharge."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "Philippine Commission on Women",
-     "title": "Barangay VAW Desk",
-     "url": "https://pcw.gov.ph/?p=6651"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Pagpayag at pakiramdam na ligtas",
-    "answer": "Lagi kang puwedeng tumanggi, magbago ng isip o huminto, kanino man at kahit kailan. Hindi ka pinapanatiling ligtas ng partner na namimilit o nananakot.",
-    "points": [
-     "Magtiwala sa nararamdaman mo at kausapin ang taong pinagkakatiwalaan mo.",
-     "Kung nasa panganib, tumawag sa 911, na tumatanggap din ng tawag tungkol sa karahasan sa kababaihan.",
-     "Matutulungan ka rin ng VAW desk sa barangay."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "pill",
-   "branch": "Contraception",
-   "title": "I missed a pill",
-   "tags": "missed pill forgot contraceptive birth control pills nakalimutan",
-   "body": "If you miss one pill, take it as soon as you remember, even if that means two in one day. Missing two or more can lower protection. Use condoms for the next 7 days after 2 or more misses. Check your pill leaflet for your brand. Ask a doctor about emergency options after unprotected sex.",
-   "answer": "If you miss one pill, take it as soon as you remember, even if that means two in one day. Missing two or more can lower protection.",
-   "points": [
-    "Use condoms for the next 7 days after 2 or more misses.",
-    "Check your pill leaflet for your brand.",
-    "Ask a doctor about emergency options after unprotected sex."
-   ],
-   "sources": [
-    {
-     "org": "WHO",
-     "title": "Oral contraceptives",
-     "url": "https://www.who.int/news-room/fact-sheets/detail/oral-contraceptives"
+      "id": "libido",
+      "branch": "Sex and intimacy",
+      "title": "Changes in sex drive",
+      "tags": "libido desire low high sex drive",
+      "body": "Sex drive naturally changes with stress, sleep, health, relationships and life stages like pregnancy or menopause. Both high and low desire can be normal. Some medicines and hormonal contraception can lower desire. Talk to your partner about how you feel. Talk to a doctor if a change bothers you.",
+      "answer": "Sex drive naturally changes with stress, sleep, health, relationships and life stages like pregnancy or menopause. Both high and low desire can be normal.",
+      "points": [
+        "Some medicines and hormonal contraception can lower desire.",
+        "Talk to your partner about how you feel.",
+        "Talk to a doctor if a change bothers you."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Loss of libido",
+          "url": "https://www.nhs.uk/conditions/loss-of-libido/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Pagbabago ng sex drive",
+        "answer": "Natural na nagbabago ang sex drive dahil sa stress, tulog, kalusugan, relasyon at yugto ng buhay tulad ng pagbubuntis o menopause. Maaaring normal ang mataas man o mababang pagnanasa.",
+        "points": [
+          "Maaaring magpababa ng pagnanasa ang ilang gamot at hormonal contraception.",
+          "Kausapin ang partner mo tungkol sa nararamdaman mo.",
+          "Magpatingin kung naaabala ka ng pagbabago."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "WHO",
-     "title": "Family planning: a global handbook for providers (2022)",
-     "url": "https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Nakalimutan ko ang isang pill",
-    "answer": "Kung isang pill ang nakalimutan, inumin ito agad pagkaalala mo, kahit dalawa sa isang araw. Maaaring bumaba ang proteksiyon kapag dalawa o higit pa ang nakalimutan.",
-    "points": [
-     "Gumamit ng condom sa susunod na 7 araw kapag 2 o higit pa ang nakalimutan.",
-     "Basahin ang leaflet ng brand mo.",
-     "Magtanong sa doktor tungkol sa emergency options pagkatapos ng unprotected sex."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "ec",
-   "branch": "Contraception",
-   "title": "Emergency contraception in the Philippines",
-   "tags": "emergency contraception morning after pill unprotected condom broke missed pill",
-   "body": "Emergency contraception works best the sooner it is used, within 3 to 5 days after sex, depending on the method. Dedicated emergency pills are not registered in the Philippines. See a doctor, midwife or family planning clinic today. A copper IUD can be an option. Test for pregnancy 3 weeks after sex.",
-   "answer": "Emergency contraception works best the sooner it is used, within 3 to 5 days after sex, depending on the method. Dedicated emergency pills are not registered in the Philippines.",
-   "points": [
-    "See a doctor, midwife or family planning clinic today.",
-    "A copper IUD can be an option.",
-    "Test for pregnancy 3 weeks after sex."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Emergency contraception",
-     "url": "https://www.nhs.uk/contraception/emergency-contraception/"
+      "id": "consent",
+      "branch": "Sex and intimacy",
+      "title": "Consent and feeling safe",
+      "tags": "consent safe pressure partner relationship",
+      "body": "You can always say no, change your mind or stop, with anyone, at any time. A partner who pressures or threatens you is not keeping you safe. Trust how you feel and talk to someone you trust. In danger, call 911, which also takes violence against women calls. Your barangay VAW desk can help you too.",
+      "answer": "You can always say no, change your mind or stop, with anyone, at any time. A partner who pressures or threatens you is not keeping you safe.",
+      "points": [
+        "Trust how you feel and talk to someone you trust.",
+        "In danger, call 911, which also takes violence against women calls.",
+        "Your barangay VAW desk can help you too."
+      ],
+      "sources": [
+        {
+          "org": "DILG",
+          "title": "E911 hotline now caters to VAWC calls",
+          "url": "https://calabarzon.dilg.gov.ph/dilg-e911-hotline-now-caters-to-vawc-calls"
+        },
+        {
+          "org": "Philippine Commission on Women",
+          "title": "Barangay VAW Desk",
+          "url": "https://pcw.gov.ph/?p=6651"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Pagpayag at pakiramdam na ligtas",
+        "answer": "Lagi kang puwedeng tumanggi, magbago ng isip o huminto, kanino man at kahit kailan. Hindi ka pinapanatiling ligtas ng partner na namimilit o nananakot.",
+        "points": [
+          "Magtiwala sa nararamdaman mo at kausapin ang taong pinagkakatiwalaan mo.",
+          "Kung nasa panganib, tumawag sa 911, na tumatanggap din ng tawag tungkol sa karahasan sa kababaihan.",
+          "Matutulungan ka rin ng VAW desk sa barangay."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "WHO",
-     "title": "Family planning: a global handbook for providers (2022)",
-     "url": "https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed"
+      "id": "pill",
+      "branch": "Contraception",
+      "title": "I missed a pill",
+      "tags": "missed pill forgot contraceptive birth control pills nakalimutan",
+      "body": "If you miss one combined pill, take it right away. Progestin-only pills are stricter: even 3 hours late lowers protection. Missed 2+ combined pills or late on a mini-pill? Use condoms for 7 days (2 days for mini-pills). Missed 2+ combined pills in week 3? Skip the break and start a new pack. Ask a doctor about emergency options after unprotected sex.",
+      "answer": "If you miss one combined pill, take it right away. Progestin-only pills are stricter: even 3 hours late lowers protection.",
+      "points": [
+        "Missed 2+ combined pills or late on a mini-pill? Use condoms for 7 days (2 days for mini-pills).",
+        "Missed 2+ combined pills in week 3? Skip the break and start a new pack.",
+        "Ask a doctor about emergency options after unprotected sex."
+      ],
+      "sources": [
+        {
+          "org": "WHO",
+          "title": "Oral contraceptives",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/oral-contraceptives"
+        },
+        {
+          "org": "WHO",
+          "title": "Family planning: a global handbook for providers (2022)",
+          "url": "https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Nakalimutan ko ang isang pill",
+        "answer": "Kung isang combined pill ang nakalimutan, inumin agad. Mas mahigpit ang progestin-only pill: kahit 3 oras na atrasado ay bumababa ang proteksiyon.",
+        "points": [
+          "Kung 2+ combined pill o na-late sa mini-pill, gumamit ng condom sa 7 araw (2 araw sa mini-pill).",
+          "Kung 2+ combined pill sa week 3, laktawan ang pahinga at magsimula ng bagong pack.",
+          "Magtanong sa doktor tungkol sa emergency options pagkatapos ng unprotected sex."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "Asia Pacific Council on Contraception",
-     "title": "Emergency contraception in the Philippines",
-     "url": "https://apcec.fpnsw.org.au/emergency-contraception-in-the-asia-pacific/ec-philippines/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Emergency contraception sa Pilipinas",
-    "answer": "Pinakamabisa ang emergency contraception kapag mas maaga, sa loob ng 3 hanggang 5 araw pagkatapos makipagtalik, depende sa paraan. Walang rehistradong emergency pill sa Pilipinas.",
-    "points": [
-     "Pumunta ngayon sa doktor, midwife o family planning clinic.",
-     "Maaaring opsiyon ang copper IUD.",
-     "Mag-pregnancy test 3 linggo pagkatapos makipagtalik."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "methods",
-   "branch": "Contraception",
-   "title": "Birth control options",
-   "tags": "contraception methods iud implant injectable condom pills family planning",
-   "body": "Options include pills, injectables, implants, IUDs and condoms. Many are free or low-cost at health centers under the Responsible Parenthood law. Implants and IUDs last years. Only condoms protect against STIs. Ask your barangay health center or an OB-GYN.",
-   "answer": "Options include pills, injectables, implants, IUDs and condoms. Many are free or low-cost at health centers under the Responsible Parenthood law.",
-   "points": [
-    "Implants and IUDs last years.",
-    "Only condoms protect against STIs.",
-    "Ask your barangay health center or an OB-GYN."
-   ],
-   "sources": [
-    {
-     "org": "WHO",
-     "title": "Family planning: a global handbook for providers (2022)",
-     "url": "https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed"
+      "id": "ec",
+      "branch": "Contraception",
+      "title": "Emergency contraception in the Philippines",
+      "tags": "emergency contraception morning after pill unprotected condom broke missed pill",
+      "body": "Emergency contraception works best the sooner it is used, within 3 to 5 days after sex, depending on the method. Dedicated emergency pills are not registered in the Philippines. See a doctor, midwife or family planning clinic today. A copper IUD can be an option. Test for pregnancy 3 weeks after sex.",
+      "answer": "Emergency contraception works best the sooner it is used, within 3 to 5 days after sex, depending on the method. Dedicated emergency pills are not registered in the Philippines.",
+      "points": [
+        "See a doctor, midwife or family planning clinic today.",
+        "A copper IUD can be an option.",
+        "Test for pregnancy 3 weeks after sex."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Emergency contraception",
+          "url": "https://www.nhs.uk/contraception/emergency-contraception/"
+        },
+        {
+          "org": "WHO",
+          "title": "Family planning: a global handbook for providers (2022)",
+          "url": "https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed"
+        },
+        {
+          "org": "Asia Pacific Council on Contraception",
+          "title": "Emergency contraception in the Philippines",
+          "url": "https://apcec.fpnsw.org.au/emergency-contraception-in-the-asia-pacific/ec-philippines/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Emergency contraception sa Pilipinas",
+        "answer": "Pinakamabisa ang emergency contraception kapag mas maaga, sa loob ng 3 hanggang 5 araw pagkatapos makipagtalik, depende sa paraan. Walang rehistradong emergency pill sa Pilipinas.",
+        "points": [
+          "Pumunta ngayon sa doktor, midwife o family planning clinic.",
+          "Maaaring opsiyon ang copper IUD.",
+          "Mag-pregnancy test 3 linggo pagkatapos makipagtalik."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "Supreme Court E-Library",
-     "title": "Republic Act No. 10354 (Responsible Parenthood and Reproductive Health Act)",
-     "url": "https://elibrary.judiciary.gov.ph/thebookshelf/showdocs/2/51265"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Mga paraan ng birth control",
-    "answer": "Kabilang sa mga opsiyon ang pills, injectable, implant, IUD at condom. Marami ang libre o mura sa health center dahil sa Responsible Parenthood law.",
-    "points": [
-     "Taon ang itinatagal ng implant at IUD.",
-     "Condom lang ang proteksiyon laban sa STI.",
-     "Magtanong sa barangay health center o sa OB-GYN."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "condom",
-   "branch": "Contraception",
-   "title": "Condoms",
-   "tags": "condom protection sti prevent",
-   "body": "Condoms prevent both pregnancy and most STIs when used every time from start to finish. Check the expiry date and use water-based lube. Use a new condom each time. Oil-based products can break latex. If one breaks, ask a doctor about emergency options.",
-   "answer": "Condoms prevent both pregnancy and most STIs when used every time from start to finish. Check the expiry date and use water-based lube.",
-   "points": [
-    "Use a new condom each time.",
-    "Oil-based products can break latex.",
-    "If one breaks, ask a doctor about emergency options."
-   ],
-   "sources": [
-    {
-     "org": "WHO",
-     "title": "Family planning: a global handbook for providers (2022)",
-     "url": "https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed"
+      "id": "methods",
+      "branch": "Contraception",
+      "title": "Birth control options",
+      "tags": "contraception methods iud implant injectable condom pills family planning",
+      "body": "Options include pills, injectables, implants, IUDs and condoms. Many are free or low-cost at health centers under the Responsible Parenthood law. Implants and IUDs last years. Only condoms protect against STIs. Ask your barangay health center or an OB-GYN.",
+      "answer": "Options include pills, injectables, implants, IUDs and condoms. Many are free or low-cost at health centers under the Responsible Parenthood law.",
+      "points": [
+        "Implants and IUDs last years.",
+        "Only condoms protect against STIs.",
+        "Ask your barangay health center or an OB-GYN."
+      ],
+      "sources": [
+        {
+          "org": "WHO",
+          "title": "Family planning: a global handbook for providers (2022)",
+          "url": "https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed"
+        },
+        {
+          "org": "Supreme Court E-Library",
+          "title": "Republic Act No. 10354 (Responsible Parenthood and Reproductive Health Act)",
+          "url": "https://elibrary.judiciary.gov.ph/thebookshelf/showdocs/2/51265"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Mga paraan ng birth control",
+        "answer": "Kabilang sa mga opsiyon ang pills, injectable, implant, IUD at condom. Marami ang libre o mura sa health center dahil sa Responsible Parenthood law.",
+        "points": [
+          "Taon ang itinatagal ng implant at IUD.",
+          "Condom lang ang proteksiyon laban sa STI.",
+          "Magtanong sa barangay health center o sa OB-GYN."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "WHO",
-     "title": "Sexually transmitted infections",
-     "url": "https://www.who.int/news-room/fact-sheets/detail/sexually-transmitted-infections-(stis)"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Condom",
-    "answer": "Napipigilan ng condom ang pagbubuntis at karamihan ng STI kapag ginamit sa bawat pagtatalik mula simula hanggang dulo. Tingnan ang expiry date at gumamit ng water-based na lube.",
-    "points": [
-     "Gumamit ng bagong condom bawat beses.",
-     "Nakakasira ng latex ang mga produktong may langis.",
-     "Kung pumutok, magtanong sa doktor tungkol sa emergency options."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "discharge",
-   "branch": "STIs and vaginal health",
-   "title": "What discharge is normal?",
-   "tags": "discharge mucus white clear sticky creamy egg itchy smell odor color",
-   "body": "Normal discharge changes through your cycle: sticky or creamy after a period, clear and stretchy near ovulation, then thicker. Itching, a bad smell or green, grey or yellow color is not normal. Log discharge to see your pattern. Avoid douching and scented washes. See a doctor for itching, odor or pain.",
-   "answer": "Normal discharge changes through your cycle: sticky or creamy after a period, clear and stretchy near ovulation, then thicker. Itching, a bad smell or green, grey or yellow color is not normal.",
-   "points": [
-    "Log discharge to see your pattern.",
-    "Avoid douching and scented washes.",
-    "See a doctor for itching, odor or pain."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Vaginal discharge",
-     "url": "https://www.nhs.uk/conditions/vaginal-discharge/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Anong discharge ang normal?",
-    "answer": "Nagbabago ang normal na discharge sa buong cycle: malagkit o malapot pagkatapos ng regla, malinaw at madulas malapit sa obulasyon, pagkatapos ay mas makapal. Hindi normal ang pangangati, mabahong amoy, o kulay berde, abo o dilaw.",
-    "points": [
-     "I-log ang discharge para makita ang pattern mo.",
-     "Iwasan ang douching at mababangong panghugas.",
-     "Magpatingin kung may pangangati, amoy o sakit."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "yeast",
-   "branch": "STIs and vaginal health",
-   "title": "Itching and thick white discharge",
-   "tags": "itching itchy yeast thick white candida kati",
-   "body": "Itching with thick, white, clumpy discharge is often a yeast infection. It is common and treatable, but other infections can look similar. See a doctor if it is your first time. Wear cotton underwear. Get checked if it keeps coming back.",
-   "answer": "Itching with thick, white, clumpy discharge is often a yeast infection. It is common and treatable, but other infections can look similar.",
-   "points": [
-    "See a doctor if it is your first time.",
-    "Wear cotton underwear.",
-    "Get checked if it keeps coming back."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Thrush",
-     "url": "https://www.nhs.uk/conditions/thrush/"
+      "id": "condom",
+      "branch": "Contraception",
+      "title": "Condoms",
+      "tags": "condom protection sti prevent",
+      "body": "Condoms prevent both pregnancy and most STIs when used every time from start to finish. Check the expiry date and use water-based lube. Use a new condom each time. Oil-based products can break latex. If one breaks, ask a doctor about emergency options.",
+      "answer": "Condoms prevent both pregnancy and most STIs when used every time from start to finish. Check the expiry date and use water-based lube.",
+      "points": [
+        "Use a new condom each time.",
+        "Oil-based products can break latex.",
+        "If one breaks, ask a doctor about emergency options."
+      ],
+      "sources": [
+        {
+          "org": "WHO",
+          "title": "Family planning: a global handbook for providers (2022)",
+          "url": "https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed"
+        },
+        {
+          "org": "WHO",
+          "title": "Sexually transmitted infections",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/sexually-transmitted-infections-(stis)"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Condom",
+        "answer": "Napipigilan ng condom ang pagbubuntis at karamihan ng STI kapag ginamit sa bawat pagtatalik mula simula hanggang dulo. Tingnan ang expiry date at gumamit ng water-based na lube.",
+        "points": [
+          "Gumamit ng bagong condom bawat beses.",
+          "Nakakasira ng latex ang mga produktong may langis.",
+          "Kung pumutok, magtanong sa doktor tungkol sa emergency options."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "NHS",
-     "title": "Vaginal discharge",
-     "url": "https://www.nhs.uk/conditions/vaginal-discharge/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Pangangati at makapal na puting discharge",
-    "answer": "Ang pangangati na may makapal, puti at buo-buong discharge ay madalas na yeast infection. Karaniwan ito at nagagamot, pero may ibang impeksiyon na kamukha nito.",
-    "points": [
-     "Magpatingin kung unang beses ito.",
-     "Magsuot ng cotton na underwear.",
-     "Magpatingin kung paulit-ulit."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "sti",
-   "branch": "STIs and vaginal health",
-   "title": "Sexually transmitted infections",
-   "tags": "sti std chlamydia gonorrhea syphilis hiv test",
-   "body": "Many sexually transmitted infections cause no symptoms, so testing is the only way to know. Most are treatable, and HIV testing is free at social hygiene clinics. Get tested with a new partner. Condoms lower the risk. See a doctor for sores, unusual discharge or pain.",
-   "answer": "Many sexually transmitted infections cause no symptoms, so testing is the only way to know. Most are treatable, and HIV testing is free at social hygiene clinics.",
-   "points": [
-    "Get tested with a new partner.",
-    "Condoms lower the risk.",
-    "See a doctor for sores, unusual discharge or pain."
-   ],
-   "sources": [
-    {
-     "org": "WHO",
-     "title": "Sexually transmitted infections",
-     "url": "https://www.who.int/news-room/fact-sheets/detail/sexually-transmitted-infections-(stis)"
+      "id": "discharge",
+      "branch": "STIs and vaginal health",
+      "title": "What discharge is normal?",
+      "tags": "discharge mucus white clear sticky creamy egg itchy smell odor color",
+      "body": "Normal discharge changes through your cycle: sticky or creamy after a period, clear and stretchy near ovulation, then thicker. Itching, a bad smell or green, grey or yellow color is not normal. Log discharge to see your pattern. Avoid douching and scented washes. See a doctor for itching, odor or pain.",
+      "answer": "Normal discharge changes through your cycle: sticky or creamy after a period, clear and stretchy near ovulation, then thicker. Itching, a bad smell or green, grey or yellow color is not normal.",
+      "points": [
+        "Log discharge to see your pattern.",
+        "Avoid douching and scented washes.",
+        "See a doctor for itching, odor or pain."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Vaginal discharge",
+          "url": "https://www.nhs.uk/conditions/vaginal-discharge/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Anong discharge ang normal?",
+        "answer": "Nagbabago ang normal na discharge sa buong cycle: malagkit o malapot pagkatapos ng regla, malinaw at madulas malapit sa obulasyon, pagkatapos ay mas makapal. Hindi normal ang pangangati, mabahong amoy, o kulay berde, abo o dilaw.",
+        "points": [
+          "I-log ang discharge para makita ang pattern mo.",
+          "Iwasan ang douching at mababangong panghugas.",
+          "Magpatingin kung may pangangati, amoy o sakit."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "GMA News",
-     "title": "Where to get tested for HIV in the Philippines",
-     "url": "https://www.gmanetwork.com/news/lifestyle/healthandwellness/948323/hiv-testing-philippines/story"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Sexually transmitted infections",
-    "answer": "Maraming STI ang walang sintomas, kaya pagpapa-test lang ang paraan para malaman. Nagagamot ang karamihan, at libre ang HIV test sa social hygiene clinic.",
-    "points": [
-     "Magpa-test kapag may bagong partner.",
-     "Pinabababa ng condom ang panganib.",
-     "Magpatingin kung may sugat, kakaibang discharge o sakit."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "uti",
-   "branch": "STIs and vaginal health",
-   "title": "Burning when you pee",
-   "tags": "uti burning pee urine infection ihi",
-   "body": "Burning when you pee, needing to go often or cloudy urine can mean a urinary tract infection. It usually needs treatment from a doctor. Drink plenty of water. Pee after sex. Get care quickly for fever, back pain or blood in urine.",
-   "answer": "Burning when you pee, needing to go often or cloudy urine can mean a urinary tract infection. It usually needs treatment from a doctor.",
-   "points": [
-    "Drink plenty of water.",
-    "Pee after sex.",
-    "Get care quickly for fever, back pain or blood in urine."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Urinary tract infections (UTIs)",
-     "url": "https://www.nhs.uk/conditions/urinary-tract-infections-utis/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Mahapdi kapag umiihi",
-    "answer": "Ang hapdi kapag umiihi, madalas na pag-ihi o malabong ihi ay maaaring UTI. Kadalasan kailangan ito ng gamutan mula sa doktor.",
-    "points": [
-     "Uminom ng maraming tubig.",
-     "Umihi pagkatapos makipagtalik.",
-     "Magpatingin agad kung may lagnat, sakit sa likod o dugo sa ihi."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "ttc",
-   "branch": "Fertility",
-   "title": "Trying to conceive",
-   "tags": "ttc trying conceive pregnant fertile baby buntis",
-   "body": "Your best chance of pregnancy is sex in the 5 days before ovulation and on ovulation day. Sex every 2 to 3 days covers the window well. Start folic acid now. Track discharge or LH tests if you like. See a doctor after 12 months of trying, or 6 if you are 35 or older.",
-   "answer": "Your best chance of pregnancy is sex in the 5 days before ovulation and on ovulation day. Sex every 2 to 3 days covers the window well.",
-   "points": [
-    "Start folic acid now.",
-    "Track discharge or LH tests if you like.",
-    "See a doctor after 12 months of trying, or 6 if you are 35 or older."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Trying to get pregnant",
-     "url": "https://www.nhs.uk/pregnancy/trying-for-a-baby/trying-to-get-pregnant/"
+      "id": "yeast",
+      "branch": "STIs and vaginal health",
+      "title": "Itching and thick white discharge",
+      "tags": "itching itchy yeast thick white candida kati",
+      "body": "Itching with thick, white, clumpy discharge is often a yeast infection. It is common and treatable, but other infections can look similar. See a doctor if it is your first time. Wear cotton underwear. Get checked if it keeps coming back.",
+      "answer": "Itching with thick, white, clumpy discharge is often a yeast infection. It is common and treatable, but other infections can look similar.",
+      "points": [
+        "See a doctor if it is your first time.",
+        "Wear cotton underwear.",
+        "Get checked if it keeps coming back."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Thrush",
+          "url": "https://www.nhs.uk/conditions/thrush/"
+        },
+        {
+          "org": "NHS",
+          "title": "Vaginal discharge",
+          "url": "https://www.nhs.uk/conditions/vaginal-discharge/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Pangangati at makapal na puting discharge",
+        "answer": "Ang pangangati na may makapal, puti at buo-buong discharge ay madalas na yeast infection. Karaniwan ito at nagagamot, pero may ibang impeksiyon na kamukha nito.",
+        "points": [
+          "Magpatingin kung unang beses ito.",
+          "Magsuot ng cotton na underwear.",
+          "Magpatingin kung paulit-ulit."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "MSD Manual",
-     "title": "Menstrual cycle (consumer version)",
-     "url": "https://www.merckmanuals.com/home/women-s-health-issues/biology-of-the-female-reproductive-system/menstrual-cycle"
+      "id": "sti",
+      "branch": "STIs and vaginal health",
+      "title": "Sexually transmitted infections",
+      "tags": "sti std chlamydia gonorrhea syphilis hiv test",
+      "body": "Many sexually transmitted infections cause no symptoms, so testing is the only way to know. Most are treatable, and HIV testing is free at social hygiene clinics. Get tested with a new partner. Condoms lower the risk. See a doctor for sores, unusual discharge or pain.",
+      "answer": "Many sexually transmitted infections cause no symptoms, so testing is the only way to know. Most are treatable, and HIV testing is free at social hygiene clinics.",
+      "points": [
+        "Get tested with a new partner.",
+        "Condoms lower the risk.",
+        "See a doctor for sores, unusual discharge or pain."
+      ],
+      "sources": [
+        {
+          "org": "WHO",
+          "title": "Sexually transmitted infections",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/sexually-transmitted-infections-(stis)"
+        },
+        {
+          "org": "DOH Philippines",
+          "title": "National HIV, AIDS & STI Prevention and Control Program (Social Hygiene Clinics)",
+          "url": "https://doh.gov.ph/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Sexually transmitted infections",
+        "answer": "Maraming STI ang walang sintomas, kaya pagpapa-test lang ang paraan para malaman. Nagagamot ang karamihan, at libre ang HIV test sa social hygiene clinic.",
+        "points": [
+          "Magpa-test kapag may bagong partner.",
+          "Pinabababa ng condom ang panganib.",
+          "Magpatingin kung may sugat, kakaibang discharge o sakit."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "CDC",
-     "title": "Infertility FAQs",
-     "url": "https://www.cdc.gov/reproductive-health/infertility-faq/index.html"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Sinusubukang magbuntis",
-    "answer": "Pinakamalaki ang tsansang mabuntis kapag nakipagtalik sa 5 araw bago ang obulasyon at sa araw ng obulasyon. Sakop ng pagtatalik tuwing 2 hanggang 3 araw ang fertile window.",
-    "points": [
-     "Magsimulang uminom ng folic acid ngayon.",
-     "Subaybayan ang discharge o LH test kung gusto mo.",
-     "Magpatingin pagkatapos ng 12 buwang pagsubok, o 6 kung 35 pataas ang edad mo."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "lh",
-   "branch": "Fertility",
-   "title": "LH tests and temperature",
-   "tags": "lh test ovulation kit bbt temperature basal",
-   "body": "A positive LH test usually means ovulation in the next 24 to 36 hours. Basal temperature rises slightly after ovulation, showing it happened. Follow your kit's timing, and avoid drinking a lot right before testing. Take your temperature at the same time each morning. Log results in Laine.",
-   "answer": "A positive LH test usually means ovulation in the next 24 to 36 hours. Basal temperature rises slightly after ovulation, showing it happened.",
-   "points": [
-    "Follow your kit's timing, and avoid drinking a lot right before testing.",
-    "Take your temperature at the same time each morning.",
-    "Log results in Laine."
-   ],
-   "sources": [
-    {
-     "org": "MedlinePlus (US NLM)",
-     "title": "Ovulation home test",
-     "url": "https://medlineplus.gov/ency/article/007062.htm"
+      "id": "uti",
+      "branch": "STIs and vaginal health",
+      "title": "Burning when you pee",
+      "tags": "uti burning pee urine infection ihi",
+      "body": "Burning when you pee, needing to go often or cloudy urine can mean a urinary tract infection. It usually needs treatment from a doctor. Drink plenty of water. Pee after sex. Get care quickly for fever, back pain or blood in urine.",
+      "answer": "Burning when you pee, needing to go often or cloudy urine can mean a urinary tract infection. It usually needs treatment from a doctor.",
+      "points": [
+        "Drink plenty of water.",
+        "Pee after sex.",
+        "Get care quickly for fever, back pain or blood in urine."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Urinary tract infections (UTIs)",
+          "url": "https://www.nhs.uk/conditions/urinary-tract-infections-utis/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Mahapdi kapag umiihi",
+        "answer": "Ang hapdi kapag umiihi, madalas na pag-ihi o malabong ihi ay maaaring UTI. Kadalasan kailangan ito ng gamutan mula sa doktor.",
+        "points": [
+          "Uminom ng maraming tubig.",
+          "Umihi pagkatapos makipagtalik.",
+          "Magpatingin agad kung may lagnat, sakit sa likod o dugo sa ihi."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "MSD Manual",
-     "title": "Menstrual cycle (consumer version)",
-     "url": "https://www.merckmanuals.com/home/women-s-health-issues/biology-of-the-female-reproductive-system/menstrual-cycle"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "LH test at temperatura",
-    "answer": "Ang positive na LH test ay karaniwang nangangahulugang mag-o-obulasyon sa loob ng 24 hanggang 36 oras. Bahagyang tumataas ang basal temperature pagkatapos ng obulasyon, tanda na nangyari ito.",
-    "points": [
-     "Sundin ang oras ng kit mo, at huwag uminom ng maraming tubig bago mag-test.",
-     "Kunin ang temperatura sa parehong oras tuwing umaga.",
-     "I-log ang resulta sa Laine."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "test",
-   "branch": "Fertility",
-   "title": "When to take a pregnancy test",
-   "tags": "pregnancy test pregnant positive negative when early buntis",
-   "body": "Pregnancy tests are most accurate from the day your period is due, or 3 weeks after sex. Testing too early can give a false negative. Follow the test's instructions closely. Retest in a few days if negative and still no period. See a doctor or midwife to confirm a positive test.",
-   "answer": "Pregnancy tests are most accurate from the day your period is due, or 3 weeks after sex. Testing too early can give a false negative.",
-   "points": [
-    "Follow the test's instructions closely.",
-    "Retest in a few days if negative and still no period.",
-    "See a doctor or midwife to confirm a positive test."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Doing a pregnancy test",
-     "url": "https://www.nhs.uk/pregnancy/trying-for-a-baby/doing-a-pregnancy-test/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Kailan mag-pregnancy test",
-    "answer": "Pinakatumpak ang pregnancy test mula sa araw na dapat dumating ang regla, o 3 linggo pagkatapos makipagtalik. Maaaring magbigay ng maling negative ang masyadong maagang test.",
-    "points": [
-     "Sundin nang mabuti ang instructions ng test.",
-     "Ulitin makalipas ang ilang araw kung negative at wala pa ring regla.",
-     "Magpatingin sa doktor o midwife para makumpirma ang positive."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "pregwarn",
-   "branch": "Pregnancy",
-   "title": "Warning signs in pregnancy",
-   "tags": "pregnancy warning bleeding headache swelling movement buntis",
-   "body": "Get care right away for heavy bleeding, severe headache, blurry vision, sudden swelling, fever, leaking fluid or fewer baby movements. Know your nearest hospital with a delivery room. Keep your prenatal booklet with you. Call 911 in an emergency.",
-   "answer": "Get care right away for heavy bleeding, severe headache, blurry vision, sudden swelling, fever, leaking fluid or fewer baby movements.",
-   "points": [
-    "Know your nearest hospital with a delivery room.",
-    "Keep your prenatal booklet with you.",
-    "Call 911 in an emergency."
-   ],
-   "sources": [
-    {
-     "org": "CDC",
-     "title": "Urgent Maternal Warning Signs",
-     "url": "https://www.cdc.gov/hearher/maternal-warning-signs/index.html"
+      "id": "ttc",
+      "branch": "Fertility",
+      "title": "Trying to conceive",
+      "tags": "ttc trying conceive pregnant fertile baby buntis",
+      "body": "Your best chance of pregnancy is sex in the 5 days before ovulation and on ovulation day. Sex every 2 to 3 days covers the window well. Start folic acid now. Track discharge or LH tests if you like. See a doctor after 12 months of trying, or 6 if you are 35 or older.",
+      "answer": "Your best chance of pregnancy is sex in the 5 days before ovulation and on ovulation day. Sex every 2 to 3 days covers the window well.",
+      "points": [
+        "Start folic acid now.",
+        "Track discharge or LH tests if you like.",
+        "See a doctor after 12 months of trying, or 6 if you are 35 or older."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Trying to get pregnant",
+          "url": "https://www.nhs.uk/pregnancy/trying-for-a-baby/trying-to-get-pregnant/"
+        },
+        {
+          "org": "MSD Manual",
+          "title": "Menstrual cycle (consumer version)",
+          "url": "https://www.merckmanuals.com/home/women-s-health-issues/biology-of-the-female-reproductive-system/menstrual-cycle"
+        },
+        {
+          "org": "CDC",
+          "title": "Infertility FAQs",
+          "url": "https://www.cdc.gov/reproductive-health/infertility-faq/index.html"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Sinusubukang magbuntis",
+        "answer": "Pinakamalaki ang tsansang mabuntis kapag nakipagtalik sa 5 araw bago ang obulasyon at sa araw ng obulasyon. Sakop ng pagtatalik tuwing 2 hanggang 3 araw ang fertile window.",
+        "points": [
+          "Magsimulang uminom ng folic acid ngayon.",
+          "Subaybayan ang discharge o LH test kung gusto mo.",
+          "Magpatingin pagkatapos ng 12 buwang pagsubok, o 6 kung 35 pataas ang edad mo."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "NHS",
-     "title": "Your baby's movements",
-     "url": "https://www.nhs.uk/pregnancy/keeping-well/your-babys-movements/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Mga babalang senyales sa pagbubuntis",
-    "answer": "Magpatingin agad kung may malakas na pagdurugo, matinding sakit ng ulo, malabong paningin, biglang pamamaga, lagnat, tumatagas na tubig o mas kaunting galaw ng baby.",
-    "points": [
-     "Alamin ang pinakamalapit na ospital na may delivery room.",
-     "Laging dalhin ang prenatal booklet mo.",
-     "Tumawag sa 911 kapag emergency."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "prenatal",
-   "branch": "Pregnancy",
-   "title": "Prenatal check-ups",
-   "tags": "prenatal checkup visits folic acid ultrasound",
-   "body": "Prenatal check-ups track your health and your baby's growth. Aim for at least 8 visits, starting in the first trimester. Take folic acid and iron as advised. Bring your list of questions. Visits are available at health centers.",
-   "answer": "Prenatal check-ups track your health and your baby's growth. Aim for at least 8 visits, starting in the first trimester.",
-   "points": [
-    "Take folic acid and iron as advised.",
-    "Bring your list of questions.",
-    "Visits are available at health centers."
-   ],
-   "sources": [
-    {
-     "org": "WHO",
-     "title": "Recommendations on antenatal care for a positive pregnancy experience (2016)",
-     "url": "https://www.who.int/Publications-Detail-Redirect/9789241549912"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Prenatal check-up",
-    "answer": "Sinusubaybayan ng prenatal check-up ang kalusugan mo at ang paglaki ng baby. Layunin ang hindi bababa sa 8 pagbisita, simula sa unang trimester.",
-    "points": [
-     "Uminom ng folic acid at iron ayon sa payo.",
-     "Dalhin ang listahan ng mga tanong mo.",
-     "May check-up sa mga health center."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "kicks",
-   "branch": "Pregnancy",
-   "title": "Feeling your baby move",
-   "tags": "baby movement kicks kick counter",
-   "body": "Most people first feel their baby move between 16 and 24 weeks, sometimes after 20 weeks in a first pregnancy. Get to know your baby's usual pattern. You do not need to count kicks; there is no set number. Call your care team right away if movements slow down or stop. Do not wait until the next day.",
-   "answer": "Most people first feel their baby move between 16 and 24 weeks, sometimes after 20 weeks in a first pregnancy. Get to know your baby's usual pattern.",
-   "points": [
-    "You do not need to count kicks; there is no set number.",
-    "Call your care team right away if movements slow down or stop.",
-    "Do not wait until the next day."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Your baby's movements",
-     "url": "https://www.nhs.uk/pregnancy/keeping-well/your-babys-movements/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Pagramdam sa galaw ng baby",
-    "answer": "Karamihan ay unang nakakaramdam ng galaw ng baby sa pagitan ng 16 at 24 na linggo, minsan pagkatapos ng 20 linggo sa unang pagbubuntis. Kilalanin ang karaniwang pattern ng baby mo.",
-    "points": [
-     "Hindi mo kailangang bilangin ang sipa; walang takdang bilang.",
-     "Tawagan agad ang care team kung bumagal o huminto ang galaw.",
-     "Huwag nang maghintay hanggang kinabukasan."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "lochia",
-   "branch": "Postpartum",
-   "title": "Bleeding after birth",
-   "tags": "postpartum lochia bleeding after birth panganganak",
-   "body": "Bleeding after birth (lochia) is heavy at first, then turns brownish and lighter over a few weeks, often up to 6. Use pads, not tampons, until your postnatal check. Tell your care team about large clots or soaking pads quickly. Fever or a bad smell needs a check.",
-   "answer": "Bleeding after birth (lochia) is heavy at first, then turns brownish and lighter over a few weeks, often up to 6.",
-   "points": [
-    "Use pads, not tampons, until your postnatal check.",
-    "Tell your care team about large clots or soaking pads quickly.",
-    "Fever or a bad smell needs a check."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Your body after the birth",
-     "url": "https://www.nhs.uk/pregnancy/labour-and-birth/after-the-birth/your-body/"
+      "id": "lh",
+      "branch": "Fertility",
+      "title": "LH tests and temperature",
+      "tags": "lh test ovulation kit bbt temperature basal",
+      "body": "A positive LH test usually means ovulation in the next 24 to 36 hours. Basal temperature rises slightly after ovulation, showing it happened. Follow your kit's timing, and avoid drinking a lot right before testing. Take your temperature at the same time each morning. Log results in Laine.",
+      "answer": "A positive LH test usually means ovulation in the next 24 to 36 hours. Basal temperature rises slightly after ovulation, showing it happened.",
+      "points": [
+        "Follow your kit's timing, and avoid drinking a lot right before testing.",
+        "Take your temperature at the same time each morning.",
+        "Log results in Laine."
+      ],
+      "sources": [
+        {
+          "org": "MedlinePlus (US NLM)",
+          "title": "Ovulation home test",
+          "url": "https://medlineplus.gov/ency/article/007062.htm"
+        },
+        {
+          "org": "MSD Manual",
+          "title": "Menstrual cycle (consumer version)",
+          "url": "https://www.merckmanuals.com/home/women-s-health-issues/biology-of-the-female-reproductive-system/menstrual-cycle"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "LH test at temperatura",
+        "answer": "Ang positive na LH test ay karaniwang nangangahulugang mag-o-obulasyon sa loob ng 24 hanggang 36 oras. Bahagyang tumataas ang basal temperature pagkatapos ng obulasyon, tanda na nangyari ito.",
+        "points": [
+          "Sundin ang oras ng kit mo, at huwag uminom ng maraming tubig bago mag-test.",
+          "Kunin ang temperatura sa parehong oras tuwing umaga.",
+          "I-log ang resulta sa Laine."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "Cleveland Clinic",
-     "title": "Lochia",
-     "url": "https://my.clevelandclinic.org/health/articles/22485-lochia"
+      "id": "test",
+      "branch": "Fertility",
+      "title": "When to take a pregnancy test",
+      "tags": "pregnancy test pregnant positive negative when early buntis",
+      "body": "Pregnancy tests are most accurate from the day your period is due, or 3 weeks after sex. Testing too early can give a false negative. Follow the test's instructions closely. Retest in a few days if negative and still no period. See a doctor or midwife to confirm a positive test.",
+      "answer": "Pregnancy tests are most accurate from the day your period is due, or 3 weeks after sex. Testing too early can give a false negative.",
+      "points": [
+        "Follow the test's instructions closely.",
+        "Retest in a few days if negative and still no period.",
+        "See a doctor or midwife to confirm a positive test."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Doing a pregnancy test",
+          "url": "https://www.nhs.uk/pregnancy/trying-for-a-baby/doing-a-pregnancy-test/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Kailan mag-pregnancy test",
+        "answer": "Pinakatumpak ang pregnancy test mula sa araw na dapat dumating ang regla, o 3 linggo pagkatapos makipagtalik. Maaaring magbigay ng maling negative ang masyadong maagang test.",
+        "points": [
+          "Sundin nang mabuti ang instructions ng test.",
+          "Ulitin makalipas ang ilang araw kung negative at wala pa ring regla.",
+          "Magpatingin sa doktor o midwife para makumpirma ang positive."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "CDC",
-     "title": "Urgent Maternal Warning Signs",
-     "url": "https://www.cdc.gov/hearher/maternal-warning-signs/index.html"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Pagdurugo pagkatapos manganak",
-    "answer": "Malakas sa simula ang pagdurugo pagkatapos manganak (lochia), pagkatapos ay nagiging brown at humihina sa loob ng ilang linggo, kadalasan hanggang 6.",
-    "points": [
-     "Gumamit ng napkin, hindi tampon, hanggang sa postnatal check mo.",
-     "Sabihin agad sa care team kung may malalaking buo o mabilis mapuno ang napkin.",
-     "Ipatingin kung may lagnat o mabahong amoy."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "ppmood",
-   "branch": "Postpartum",
-   "title": "Mood after having a baby",
-   "tags": "postpartum depression baby blues mood after birth",
-   "body": "Baby blues, with tearfulness in the first two weeks, are common. Low mood that lasts longer or makes it hard to cope may be postpartum depression, which is treatable. Tell someone you trust how you feel. Ask your doctor about support. NCMH crisis line: 1553, free and 24/7.",
-   "answer": "Baby blues, with tearfulness in the first two weeks, are common. Low mood that lasts longer or makes it hard to cope may be postpartum depression, which is treatable.",
-   "points": [
-    "Tell someone you trust how you feel.",
-    "Ask your doctor about support.",
-    "NCMH crisis line: 1553, free and 24/7."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Postnatal depression",
-     "url": "https://www.nhs.uk/mental-health/conditions/post-natal-depression/overview/"
+      "id": "pregwarn",
+      "branch": "Pregnancy",
+      "title": "Warning signs in pregnancy",
+      "tags": "pregnancy warning bleeding headache swelling movement chest breathing pain buntis",
+      "body": "Get urgent care for any vaginal bleeding, severe headache, blurry vision, sudden face or hand swelling, chest pain, trouble breathing, fever, leaking fluid or fewer baby movements. One-sided belly pain, shoulder-tip pain, dizziness or calf swelling also need immediate care. Keep your prenatal booklet ready and know your nearest hospital. Call 911 or go to the nearest ER right away.",
+      "answer": "Get urgent care for any vaginal bleeding, severe headache, blurry vision, sudden face or hand swelling, chest pain, trouble breathing, fever, leaking fluid or fewer baby movements.",
+      "points": [
+        "One-sided belly pain, shoulder-tip pain, dizziness or calf swelling also need immediate care.",
+        "Keep your prenatal booklet ready and know your nearest hospital.",
+        "Call 911 or go to the nearest ER right away."
+      ],
+      "sources": [
+        {
+          "org": "CDC",
+          "title": "Urgent Maternal Warning Signs",
+          "url": "https://www.cdc.gov/hearher/maternal-warning-signs/index.html"
+        },
+        {
+          "org": "NHS",
+          "title": "Your baby's movements",
+          "url": "https://www.nhs.uk/pregnancy/keeping-well/your-babys-movements/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Mga babalang senyales sa pagbubuntis",
+        "answer": "Magpatingin agad kung may pagdurugo, matinding sakit ng ulo, malabong paningin, biglang pamamaga ng mukha o kamay, pananakit ng dibdib, hirap huminga, lagnat, tumatagas na tubig o mas kaunting galaw ng baby.",
+        "points": [
+          "Kailangan din ng agarang lunas kung may sakit sa isang tagiliran, sakit sa balikat, pagkahilo o pamamaga ng binti.",
+          "Ihanda ang prenatal booklet at alamin ang pinakamalapit na ospital.",
+          "Tumawag sa 911 o pumunta agad sa pinakamalapit na ER."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "WHO Philippines",
-     "title": "DOH and WHO on mental health: NCMH Crisis Hotline 1553",
-     "url": "https://www.who.int/philippines/news/detail/10-09-2020-doh-and-who-promote-holistic-mental-health-wellness-in-light-of-world-suicide-prevention-day"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Mood pagkatapos manganak",
-    "answer": "Karaniwan ang baby blues, na may pag-iyak sa unang dalawang linggo. Kung mas matagal ang lungkot o nahihirapan kang kumilos, maaaring postpartum depression ito, na nagagamot.",
-    "points": [
-     "Sabihin sa taong pinagkakatiwalaan mo ang nararamdaman mo.",
-     "Magtanong sa doktor tungkol sa suporta.",
-     "NCMH crisis line: 1553, libre at 24/7."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "ppreturn",
-   "branch": "Postpartum",
-   "title": "When periods come back after birth",
-   "tags": "period return breastfeeding after birth",
-   "body": "Periods can return as soon as 5 to 6 weeks after birth if you are not only breastfeeding, and often later if you are. You can get pregnant from 3 weeks after birth, before your first period. Start contraception within 21 days if you want to avoid pregnancy. See a doctor for very heavy bleeding.",
-   "answer": "Periods can return as soon as 5 to 6 weeks after birth if you are not only breastfeeding, and often later if you are.",
-   "points": [
-    "You can get pregnant from 3 weeks after birth, before your first period.",
-    "Start contraception within 21 days if you want to avoid pregnancy.",
-    "See a doctor for very heavy bleeding."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Your body after the birth",
-     "url": "https://www.nhs.uk/pregnancy/labour-and-birth/after-the-birth/your-body/"
+      "id": "prenatal",
+      "branch": "Pregnancy",
+      "title": "Prenatal check-ups",
+      "tags": "prenatal checkup visits folic acid ultrasound",
+      "body": "Prenatal check-ups track your health and your baby's growth. Aim for at least 8 visits, starting in the first trimester. Take folic acid and iron as advised. Bring your list of questions. Visits are available at health centers.",
+      "answer": "Prenatal check-ups track your health and your baby's growth. Aim for at least 8 visits, starting in the first trimester.",
+      "points": [
+        "Take folic acid and iron as advised.",
+        "Bring your list of questions.",
+        "Visits are available at health centers."
+      ],
+      "sources": [
+        {
+          "org": "WHO",
+          "title": "Recommendations on antenatal care for a positive pregnancy experience (2016)",
+          "url": "https://www.who.int/Publications-Detail-Redirect/9789241549912"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Prenatal check-up",
+        "answer": "Sinusubaybayan ng prenatal check-up ang kalusugan mo at ang paglaki ng baby. Layunin ang hindi bababa sa 8 pagbisita, simula sa unang trimester.",
+        "points": [
+          "Uminom ng folic acid at iron ayon sa payo.",
+          "Dalhin ang listahan ng mga tanong mo.",
+          "May check-up sa mga health center."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "WHO",
-     "title": "Family planning: a global handbook for providers (2022)",
-     "url": "https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Kailan babalik ang regla pagkatapos manganak",
-    "answer": "Maaaring bumalik ang regla kasing-aga ng 5 hanggang 6 na linggo pagkatapos manganak kung hindi puro breastfeeding, at kadalasang mas huli kung puro breastfeeding.",
-    "points": [
-     "Puwede kang mabuntis mula 3 linggo pagkatapos manganak, bago pa ang unang regla.",
-     "Magsimula ng contraception sa loob ng 21 araw kung ayaw mo pang mabuntis.",
-     "Magpatingin kung napakalakas ng pagdurugo."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "pcos",
-   "branch": "Conditions",
-   "title": "Signs worth asking about PMOS (PCOS)",
-   "tags": "pcos irregular acne hair weight polycystic pmos polyendocrine metabolic",
-   "body": "Irregular or missing periods, acne, extra hair growth or weight changes together are worth asking a doctor about. PCOS was renamed PMOS (polyendocrine metabolic ovarian syndrome) in 2026, and many records still say PCOS. It is common and manageable. Log cycle lengths and symptoms. Laine never diagnoses it. A doctor may suggest blood tests or an ultrasound.",
-   "answer": "Irregular or missing periods, acne, extra hair growth or weight changes together are worth asking a doctor about. PMOS, the new name for PCOS since 2026, is common and manageable.",
-   "points": [
-    "Log cycle lengths and symptoms.",
-    "Laine never diagnoses it.",
-    "A doctor may suggest blood tests or an ultrasound."
-   ],
-   "sources": [
-    {
-     "org": "Yale Medicine",
-     "title": "PCOS is renamed PMOS (2026 Lancet consensus)",
-     "url": "https://www.yalemedicine.org/news/pcos-is-renamed-pmos"
+      "id": "kicks",
+      "branch": "Pregnancy",
+      "title": "Feeling your baby move",
+      "tags": "baby movement kicks kick counter",
+      "body": "Most people first feel their baby move between 16 and 24 weeks, sometimes after 20 weeks in a first pregnancy. Get to know your baby's usual pattern. You do not need to count kicks; there is no set number. Call your care team right away if movements slow down or stop. Do not wait until the next day.",
+      "answer": "Most people first feel their baby move between 16 and 24 weeks, sometimes after 20 weeks in a first pregnancy. Get to know your baby's usual pattern.",
+      "points": [
+        "You do not need to count kicks; there is no set number.",
+        "Call your care team right away if movements slow down or stop.",
+        "Do not wait until the next day."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Your baby's movements",
+          "url": "https://www.nhs.uk/pregnancy/keeping-well/your-babys-movements/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Pagramdam sa galaw ng baby",
+        "answer": "Karamihan ay unang nakakaramdam ng galaw ng baby sa pagitan ng 16 at 24 na linggo, minsan pagkatapos ng 20 linggo sa unang pagbubuntis. Kilalanin ang karaniwang pattern ng baby mo.",
+        "points": [
+          "Hindi mo kailangang bilangin ang sipa; walang takdang bilang.",
+          "Tawagan agad ang care team kung bumagal o huminto ang galaw.",
+          "Huwag nang maghintay hanggang kinabukasan."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "NHS",
-     "title": "Irregular periods",
-     "url": "https://www.nhs.uk/conditions/irregular-periods/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Mga senyales na dapat itanong tungkol sa PMOS (PCOS)",
-    "answer": "Dapat itanong sa doktor kung sabay-sabay ang iregular o nawawalang regla, tagihawat, sobrang buhok o pagbabago ng timbang. Pinalitan ang pangalang PCOS ng PMOS (polyendocrine metabolic ovarian syndrome) noong 2026, at PCOS pa rin ang nakasulat sa maraming record.",
-    "points": [
-     "Karaniwan ito at nakokontrol.",
-     "I-log ang haba ng cycle at mga sintomas.",
-     "Hindi kailanman nagda-diagnose ang Laine."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "endo",
-   "branch": "Conditions",
-   "title": "Signs worth asking about endometriosis",
-   "tags": "endometriosis endo pain bowel sex severe cramps",
-   "body": "Severe period pain, pain with sex, or pain with bowel movements during your period are worth asking about endometriosis. Diagnosis often takes time, so logging helps. Log pain scores and missed days. Share your report with an OB-GYN. Treatment options exist.",
-   "answer": "Severe period pain, pain with sex, or pain with bowel movements during your period are worth asking about endometriosis. Diagnosis often takes time, so logging helps.",
-   "points": [
-    "Log pain scores and missed days.",
-    "Share your report with an OB-GYN.",
-    "Treatment options exist."
-   ],
-   "sources": [
-    {
-     "org": "WHO",
-     "title": "Endometriosis",
-     "url": "https://www.who.int/news-room/fact-sheets/detail/endometriosis"
+      "id": "lochia",
+      "branch": "Postpartum",
+      "title": "Bleeding after birth",
+      "tags": "postpartum lochia bleeding after birth panganganak",
+      "body": "Bleeding after birth (lochia) is heavy at first, then turns brownish and lighter over a few weeks, often up to 6. Use pads, not tampons, until your postnatal check. Tell your care team about large clots or soaking pads quickly. Fever or a bad smell needs a check.",
+      "answer": "Bleeding after birth (lochia) is heavy at first, then turns brownish and lighter over a few weeks, often up to 6.",
+      "points": [
+        "Use pads, not tampons, until your postnatal check.",
+        "Tell your care team about large clots or soaking pads quickly.",
+        "Fever or a bad smell needs a check."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Your body after the birth",
+          "url": "https://www.nhs.uk/pregnancy/labour-and-birth/after-the-birth/your-body/"
+        },
+        {
+          "org": "Cleveland Clinic",
+          "title": "Lochia",
+          "url": "https://my.clevelandclinic.org/health/articles/22485-lochia"
+        },
+        {
+          "org": "CDC",
+          "title": "Urgent Maternal Warning Signs",
+          "url": "https://www.cdc.gov/hearher/maternal-warning-signs/index.html"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Pagdurugo pagkatapos manganak",
+        "answer": "Malakas sa simula ang pagdurugo pagkatapos manganak (lochia), pagkatapos ay nagiging brown at humihina sa loob ng ilang linggo, kadalasan hanggang 6.",
+        "points": [
+          "Gumamit ng napkin, hindi tampon, hanggang sa postnatal check mo.",
+          "Sabihin agad sa care team kung may malalaking buo o mabilis mapuno ang napkin.",
+          "Ipatingin kung may lagnat o mabahong amoy."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "NHS",
-     "title": "Endometriosis",
-     "url": "https://www.nhs.uk/conditions/endometriosis/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Mga senyales na dapat itanong tungkol sa endometriosis",
-    "answer": "Dapat itanong tungkol sa endometriosis ang matinding sakit ng regla, sakit habang nakikipagtalik, o sakit sa pagdumi habang may regla. Madalas matagal bago ma-diagnose, kaya nakakatulong ang pagla-log.",
-    "points": [
-     "I-log ang pain score at mga araw na lumiban ka.",
-     "Ipakita ang report mo sa OB-GYN.",
-     "May mga gamutan."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "fibroids",
-   "branch": "Conditions",
-   "title": "Fibroids",
-   "tags": "fibroids myoma heavy bleeding pressure bukol",
-   "body": "Fibroids (myoma) are common, usually harmless growths in the uterus. They can cause heavy periods, pressure or frequent peeing. Log heavy days and clots. An ultrasound can check for them. Ask an OB-GYN about options if symptoms bother you.",
-   "answer": "Fibroids (myoma) are common, usually harmless growths in the uterus. They can cause heavy periods, pressure or frequent peeing.",
-   "points": [
-    "Log heavy days and clots.",
-    "An ultrasound can check for them.",
-    "Ask an OB-GYN about options if symptoms bother you."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Fibroids",
-     "url": "https://www.nhs.uk/conditions/fibroids/"
+      "id": "ppmood",
+      "branch": "Postpartum",
+      "title": "Mood after having a baby",
+      "tags": "postpartum depression baby blues mood after birth",
+      "body": "Baby blues in the first 2 weeks are common, while lasting low mood may be treatable postpartum depression. Sudden confusion, hallucinations or extreme agitation is a medical emergency (postpartum psychosis). Go to an ER or call 911 for confusion, hallucinations or self-harm thoughts. Ask your doctor or midwife about counseling and support. NCMH (24/7, free): 1553, 0919 057 1553, 0917 899 8727.",
+      "answer": "Baby blues in the first 2 weeks are common, while lasting low mood may be treatable postpartum depression. Sudden confusion, hallucinations or extreme agitation is a medical emergency (postpartum psychosis).",
+      "points": [
+        "Go to an ER or call 911 for confusion, hallucinations or self-harm thoughts.",
+        "Ask your doctor or midwife about counseling and support.",
+        "NCMH (24/7, free): 1553, 0919 057 1553, 0917 899 8727."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Postnatal depression",
+          "url": "https://www.nhs.uk/mental-health/conditions/post-natal-depression/overview/"
+        },
+        {
+          "org": "WHO Philippines",
+          "title": "DOH and WHO on mental health: NCMH Crisis Hotline 1553",
+          "url": "https://www.who.int/philippines/news/detail/10-09-2020-doh-and-who-promote-holistic-mental-health-wellness-in-light-of-world-suicide-prevention-day"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Mood pagkatapos manganak",
+        "answer": "Karaniwan ang baby blues sa unang 2 linggo, at ang matagal na lungkot ay maaaring postpartum depression na nagagamot. Emergency ang biglang pagkalito, guni-guni o matinding pagkabalisa (postpartum psychosis).",
+        "points": [
+          "Pumunta sa ER o tumawag sa 911 kung may pagkalito, guni-guni o naisip na saktan ang sarili.",
+          "Magtanong sa doktor o midwife tungkol sa suporta at counseling.",
+          "NCMH (24/7, libre): 1553, 0919 057 1553, 0917 899 8727."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "NHS",
-     "title": "Heavy periods",
-     "url": "https://www.nhs.uk/conditions/heavy-periods/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Fibroids (myoma)",
-    "answer": "Ang fibroids (myoma) ay karaniwan at kadalasang hindi delikadong bukol sa matris. Maaari itong magdulot ng malakas na regla, pakiramdam na may nakadiin, o madalas na pag-ihi.",
-    "points": [
-     "I-log ang malalakas na araw at buo-buong dugo.",
-     "Masisilip ito ng ultrasound.",
-     "Magtanong sa OB-GYN tungkol sa opsiyon kung naaabala ka ng sintomas."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "thyroid",
-   "branch": "Conditions",
-   "title": "Thyroid and your cycle",
-   "tags": "thyroid tired weight hair cycle changes",
-   "body": "An overactive or underactive thyroid can change your cycle, energy, weight and hair. A simple blood test can check it. Note tiredness, weight or hair changes. Mention cycle changes to your doctor. Treatment usually helps cycles settle.",
-   "answer": "An overactive or underactive thyroid can change your cycle, energy, weight and hair. A simple blood test can check it.",
-   "points": [
-    "Note tiredness, weight or hair changes.",
-    "Mention cycle changes to your doctor.",
-    "Treatment usually helps cycles settle."
-   ],
-   "sources": [
-    {
-     "org": "NHS",
-     "title": "Underactive thyroid (hypothyroidism)",
-     "url": "https://www.nhs.uk/conditions/underactive-thyroid-hypothyroidism/"
+      "id": "ppreturn",
+      "branch": "Postpartum",
+      "title": "When periods come back after birth",
+      "tags": "period return breastfeeding after birth",
+      "body": "Periods can return 5 to 6 weeks after birth if not exclusively breastfeeding, and later if you are. Pregnancy is possible from 3 weeks. Avoid estrogen birth control for the first 21 days after birth due to blood clot risk (WHO). Ask your doctor about postpartum-safe options like progestin-only methods, implants, IUDs or condoms. See a doctor for very heavy bleeding.",
+      "answer": "Periods can return 5 to 6 weeks after birth if not exclusively breastfeeding, and later if you are. Pregnancy is possible from 3 weeks.",
+      "points": [
+        "Avoid estrogen birth control for the first 21 days after birth due to blood clot risk (WHO).",
+        "Ask your doctor about postpartum-safe options like progestin-only methods, implants, IUDs or condoms.",
+        "See a doctor for very heavy bleeding."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Your body after the birth",
+          "url": "https://www.nhs.uk/pregnancy/labour-and-birth/after-the-birth/your-body/"
+        },
+        {
+          "org": "WHO",
+          "title": "Family planning: a global handbook for providers (2022)",
+          "url": "https://www.who.int/publications/m/item/family-planning--a-global-handbook-for-providers--4th-ed"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Kailan babalik ang regla pagkatapos manganak",
+        "answer": "Maaaring bumalik ang regla 5–6 na linggo pagkatapos manganak kung hindi puro breastfeeding, at mas huli kung puro ito. Puwedeng mabuntis mula 3 linggo.",
+        "points": [
+          "Iwasan ang birth control na may estrogen sa unang 21 araw dahil sa panganib ng blood clot (WHO).",
+          "Magtanong sa doktor tungkol sa ligtas na opsyon tulad ng progestin-only, implant, IUD o condom.",
+          "Magpatingin kung napakalakas ng pagdurugo."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "nidirect (NI Government)",
-     "title": "Heavy periods: causes include an underactive thyroid",
-     "url": "https://www.nidirect.gov.uk/conditions/heavy-periods"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Thyroid at ang cycle mo",
-    "answer": "Maaaring baguhin ng sobra o kulang na thyroid ang cycle, lakas, timbang at buhok mo. Masusuri ito ng simpleng blood test.",
-    "points": [
-     "Tandaan ang pagod, pagbabago ng timbang o buhok.",
-     "Banggitin sa doktor ang pagbabago sa cycle.",
-     "Kadalasang umaayos ang cycle kapag nagamot."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "anemia",
-   "branch": "Conditions",
-   "title": "Low iron (anemia)",
-   "tags": "anemia iron tired pale dizzy heavy periods",
-   "body": "Low iron is common with heavy periods and can make you tired, pale, dizzy or short of breath. A blood test can check your iron. Eat iron-rich foods like malunggay, monggo and liver. Ask a doctor before starting iron tablets. Treat the heavy bleeding too.",
-   "answer": "Low iron is common with heavy periods and can make you tired, pale, dizzy or short of breath. A blood test can check your iron.",
-   "points": [
-    "Eat iron-rich foods like malunggay, monggo and liver.",
-    "Ask a doctor before starting iron tablets.",
-    "Treat the heavy bleeding too."
-   ],
-   "sources": [
-    {
-     "org": "WHO",
-     "title": "Anaemia",
-     "url": "https://www.who.int/news-room/fact-sheets/detail/anaemia"
+      "id": "pcos",
+      "branch": "Conditions",
+      "title": "Signs worth asking about PMOS (PCOS)",
+      "tags": "pcos irregular acne hair weight polycystic pmos polyendocrine metabolic",
+      "body": "Irregular or missing periods, acne, extra hair growth or weight changes together are worth asking a doctor about. Renamed PMOS (polyendocrine metabolic ovarian syndrome) in 2026 (still widely called PCOS), it is common and manageable. Log cycle lengths and symptoms in Laine. Laine never diagnoses PMOS (PCOS). A doctor may suggest blood tests or an ultrasound.",
+      "answer": "Irregular or missing periods, acne, extra hair growth or weight changes together are worth asking a doctor about. Renamed PMOS (polyendocrine metabolic ovarian syndrome) in 2026 (still widely called PCOS), it is common and manageable.",
+      "points": [
+        "Log cycle lengths and symptoms in Laine.",
+        "Laine never diagnoses PMOS (PCOS).",
+        "A doctor may suggest blood tests or an ultrasound."
+      ],
+      "sources": [
+        {
+          "org": "Endocrine Society",
+          "title": "International Consensus on Renaming PCOS to PMOS (May 2026)",
+          "url": "https://www.endocrine.org/"
+        },
+        {
+          "org": "NHS",
+          "title": "Polycystic ovary syndrome (PCOS) and irregular periods",
+          "url": "https://www.nhs.uk/conditions/polycystic-ovary-syndrome-pcos/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Mga senyales na dapat itanong tungkol sa PMOS (PCOS)",
+        "answer": "Dapat itanong sa doktor kung sabay-sabay ang iregular o nawawalang regla, tagihawat, sobrang buhok o pagbabago ng timbang. Tinawag itong PMOS (polyendocrine metabolic ovarian syndrome) noong 2026 (kilala pa rin bilang PCOS), at karaniwan itong nakokontrol.",
+        "points": [
+          "I-log ang haba ng cycle at mga sintomas sa Laine.",
+          "Hindi kailanman nagda-diagnose ang Laine ng PMOS (PCOS).",
+          "Maaaring magmungkahi ang doktor ng blood test o ultrasound."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "NHS",
-     "title": "Heavy periods",
-     "url": "https://www.nhs.uk/conditions/heavy-periods/"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Mababang iron (anemia)",
-    "answer": "Karaniwan ang mababang iron kapag malakas ang regla, at maaari kang mapagod, mamutla, mahilo o hingalin. Masusuri ng blood test ang iron mo.",
-    "points": [
-     "Kumain ng pagkaing mayaman sa iron tulad ng malunggay, monggo at atay.",
-     "Magtanong sa doktor bago uminom ng iron tablet.",
-     "Gamutin din ang malakas na pagdurugo."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "peri",
-   "branch": "Perimenopause and menopause",
-   "title": "Perimenopause basics",
-   "tags": "perimenopause menopause hot flashes night sweats 40s",
-   "body": "Perimenopause usually starts in your 40s, when hormones swing and cycles change. Hot flashes, night sweats, poor sleep and mood changes are common. Log symptoms with the perimenopause score. Pregnancy is still possible. Treatments can help, so ask a doctor.",
-   "answer": "Perimenopause usually starts in your 40s, when hormones swing and cycles change. Hot flashes, night sweats, poor sleep and mood changes are common.",
-   "points": [
-    "Log symptoms with the perimenopause score.",
-    "Pregnancy is still possible.",
-    "Treatments can help, so ask a doctor."
-   ],
-   "sources": [
-    {
-     "org": "WHO",
-     "title": "Menopause",
-     "url": "https://www.who.int/news-room/fact-sheets/detail/menopause"
-    }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Mga pangunahing kaalaman sa perimenopause",
-    "answer": "Karaniwang nagsisimula ang perimenopause sa edad 40 pataas, kapag nagbabago-bago ang hormone at ang cycle. Karaniwan ang hot flash, pagpapawis sa gabi, hirap matulog at pagbabago ng mood.",
-    "points": [
-     "I-log ang sintomas gamit ang perimenopause score.",
-     "Puwede ka pa ring mabuntis.",
-     "May mga gamutan, kaya magtanong sa doktor."
-    ],
-    "status": "draft"
-   }
-  },
-  {
-   "id": "menopause",
-   "branch": "Perimenopause and menopause",
-   "title": "Menopause and bleeding after it",
-   "tags": "menopause after bleeding postmenopausal",
-   "body": "Menopause is 12 months in a row without a period, usually between ages 45 and 55. Any bleeding after that should always be checked by a doctor. Most causes are not serious. Do not wait for it to stop. Bring your report to your appointment.",
-   "answer": "Menopause is 12 months in a row without a period, usually between ages 45 and 55. Any bleeding after that should always be checked by a doctor.",
-   "points": [
-    "Most causes are not serious.",
-    "Do not wait for it to stop.",
-    "Bring your report to your appointment."
-   ],
-   "sources": [
-    {
-     "org": "WHO",
-     "title": "Menopause",
-     "url": "https://www.who.int/news-room/fact-sheets/detail/menopause"
+      "id": "endo",
+      "branch": "Conditions",
+      "title": "Signs worth asking about endometriosis",
+      "tags": "endometriosis endo pain bowel sex severe cramps",
+      "body": "Severe period pain, pain with sex, or pain with bowel movements during your period are worth asking about endometriosis. Diagnosis often takes time, so logging helps. Log pain scores and missed days. Share your report with an OB-GYN. Treatment options exist.",
+      "answer": "Severe period pain, pain with sex, or pain with bowel movements during your period are worth asking about endometriosis. Diagnosis often takes time, so logging helps.",
+      "points": [
+        "Log pain scores and missed days.",
+        "Share your report with an OB-GYN.",
+        "Treatment options exist."
+      ],
+      "sources": [
+        {
+          "org": "WHO",
+          "title": "Endometriosis",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/endometriosis"
+        },
+        {
+          "org": "NHS",
+          "title": "Endometriosis",
+          "url": "https://www.nhs.uk/conditions/endometriosis/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Mga senyales na dapat itanong tungkol sa endometriosis",
+        "answer": "Dapat itanong tungkol sa endometriosis ang matinding sakit ng regla, sakit habang nakikipagtalik, o sakit sa pagdumi habang may regla. Madalas matagal bago ma-diagnose, kaya nakakatulong ang pagla-log.",
+        "points": [
+          "I-log ang pain score at mga araw na lumiban ka.",
+          "Ipakita ang report mo sa OB-GYN.",
+          "May mga gamutan."
+        ],
+        "status": "draft"
+      }
     },
     {
-     "org": "nidirect (NI Government)",
-     "title": "Period problems: menopause usually 45 to 55",
-     "url": "https://www.nidirect.gov.uk/conditions/period-problems"
+      "id": "fibroids",
+      "branch": "Conditions",
+      "title": "Fibroids",
+      "tags": "fibroids myoma heavy bleeding pressure bukol",
+      "body": "Fibroids (myoma) are common, usually harmless growths in the uterus. They can cause heavy periods, pressure or frequent peeing. Log heavy days and clots. An ultrasound can check for them. Ask an OB-GYN about options if symptoms bother you.",
+      "answer": "Fibroids (myoma) are common, usually harmless growths in the uterus. They can cause heavy periods, pressure or frequent peeing.",
+      "points": [
+        "Log heavy days and clots.",
+        "An ultrasound can check for them.",
+        "Ask an OB-GYN about options if symptoms bother you."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Fibroids",
+          "url": "https://www.nhs.uk/conditions/fibroids/"
+        },
+        {
+          "org": "NHS",
+          "title": "Heavy periods",
+          "url": "https://www.nhs.uk/conditions/heavy-periods/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Fibroids (myoma)",
+        "answer": "Ang fibroids (myoma) ay karaniwan at kadalasang hindi delikadong bukol sa matris. Maaari itong magdulot ng malakas na regla, pakiramdam na may nakadiin, o madalas na pag-ihi.",
+        "points": [
+          "I-log ang malalakas na araw at buo-buong dugo.",
+          "Masisilip ito ng ultrasound.",
+          "Magtanong sa OB-GYN tungkol sa opsiyon kung naaabala ka ng sintomas."
+        ],
+        "status": "draft"
+      }
+    },
+    {
+      "id": "thyroid",
+      "branch": "Conditions",
+      "title": "Thyroid and your cycle",
+      "tags": "thyroid tired weight hair cycle changes",
+      "body": "An overactive or underactive thyroid can change your cycle, energy, weight and hair. A simple blood test can check it. Note tiredness, weight or hair changes. Mention cycle changes to your doctor. Treatment usually helps cycles settle.",
+      "answer": "An overactive or underactive thyroid can change your cycle, energy, weight and hair. A simple blood test can check it.",
+      "points": [
+        "Note tiredness, weight or hair changes.",
+        "Mention cycle changes to your doctor.",
+        "Treatment usually helps cycles settle."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Underactive thyroid (hypothyroidism)",
+          "url": "https://www.nhs.uk/conditions/underactive-thyroid-hypothyroidism/"
+        },
+        {
+          "org": "NHS",
+          "title": "Overactive thyroid (hyperthyroidism)",
+          "url": "https://www.nhs.uk/conditions/overactive-thyroid-hyperthyroidism/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Thyroid at ang cycle mo",
+        "answer": "Maaaring baguhin ng sobra o kulang na thyroid ang cycle, lakas, timbang at buhok mo. Masusuri ito ng simpleng blood test.",
+        "points": [
+          "Tandaan ang pagod, pagbabago ng timbang o buhok.",
+          "Banggitin sa doktor ang pagbabago sa cycle.",
+          "Kadalasang umaayos ang cycle kapag nagamot."
+        ],
+        "status": "draft"
+      }
+    },
+    {
+      "id": "anemia",
+      "branch": "Conditions",
+      "title": "Low iron (anemia)",
+      "tags": "anemia iron tired pale dizzy heavy periods",
+      "body": "Low iron is common with heavy periods and can make you tired, pale, dizzy or short of breath. A blood test can check your iron. Eat iron-rich foods like malunggay, monggo, beans, lean meat or liver (avoid liver in pregnancy due to vitamin A). Ask a doctor before starting iron tablets. Treat the heavy bleeding too.",
+      "answer": "Low iron is common with heavy periods and can make you tired, pale, dizzy or short of breath. A blood test can check your iron.",
+      "points": [
+        "Eat iron-rich foods like malunggay, monggo, beans, lean meat or liver (avoid liver in pregnancy due to vitamin A).",
+        "Ask a doctor before starting iron tablets.",
+        "Treat the heavy bleeding too."
+      ],
+      "sources": [
+        {
+          "org": "WHO",
+          "title": "Anaemia",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/anaemia"
+        },
+        {
+          "org": "NHS",
+          "title": "Heavy periods",
+          "url": "https://www.nhs.uk/conditions/heavy-periods/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Mababang iron (anemia)",
+        "answer": "Karaniwan ang mababang iron kapag malakas ang regla, at maaari kang mapagod, mamutla, mahilo o hingalin. Masusuri ng blood test ang iron mo.",
+        "points": [
+          "Kumain ng pagkaing mayaman sa iron tulad ng malunggay, monggo, beans, karne o atay (iwasan ang atay kapag buntis dahil sa sobrang vitamin A).",
+          "Magtanong sa doktor bago uminom ng iron tablet.",
+          "Gamutin din ang malakas na pagdurugo."
+        ],
+        "status": "draft"
+      }
+    },
+    {
+      "id": "peri",
+      "branch": "Perimenopause and menopause",
+      "title": "Perimenopause basics",
+      "tags": "perimenopause menopause hot flashes night sweats 40s",
+      "body": "Perimenopause usually starts in your 40s, when hormones swing and cycles change. Hot flashes, night sweats, poor sleep and mood changes are common. Log symptoms with the perimenopause score. Pregnancy is still possible. Treatments can help, so ask a doctor.",
+      "answer": "Perimenopause usually starts in your 40s, when hormones swing and cycles change. Hot flashes, night sweats, poor sleep and mood changes are common.",
+      "points": [
+        "Log symptoms with the perimenopause score.",
+        "Pregnancy is still possible.",
+        "Treatments can help, so ask a doctor."
+      ],
+      "sources": [
+        {
+          "org": "WHO",
+          "title": "Menopause",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/menopause"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Mga pangunahing kaalaman sa perimenopause",
+        "answer": "Karaniwang nagsisimula ang perimenopause sa edad 40 pataas, kapag nagbabago-bago ang hormone at ang cycle. Karaniwan ang hot flash, pagpapawis sa gabi, hirap matulog at pagbabago ng mood.",
+        "points": [
+          "I-log ang sintomas gamit ang perimenopause score.",
+          "Puwede ka pa ring mabuntis.",
+          "May mga gamutan, kaya magtanong sa doktor."
+        ],
+        "status": "draft"
+      }
+    },
+    {
+      "id": "menopause",
+      "branch": "Perimenopause and menopause",
+      "title": "Menopause and bleeding after it",
+      "tags": "menopause after bleeding postmenopausal",
+      "body": "Menopause is 12 months in a row without a period, usually between ages 45 and 55. Any bleeding after that should always be checked by a doctor. Most causes are not serious. Do not wait for it to stop. Bring your report to your appointment.",
+      "answer": "Menopause is 12 months in a row without a period, usually between ages 45 and 55. Any bleeding after that should always be checked by a doctor.",
+      "points": [
+        "Most causes are not serious.",
+        "Do not wait for it to stop.",
+        "Bring your report to your appointment."
+      ],
+      "sources": [
+        {
+          "org": "WHO",
+          "title": "Menopause",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/menopause"
+        },
+        {
+          "org": "nidirect (NI Government)",
+          "title": "Period problems: menopause usually 45 to 55",
+          "url": "https://www.nidirect.gov.uk/conditions/period-problems"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Menopause at pagdurugo pagkatapos nito",
+        "answer": "Ang menopause ay 12 sunod-sunod na buwang walang regla, karaniwang sa edad 45 hanggang 55. Laging ipatingin sa doktor ang anumang pagdurugo pagkatapos nito.",
+        "points": [
+          "Karamihan ng sanhi ay hindi malubha.",
+          "Huwag hintaying huminto ito.",
+          "Dalhin ang report mo sa appointment."
+        ],
+        "status": "draft"
+      }
+    },
+    {
+      "id": "miscarriage",
+      "branch": "Pregnancy",
+      "title": "Miscarriage and pregnancy loss",
+      "tags": "miscarriage pregnancy loss bleeding cramps grief nakunan kunan recovery",
+      "answer": "Pregnancy loss is common and almost never your fault. Bleeding and cramps often last 1 to 2 weeks, and grief has no set timeline.",
+      "points": [
+        "Go to an ER for soaking a pad hourly, fever, foul discharge, severe pain or dizziness.",
+        "Periods usually return in 4 to 8 weeks; ask your doctor about follow-up.",
+        "Lean on loved ones, your doctor, or NCMH (1553)."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Miscarriage",
+          "url": "https://www.nhs.uk/conditions/miscarriage/"
+        },
+        {
+          "org": "WHO",
+          "title": "Why we need to talk about losing a baby",
+          "url": "https://www.who.int/news-room/spotlight/why-we-need-to-talk-about-losing-a-baby"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Miscarriage at pagkawala ng pagbubuntis",
+        "answer": "Karaniwan ang miscarriage at halos hindi mo kailanman kasalanan ito. Kadalasang tumatagal ng 1 hanggang 2 linggo ang pagdurugo at hilab, at walang takdang oras ang pagluluksa.",
+        "points": [
+          "Pumunta sa ER kung napupuno ang napkin kada oras, may lagnat, mabahong discharge, matinding sakit o pagkahilo.",
+          "Karaniwang bumabalik ang regla sa 4 hanggang 8 linggo; magtanong sa doktor tungkol sa follow-up.",
+          "Humingi ng suporta sa mahal sa buhay, doktor, o NCMH (1553)."
+        ],
+        "status": "draft"
+      },
+      "body": "Pregnancy loss is common and almost never your fault. Bleeding and cramps often last 1 to 2 weeks, and grief has no set timeline. Go to an ER for soaking a pad hourly, fever, foul discharge, severe pain or dizziness. Periods usually return in 4 to 8 weeks; ask your doctor about follow-up. Lean on loved ones, your doctor, or NCMH (1553)."
+    },
+    {
+      "id": "ectopic",
+      "branch": "Pregnancy",
+      "title": "Ectopic pregnancy warning signs",
+      "tags": "ectopic pregnancy one sided pain shoulder bleeding dizzy emergency buntis",
+      "answer": "An ectopic pregnancy grows outside the womb, usually in a fallopian tube. It cannot continue safely and becomes a medical emergency if it ruptures.",
+      "points": [
+        "Signs include sharp one-sided belly pain, vaginal bleeding, shoulder-tip pain, dizziness or fainting.",
+        "Take a pregnancy test if a period is missed with one-sided pain.",
+        "Go to an ER or call 911 right away."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Ectopic pregnancy",
+          "url": "https://www.nhs.uk/conditions/ectopic-pregnancy/"
+        },
+        {
+          "org": "ACOG",
+          "title": "Ectopic Pregnancy",
+          "url": "https://www.acog.org/womens-health/faqs/ectopic-pregnancy"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Mga babalang senyales ng ectopic pregnancy",
+        "answer": "Lumalaki ang ectopic pregnancy sa labas ng matris, kadalasan sa fallopian tube. Hindi ito ligtas na maitutuloy at nagiging emergency kapag pumutok.",
+        "points": [
+          "Kasama sa senyales ang matinding sakit sa isang tagiliran ng puson, pagdurugo, sakit sa balikat, pagkahilo o pagkahimatay.",
+          "Mag-pregnancy test kung na-delay ang regla na may sakit sa isang tagiliran.",
+          "Pumunta agad sa ER o tumawag sa 911."
+        ],
+        "status": "draft"
+      },
+      "body": "An ectopic pregnancy grows outside the womb, usually in a fallopian tube. It cannot continue safely and becomes a medical emergency if it ruptures. Signs include sharp one-sided belly pain, vaginal bleeding, shoulder-tip pain, dizziness or fainting. Take a pregnancy test if a period is missed with one-sided pain. Go to an ER or call 911 right away."
     }
-   ],
-   "review": "sources-linked",
-   "checked": "2026-12",
-   "tl": {
-    "title": "Menopause at pagdurugo pagkatapos nito",
-    "answer": "Ang menopause ay 12 sunod-sunod na buwang walang regla, karaniwang sa edad 45 hanggang 55. Laging ipatingin sa doktor ang anumang pagdurugo pagkatapos nito.",
-    "points": [
-     "Karamihan ng sanhi ay hindi malubha.",
-     "Huwag hintaying huminto ito.",
-     "Dalhin ang report mo sa appointment."
-    ],
-    "status": "draft"
-   }
+  ],
+  "reviewWorkflow": "docs/CONTENT_REVIEW.md",
+  "translation": {
+    "language": "fil",
+    "status": "Draft translation written with AI assistance, not yet reviewed by a Filipino-speaking clinician"
   }
- ],
- "reviewWorkflow": "docs/CONTENT_REVIEW.md",
- "translation": {
-  "language": "fil",
-  "status": "Draft translation written with AI assistance, not yet reviewed by a Filipino-speaking clinician"
- }
 }
