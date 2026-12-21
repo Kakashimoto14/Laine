@@ -6,6 +6,8 @@ library;
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'models.dart' show LifeMode;
+
 /// Where an article's facts come from. Only organizations and pages that were actually
 /// consulted are listed; an article without any is marked as needing sources.
 class ArticleSource {
@@ -159,8 +161,10 @@ const String libraryReviewStatus = 'Draft · Pending OB-GYN review';
 
 /// Crisis phrases (English and Filipino). Kept in code so crisis help never depends on an asset.
 const List<String> crisisTerms = [
-  'kill myself', 'suicide', 'end my life', 'self harm', 'self-harm', 'hurt myself', 'want to die', //
-  'magpakamatay', 'saktan ang sarili', 'ayoko nang mabuhay',
+  'suicid', 'kill myself', 'kill my self', 'end my life', 'end it all', 'want to die', //
+  'self harm', 'self-harm', 'cutting myself', 'overdose', 'hurt myself',
+  'magpakamatay', 'saktan ang sarili', 'saktan sarili', 'ayoko na mabuhay', 'ayoko nang mabuhay',
+  'gusto ko na mamatay', 'gusto kong mamatay', 'laslas',
 ];
 
 /// Generic words that never count on their own, so "my period is late" matches only "late".
@@ -169,7 +173,12 @@ const Set<String> askStopwords = {
   'are', 'was', 'have', 'has', 'had', 'you', 'your', 'not', 'now', 'this', 'that', 'its', 'about', 'any',
   'get', 'got', 'should', 'there', 'from', 'like', 'feel', 'feeling', 'normal', 'help', 'just', 'too',
   'very', 'really', 'mine', 'myself', 'been', 'being', 'will', 'would', 'could', 'into', 'than', 'then',
+  // Common Filipino function words so queries like "hindi ako makatulog" never mis-match tags.
+  'hindi', 'ako', 'habang', 'nang', 'lang', 'naman', 'ang', 'mga', 'yung', 'yong', 'kasi', 'para',
 };
+
+/// 2-letter clinical abbreviations kept during tokenization.
+const Set<String> _shortMedicalTerms = {'lh', 'ec', 'bv'};
 
 /// Filipino and Taglish phrases, read as their English meaning before searching, so
 /// "masakit ang puson ko", "delay ako" or "may lumalabas na puti" find the right article.
@@ -179,6 +188,8 @@ const Map<String, String> taglishPhrases = {
   'masakit ang puson': 'cramps pain',
   'masakit puson': 'cramps pain',
   'sumasakit ang puson': 'cramps pain',
+  'sakit ng ulo': 'headache pain',
+  'masakit ang ulo': 'headache pain',
   'hindi pa dumarating': 'late',
   'hindi dumating': 'late',
   'wala pa ang regla': 'late',
@@ -198,16 +209,21 @@ const Map<String, String> taglishPhrases = {
   'gustong mabuntis': 'trying conceive',
   'gusto magka baby': 'trying conceive',
   'gustong magkaanak': 'trying conceive',
+  'plan b': 'emergency contraception ec',
+  'morning after': 'emergency contraception ec',
   'hot flash': 'hot flashes',
 };
 
 const Map<String, String> taglishWords = {
   'regla': 'period', 'mens': 'period', 'menstruation': 'period', 'dalaw': 'period', 'reglá': 'period', //
   'puson': 'cramps', 'balakang': 'pain', 'masakit': 'pain', 'sumasakit': 'pain', 'kirot': 'pain', 'sakit': 'pain',
+  'ulo': 'headache',
   'delay': 'late', 'delayed': 'late', 'atrasado': 'late', 'late': 'late',
   'dugo': 'bleeding', 'duguin': 'bleeding', 'patak': 'spotting', 'mantsa': 'spotting',
   'buo': 'clots', 'buong': 'clots',
-  'buntis': 'pregnant', 'nabuntis': 'pregnant', 'pagbubuntis': 'pregnancy', 'nagbubuntis': 'pregnant',
+  'buntis': 'pregnancy pregnant', 'nabuntis': 'pregnancy pregnant', 'pagbubuntis': 'pregnancy pregnant', 'nagbubuntis': 'pregnancy pregnant',
+  'nakunan': 'miscarriage loss', 'kunan': 'miscarriage loss',
+  'yuzpe': 'emergency contraception ec',
   'panganganak': 'birth', 'nanganak': 'birth', 'manganak': 'birth', 'sanggol': 'baby', 'bata': 'baby',
   'sipa': 'kicks', 'gumagalaw': 'movement',
   'pills': 'pill', 'tableta': 'pill', 'nakalimutan': 'missed', 'kontraseptibo': 'contraception', 'condom': 'condom',
@@ -315,7 +331,7 @@ String? closestWord(String w, Set<String> vocab) {
 
 /// True when the question reads as Filipino or Taglish (used to greet in kind).
 bool looksFilipino(String question) {
-  const markers = {'ang', 'ng', 'ko', 'ako', 'mo', 'ba', 'po', 'na', 'pa', 'kasi', 'bakit', 'paano', 'ano', 'sa', 'may', 'wala', 'hindi', 'lang', 'naman'};
+  const markers = {'ang', 'ng', 'ko', 'ako', 'mo', 'ba', 'po', 'na', 'pa', 'kasi', 'bakit', 'paano', 'ano', 'sa', 'may', 'wala', 'hindi', 'lang', 'naman', 'ayoko', 'gusto', 'saktan', 'magpakamatay'};
   final words = question.toLowerCase().split(RegExp(r'[^a-z]+')).where((w) => w.isNotEmpty).toList();
   if (words.isEmpty) return false;
   final hits = words.where(markers.contains).length + words.where(taglishWords.containsKey).length;
@@ -338,16 +354,25 @@ class AskResult {
 final RegExp _nonWord = RegExp(r'[^a-z0-9]+');
 
 bool isCrisisQuestion(String question) {
-  final text = question.toLowerCase();
+  final text = question.toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
   return crisisTerms.any(text.contains);
 }
+
+const Set<String> _pregContextWords = {'pregnant', 'pregnancy'};
+const Set<String> _pregUrgentWords = {'bleeding', 'spotting', 'pain', 'cramps', 'headache', 'fever', 'dizzy', 'swelling', 'vision', 'shoulder'};
 
 /// Answers [question] from [articles]: whole-word matches only. A title match counts 2 and a
 /// tag match 1, each weighted by how rare the word is across the library (so "delay" or
 /// "puson" outweigh common words). Results within half of the best score, at most 2.
-AskResult ask(String question, List<LibraryArticle> articles) {
+/// When [mode] is [LifeMode.pregnant] or the query combines pregnancy + warning symptoms,
+/// urgent pregnancy warning articles (`pregwarn` / `ectopic`) are prioritized.
+AskResult ask(String question, List<LibraryArticle> articles, {LifeMode? mode}) {
   if (isCrisisQuestion(question)) return const AskResult(crisis: true);
-  final raw = normalizeTaglish(question).toLowerCase().split(_nonWord).where((w) => w.length > 2 && !askStopwords.contains(w)).toList();
+  final raw = normalizeTaglish(question)
+      .toLowerCase()
+      .split(_nonWord)
+      .where((w) => (w.length > 2 || _shortMedicalTerms.contains(w)) && !askStopwords.contains(w))
+      .toList();
   if (raw.isEmpty || articles.isEmpty) return const AskResult();
   final titles = [for (final a in articles) a.title.toLowerCase().split(_nonWord).toSet()];
   final tags = [for (final a in articles) a.tags.toLowerCase().split(_nonWord).toSet()];
@@ -367,19 +392,29 @@ AskResult ask(String question, List<LibraryArticle> articles) {
     return df == 0 ? 0 : 1 + math.log(articles.length / df);
   }
 
-  final idf = {for (final w in words.toSet()) w: weight(w)};
+  final wordSet = words.toSet();
+  final pregWarningContext =
+      (mode == LifeMode.pregnant || wordSet.any(_pregContextWords.contains)) && wordSet.any(_pregUrgentWords.contains);
+  final idf = {for (final w in wordSet) w: weight(w)};
   final scored = <(LibraryArticle, double)>[];
   for (var i = 0; i < articles.length; i++) {
-    final score = words.fold<double>(
+    var score = words.fold<double>(
         0, (s, w) => s + ((titles[i].contains(w) ? 2 : 0) + (tags[i].contains(w) ? 1 : 0)) * idf[w]!);
+    if (pregWarningContext) {
+      if (articles[i].id == 'pregwarn') score += 12.0;
+      if (articles[i].id == 'ectopic' && (wordSet.contains('pain') || wordSet.contains('ectopic') || wordSet.contains('shoulder'))) {
+        score += 10.0;
+      }
+    }
     if (score > 0) scored.add((articles[i], score));
   }
   scored.sort((x, y) => y.$2.compareTo(x.$2));
   final top = scored.isEmpty ? 0.0 : scored.first.$2;
   final results = scored.where((x) => x.$2 >= top / 2).take(2).toList();
   // Ambiguous: one or two content words, two near-equal answers from different topics.
-  final ambiguous = results.length == 2 &&
-      words.toSet().length <= 2 &&
+  final ambiguous = !pregWarningContext &&
+      results.length == 2 &&
+      wordSet.length <= 2 &&
       results[1].$2 >= results[0].$2 * 0.85 &&
       results[0].$1.branch != results[1].$1.branch;
   return AskResult(results: results.map((x) => x.$1).toList(), ambiguous: ambiguous, corrected: corrected);

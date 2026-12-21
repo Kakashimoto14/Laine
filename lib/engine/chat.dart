@@ -88,7 +88,7 @@ const List<ChatOption> quickTopics = [
   ChatOption('PMS vs PMDD', next: 'mood'),
   ChatOption('Heavy bleeding or clots', next: 'heavy'),
   ChatOption('Emergency contraception (PH)', next: 'ec'),
-  ChatOption('Irregular cycles & PCOS', next: 'pcos'),
+  ChatOption('Irregular cycles & PMOS (PCOS)', next: 'pcos'),
   ChatOption('First periods', next: 'teen'),
   ChatOption('Pregnancy & postpartum', next: 'preg'),
   ChatOption('Perimenopause', next: 'peri'),
@@ -121,11 +121,11 @@ const Map<String, ChatNode> chatNodes = {
       options: [ChatOption('Yes', next: 'late_test'), ChatOption('No', next: 'late_nosex')]),
   'late_three': ChatNode('late_three',
       'Missing 3 periods in a row is a reason to see a doctor, even with a negative pregnancy test. The usual causes are treatable.',
-      points: ['Thyroid changes, PCOS, weight change and stress are common causes.', 'Bring your Laine doctor report.', 'Keep logging any bleeding.'],
+      points: ['Thyroid changes, PMOS (PCOS), weight change and stress are common causes.', 'Bring your Laine doctor report.', 'Keep logging any bleeding.'],
       options: _close, articles: ['irregular']),
   'late_test': ChatNode('late_test',
       'Take a home pregnancy test: it is most accurate from the day your period was due, or about 3 weeks after sex.',
-      points: ['Use first-morning urine.', 'Negative but still no period in a week? Test again or see a doctor.', 'Positive? Book a prenatal check-up.'],
+      points: ['Any time works once your period is due; first-morning urine helps if testing early.', 'Negative but still no period in a week? Test again or see a doctor.', 'Positive? Book a prenatal check-up.'],
       options: [ChatOption('Emergency contraception (PH)', next: 'ec'), _report, _another], articles: ['test']),
   'late_wait': ChatNode('late_wait',
       'Without sex, pregnancy is not the reason. Stress, sleep or travel are more likely, and your period often arrives within a week or two.',
@@ -237,14 +237,14 @@ const Map<String, ChatNode> chatNodes = {
 
   // ---- Single-answer topics ----------------------------------------------
   'ec': ChatNode('ec', _ecPhilippines, points: _ecPoints, options: _close, articles: ['ec', 'methods']),
-  'pcos': ChatNode('pcos', 'Cycles that vary a lot have many causes. Only a doctor can diagnose PCOS.',
+  'pcos': ChatNode('pcos', 'Cycles that vary a lot have many causes. Only a doctor can diagnose PMOS (PCOS).',
       options: _close, articles: ['irregular', 'pcos']),
   'preg': ChatNode('preg', 'What would you like to know?', options: [
     ChatOption('Warning signs in pregnancy', next: 'preg_warn'),
     ChatOption('Bleeding after birth', next: 'preg_lochia'),
     ChatOption('Mood after birth', next: 'preg_mood'),
   ]),
-  'preg_warn': ChatNode('preg_warn', 'Get care quickly if you notice any of these.', options: _close, articles: ['pregwarn', 'kicks']),
+  'preg_warn': ChatNode('preg_warn', 'Get care quickly if you notice any of these.', options: _close, articles: ['pregwarn', 'ectopic', 'kicks']),
   'preg_lochia': ChatNode('preg_lochia', 'Here is what is usual, and when to get help.', options: _close, articles: ['lochia']),
   'preg_mood': ChatNode('preg_mood', 'Your feelings matter as much as your body after birth.',
       options: [ChatOption('Talk to someone now', next: 'crisis'), _another], articles: ['ppmood']),
@@ -307,7 +307,12 @@ ChatNode chatNode(String id, ChatContext c) {
     final t = c.bodyText ?? bodyToday(mode: c.mode, needsData: c.needsData);
     return ChatNode('body', t, options: const [ChatOption('Log how I feel', action: ChatAction.logger), _another]);
   }
-  return chatNodes[id] ?? chatNodes['ec']!;
+  return chatNodes[id] ??
+      ChatNode(
+        'unknown',
+        "I'm not sure which topic that was. Pick a topic below or type a question in English or Taglish.",
+        options: starterTopics(c),
+      );
 }
 
 /// Guided topics that free text can open directly (English and Taglish keywords).
@@ -411,12 +416,23 @@ ChatNode _vaguePeriodNode(bool fil) => ChatNode(
 /// Answers free text: crisis help first, then small talk, then a matching guided topic,
 /// then library articles.
 ChatReply replyTo(String text, List<LibraryArticle> library, ChatContext c) {
-  if (isCrisisQuestion(text)) return ChatReply(node: chatNodes['crisis']!);
-  final q = normalizeTaglish(text).toLowerCase();
   final fil = looksFilipino(text);
+  if (isCrisisQuestion(text)) {
+    return ChatReply(
+      node: fil
+          ? const ChatNode(
+              'crisis',
+              'Hindi mo kailangang harapin ito nang mag-isa. Makipag-usap ngayon sa mapagkakatiwalaang tao o tumawag sa NCMH (1553, libre at 24/7) o 911.',
+              options: [_another],
+              crisis: true,
+            )
+          : chatNodes['crisis']!,
+    );
+  }
+  final q = normalizeTaglish(text).toLowerCase();
   if (smallTalkOf(text) case final t?) return ChatReply(node: _smallTalkNode(t, fil || _plain(text).contains(RegExp(r'kumusta|kamusta|musta|salamat|paalam|magandang|tulong|sino ka|sige')), c));
   if (isVaguePeriodQuestion(text)) return ChatReply(node: _vaguePeriodNode(fil || _plain(text).contains(RegExp(r'regla|bakit|ganon|ganun|ganito|ko\b'))));
-  final res = ask(text, library);
+  final res = ask(text, library, mode: c.mode);
   final found = res.results;
   String? topic;
   for (final e in _topicWords.entries) {

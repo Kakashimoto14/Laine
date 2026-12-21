@@ -289,6 +289,9 @@ LaineDatabase openEncryptedDatabase(File file, String keyHex) {
       raw.execute("PRAGMA key = '$keyHex';");
       // Fails immediately on a wrong key instead of on the first app query.
       raw.select('SELECT count(*) FROM sqlite_master;');
+      // Overwrite deleted row pages immediately so cleared notes/symptoms do not linger in freelist.
+      raw.execute('PRAGMA secure_delete = ON;');
+      raw.execute('PRAGMA foreign_keys = ON;');
     },
   ));
 }

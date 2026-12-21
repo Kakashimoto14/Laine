@@ -20,8 +20,10 @@ import '../engine/report.dart';
 import '../engine/rules.dart';
 import '../partner/partner_crypto.dart' show PartnerRoom;
 import '../ui/native.dart' as native;
-import 'partner_state.dart' show partnerRelayProvider;
+import 'onboarding_state.dart' show onboardingProvider;
+import 'partner_state.dart' show partnerOwnerProvider, partnerRelayProvider, partnerViewerProvider;
 import 'ui_state.dart';
+import 'update_state.dart' show updateProvider;
 
 enum SessionPhase { booting, setup, locked, unlocked }
 
@@ -38,6 +40,10 @@ class SessionState {
     this.periRatings = const {},
     this.biometric = false,
     this.disguised = false,
+    this.blockScreenshots = false,
+    this.pinLength = 6,
+    this.partnerOnly = false,
+    this.bootError,
   });
 
   final SessionPhase phase;
@@ -62,6 +68,18 @@ class SessionState {
   /// "Notes" disguise is on (app-level).
   final bool disguised;
 
+  /// User opted to block all screenshots app-wide (FLAG_SECURE on Android 13+; always on <13).
+  final bool blockScreenshots;
+
+  /// Configured PIN length (4 or 6; legacy v0.7.1 vaults keep 4 until changed).
+  final int pinLength;
+
+  /// Chosen "I'm a partner" mode: unlocks straight into the partner dashboard behind PIN lock.
+  final bool partnerOnly;
+
+  /// Set when device keystore could not be read on boot (non-destructive; never wipes keys).
+  final String? bootError;
+
   SessionState copyWith({
     SessionPhase? phase,
     VaultKind? kind,
@@ -73,6 +91,11 @@ class SessionState {
     Map<String, int>? periRatings,
     bool? biometric,
     bool? disguised,
+    bool? blockScreenshots,
+    int? pinLength,
+    bool? partnerOnly,
+    String? bootError,
+    bool clearBootError = false,
     bool clearVault = false,
   }) =>
       SessionState(
@@ -87,11 +110,15 @@ class SessionState {
         periRatings: clearVault ? const {} : periRatings ?? this.periRatings,
         biometric: biometric ?? this.biometric,
         disguised: disguised ?? this.disguised,
+        blockScreenshots: blockScreenshots ?? this.blockScreenshots,
+        pinLength: pinLength ?? this.pinLength,
+        partnerOnly: partnerOnly ?? this.partnerOnly,
+        bootError: clearBootError ? null : (bootError ?? this.bootError),
       );
 }
 
 /// Overridable for tests.
-final vaultServiceProvider = Provider<VaultService>((ref) => VaultService());
+final vaultServiceProvider = Provider<VaultService>((ref) => VaultService(uptime: native.uptimeInfo));
 
 // The backup KDF is deliberately slow, so it runs on a background isolate. Top-level functions
 // keep the isolate message to just the data it needs.
@@ -123,21 +150,53 @@ class SessionNotifier extends Notifier<SessionState> {
   AppPrefs get _prefs => ref.read(appPrefsProvider);
 
   Future<void> _boot() async {
-    final ready = await _vault.isSetUp();
-    final bio = ready && await _prefs.biometricEnabled();
-    final disguised = await _prefs.disguised();
-    if (state.phase != SessionPhase.booting) return;
-    state = state.copyWith(phase: ready ? SessionPhase.locked : SessionPhase.setup, biometric: bio, disguised: disguised);
+    try {
+      final ready = await _vault.isSetUp();
+      final bio = ready && await _prefs.biometricEnabled();
+      final disguised = await _prefs.disguised();
+      final blockShots = await _prefs.blockScreenshots();
+      final pinLen = ready ? await _vault.pinLength() : 6;
+      final partnerOnly = await _prefs.partnerOnly();
+      await native.setScreenSecure(blockShots);
+      if (state.phase != SessionPhase.booting) return;
+      state = state.copyWith(
+        phase: ready ? SessionPhase.locked : SessionPhase.setup,
+        biometric: bio,
+        disguised: disguised,
+        blockScreenshots: blockShots,
+        pinLength: pinLen,
+        partnerOnly: partnerOnly,
+        clearBootError: true,
+      );
+    } on VaultKeyStoreError catch (e) {
+      if (state.phase != SessionPhase.booting) return;
+      state = state.copyWith(phase: SessionPhase.locked, bootError: e.message);
+    }
   }
 
   /// First-run setup. Choices made earlier in onboarding (life stage, imported history,
   /// fingerprint unlock) are applied to the new real vault right after it is created.
-  Future<void> setUp(String realPin, String? decoyPin, {LifeMode? mode, HistoryImport? history, bool biometric = false}) async {
+  Future<void> setUp(
+    String realPin,
+    String? decoyPin, {
+    LifeMode? mode,
+    HistoryImport? history,
+    bool biometric = false,
+    bool partnerOnly = false,
+  }) async {
     final v = await _vault.setUp(realPin: realPin, decoyPin: decoyPin);
+    await _prefs.setPartnerOnly(partnerOnly);
+    state = state.copyWith(pinLength: realPin.length, partnerOnly: partnerOnly, clearBootError: true);
     await _enter(v);
     if (mode != null && mode != LifeMode.cycling) await setLifeStage(mode);
     if (history != null && !history.isEmpty) await importHistory(history);
     if (biometric) await setBiometric(true);
+  }
+
+  /// Switches out of Partner-only mode into full cycle tracking (keeping the existing PIN/vault).
+  Future<void> exitPartnerOnly() async {
+    await _prefs.setPartnerOnly(false);
+    state = state.copyWith(partnerOnly: false);
   }
 
   /// The open real vault's repository, or null (locked or decoy). Partner Mode only uses this,
@@ -177,6 +236,7 @@ class SessionNotifier extends Notifier<SessionState> {
     _repo = LaineRepository(v.db);
     final snap = await _repo!.load();
     final decoy = v.kind == VaultKind.real && await _vault.hasDecoy();
+    final pinLen = await _vault.pinLength();
     ref.read(tabProvider.notifier).go(AppTab.today);
     state = SessionState(
       phase: SessionPhase.unlocked,
@@ -187,7 +247,11 @@ class SessionNotifier extends Notifier<SessionState> {
       hasDecoy: decoy,
       biometric: state.biometric,
       disguised: state.disguised,
+      blockScreenshots: state.blockScreenshots,
+      pinLength: pinLen,
+      partnerOnly: state.partnerOnly,
     );
+    await native.setScreenSecure(state.blockScreenshots);
     await _syncReminders();
   }
 
@@ -196,23 +260,42 @@ class SessionNotifier extends Notifier<SessionState> {
   /// Unlocks the real vault with fingerprint or face. Returns a message on failure, null on
   /// success or when cancelled (the keypad stays right there).
   Future<String?> unlockWithBiometric() async {
+    final wait = await _vault.lockoutRemaining();
+    if (wait > Duration.zero) {
+      final s = wait.inSeconds;
+      final when = s >= 60 ? '${(s / 60).ceil()} min' : '$s s';
+      return 'Too many tries. For your safety, try again in $when.';
+    }
     final blob = await _prefs.biometricBlob();
     if (blob == null) return null;
-    final (key, err) = await native.biometricUnlock(blob.$1, blob.$2);
+    final (key, err) = await native.biometricUnlock(blob.$1, blob.$2, alias: blob.$3);
     if (err == native.BioUnlockError.invalidated) {
       await _prefs.setBiometric(null, null);
       state = state.copyWith(biometric: false);
       return 'Fingerprint or face unlock was turned off because your biometrics changed. Use your PIN.';
     }
+    if (err == native.BioUnlockError.lockout) {
+      return 'Too many biometric tries. Use your PIN to unlock.';
+    }
+    if (err == native.BioUnlockError.unavailable) {
+      return 'Biometrics are unavailable right now. Use your PIN.';
+    }
     if (key == null) return err == native.BioUnlockError.failed ? 'Use your PIN to unlock.' : null;
-    final v = await _vault.unlockWithRealKey(key);
-    if (v == null) return 'Use your PIN to unlock.';
-    await _enter(v);
-    return null;
+    try {
+      final v = await _vault.unlockWithRealKey(key);
+      if (v == null) return 'Use your PIN to unlock.';
+      await _enter(v);
+      return null;
+    } on PinLockedOut catch (e) {
+      final s = e.remaining.inSeconds;
+      final when = s >= 60 ? '${(s / 60).ceil()} min' : '$s s';
+      return 'Too many tries. For your safety, try again in $when.';
+    }
   }
 
   /// Turns biometric unlock on or off. Only possible inside the real vault.
   Future<void> setBiometric(bool on) async {
+    if (state.kind != VaultKind.real) return;
     if (!on) {
       await native.biometricClear();
       await _prefs.setBiometric(null, null);
@@ -227,16 +310,27 @@ class SessionNotifier extends Notifier<SessionState> {
     }
     final blob = await native.biometricEnroll(key);
     if (blob == null) return;
-    await _prefs.setBiometric(blob.$1, blob.$2);
+    await _prefs.setBiometric(blob.$1, blob.$2, alias: blob.$3);
     state = state.copyWith(biometric: true, toast: 'Fingerprint and face unlock are on');
   }
 
-  // ---- Disguise -------------------------------------------------------------
+  // ---- Disguise & Screen Security -------------------------------------------
 
   Future<void> setDisguise(bool on) async {
+    if (state.kind != VaultKind.real) return;
     await _prefs.setDisguised(on);
     await native.setLauncherDisguise(on);
     state = state.copyWith(disguised: on, toast: on ? 'The app now appears as "Notes"' : 'The app now appears as "Laine"');
+  }
+
+  Future<void> setBlockScreenshots(bool on) async {
+    if (state.kind != VaultKind.real) return;
+    await _prefs.setBlockScreenshots(on);
+    await native.setScreenSecure(on);
+    state = state.copyWith(
+      blockScreenshots: on,
+      toast: on ? 'Screenshots are blocked across Laine' : 'Screenshots allowed (recent apps stay hidden)',
+    );
   }
 
   // ---- Reminders ------------------------------------------------------------
@@ -252,7 +346,8 @@ class SessionNotifier extends Notifier<SessionState> {
   }
 
   /// Hands the current reminders to Android. Only the real vault ever schedules, so a decoy
-  /// session can never change or reveal the real reminders.
+  /// session can never change or reveal the real reminders. When a decoy PIN exists, neutral
+  /// notification copy is always enforced so real health alerts cannot leak during decoy use.
   Future<void> _syncReminders() async {
     if (state.kind != VaultKind.real) return;
     final snap = state.snapshot;
@@ -260,7 +355,7 @@ class SessionNotifier extends Notifier<SessionState> {
     final m = TodayModel.from(snap, ref.read(todayProvider));
     final items = reminderPayload(
       settings: snap.reminders,
-      neutral: snap.neutralNotifications,
+      neutral: snap.neutralNotifications || state.hasDecoy,
       nextPeriod: m.prediction.live && !m.prediction.paused ? m.prediction.next : null,
       mode: snap.mode,
       now: DateTime.now(),
@@ -282,15 +377,34 @@ class SessionNotifier extends Notifier<SessionState> {
   }
 
   /// Restores the real vault from a backup. Throws [BackupException]; current data is
-  /// untouched unless the phrase is right and the file is intact.
+  /// untouched unless the phrase is right and the file is intact. Disconnects active Partner
+  /// sync before importing so restored history is never pushed silently to a partner.
   Future<void> restoreBackup(Uint8List file, List<String> phrase, List<String> wordlist) async {
     final r = _repo;
     if (r == null || state.kind != VaultKind.real) return;
     if (!isValidPhrase(phrase, wordlist)) throw const BackupException(BackupFailure.invalidPhrase);
     final snapshot = await _decryptOffThread(file, phrase);
+    // Pause/clear any existing Partner Mode link before replacing vault contents so restored
+    // history is not pushed automatically without her explicit consent.
+    try {
+      final roomJson = await _prefs.partnerRoom();
+      if (roomJson != null && roomJson['revokePending'] != true) {
+        final room = PartnerRoom.fromJson(roomJson);
+        if (room.writeTokenHex != null) {
+          await ref.read(partnerRelayProvider).revoke(room.roomId, room.writeTokenHex!).timeout(const Duration(seconds: 5));
+        }
+      }
+      await _prefs.setPartnerRoom(null);
+    } on Object {
+      await _prefs.setPartnerRoom(null);
+    }
+    await r.clearPartnerLink();
+    ref.invalidate(partnerOwnerProvider);
     try {
       await r.importVault(snapshot);
-    } on FormatException {
+    } on BackupException {
+      rethrow;
+    } on Object {
       throw const BackupException(BackupFailure.unreadable);
     }
     final snap = await r.load();
@@ -304,14 +418,14 @@ class SessionNotifier extends Notifier<SessionState> {
   Timer? _graceLock;
 
   /// Called just before Laine opens the system share or save screen, which briefly hides the
-  /// app. If Laine stays hidden for more than a minute after that, it locks anyway.
+  /// app. If Laine stays hidden for more than 20 seconds after that, it locks anyway.
   void pauseAutoLock() => _pauseUntil = DateTime.now().add(const Duration(minutes: 2));
 
   void onAppHidden() {
     final pause = _pauseUntil;
     if (pause != null && DateTime.now().isBefore(pause)) {
       _graceLock?.cancel();
-      _graceLock = Timer(const Duration(seconds: 60), lock);
+      _graceLock = Timer(const Duration(seconds: 20), lock);
       return;
     }
     lock();
@@ -333,28 +447,44 @@ class SessionNotifier extends Notifier<SessionState> {
     await _vault.lock();
   }
 
-  /// Deletes both vaults and every key. Returns to first-time setup.
+  /// Deletes data cleanly:
+  /// - Inside the DECOY vault: wipes ONLY `laine_decoy.db` and locks. Never touches the real
+  ///   vault, real keys, biometrics, reminders, or Partner Mode room.
+  /// - Inside the REAL vault: revokes the Partner Mode relay room (best effort, 5 s timeout),
+  ///   wipes all local caches/reminders/notifications/clipboard, wipes both DBs & keystore,
+  ///   and resets all in-memory providers (including onboarding Flo history) to first-run setup.
   Future<void> deleteEverything() async {
-    // While the write token still exists, erase the encrypted Partner Mode copy on the relay
-    // (best effort: offline, it stays there, unreadable to the relay, until it expires).
+    if (state.kind == VaultKind.decoy) {
+      _repo = null;
+      await _vault.wipeDecoyOnly();
+      state = state.copyWith(phase: SessionPhase.locked, clearVault: true);
+      return;
+    }
     try {
       final roomJson = await ref.read(appPrefsProvider).partnerRoom();
       if (roomJson != null) {
         final room = PartnerRoom.fromJson(roomJson);
         if (room.writeTokenHex != null) {
-          await ref.read(partnerRelayProvider).revoke(room.roomId, room.writeTokenHex!).timeout(const Duration(seconds: 8));
+          await ref.read(partnerRelayProvider).revoke(room.roomId, room.writeTokenHex!).timeout(const Duration(seconds: 5));
         }
       }
     } on Object {
       // Never block deletion on the network.
     }
     _repo = null;
-    // Shared report PDFs sit in the app cache until the next share; remove them too.
+    await native.clearAllLocalArtifacts();
     await native.clearExports();
     await native.biometricClear();
     await native.scheduleReminders('[]');
+    await native.schedulePartnerReminder('[]');
     if (state.disguised) await native.setLauncherDisguise(false);
     await _vault.wipe();
+    // Reset all in-memory session providers so deleted Flo history or Partner state cannot linger.
+    ref.read(onboardingProvider.notifier).reset();
+    ref.invalidate(partnerOwnerProvider);
+    ref.invalidate(partnerViewerProvider);
+    ref.invalidate(updateProvider);
+    ref.read(tabProvider.notifier).go(AppTab.today);
     state = const SessionState(phase: SessionPhase.setup);
   }
 
@@ -391,6 +521,20 @@ class SessionNotifier extends Notifier<SessionState> {
   Future<void> setDecoyPin(String pin) async {
     await _vault.setDecoyPin(pin);
     state = state.copyWith(hasDecoy: true, toast: 'Decoy PIN saved');
+    await _syncReminders();
+  }
+
+  /// Removes the decoy PIN and deletes `laine_decoy.db`. Only possible inside the real vault.
+  Future<void> removeDecoyPin() async {
+    await _vault.removeDecoyPin();
+    state = state.copyWith(hasDecoy: false, toast: 'Decoy PIN removed');
+    await _syncReminders();
+  }
+
+  /// Changes the real vault PIN (re-wraps DEK without touching DB data).
+  Future<void> changeRealPin({required String currentPin, required String newPin}) async {
+    await _vault.changeRealPin(currentPin: currentPin, newPin: newPin);
+    state = state.copyWith(pinLength: newPin.length, toast: 'PIN updated');
   }
 
   /// Active cipher of the open vault, for the privacy monitor.
@@ -507,6 +651,10 @@ class TodayModel {
     ));
     final skipped = p.skipped.map((g) => g.key).toSet();
     final lens = gapsFrom(s.starts).gaps.where((g) => !skipped.contains(g.key)).map((g) => g.len).toList();
+    // Compute months since last period prior to any recent (<=30d) bleed so postmenopausal
+    // bleeding (12+ months without a period followed by a new bleed) triggers the pmb alert.
+    final priorStarts = s.starts.where((d) => today - d > 30).toList();
+    final monthsWithoutPeriod = priorStarts.isEmpty ? 0 : ((today - priorStarts.last) / 30.4375).floor();
     final flags = redFlags(RulesInput(
       today: today,
       mode: s.mode,
@@ -516,6 +664,7 @@ class TodayModel {
       fertile: p.fertile,
       prediction: p,
       cycleLengths: lens,
+      monthsSinceLastPeriod: monthsWithoutPeriod,
     ));
     final pm = pmddSummary(s.logs.values.toList(), s.starts, p.typical);
     return TodayModel._(s, today, p, flags, lens, pm);

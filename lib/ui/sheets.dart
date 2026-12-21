@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -326,21 +327,23 @@ class _MoreView extends ConsumerWidget {
             showPrenatalSheet(context, pregnancyWeek(lmp, today));
           },
         ),
-      const SizedBox(height: 20),
-      SectionLabel('Sample history'),
-      Text('Replaces cycle data in this space with six steady sample cycles, to see predictions in action.',
-          style: TextStyle(fontSize: 13, color: c.mute)),
-      const SizedBox(height: 8),
-      LinkRow(
-        icon: Icons.insights_outlined,
-        tone: Tone.peach,
-        title: 'Load sample history',
-        sub: 'Six cycles from 27 to 31 days',
-        onTap: () {
-          notifier.loadSampleHistory();
-          Navigator.of(context).pop();
-        },
-      ),
+      if (kDebugMode) ...[
+        const SizedBox(height: 20),
+        SectionLabel('Sample history (debug only)'),
+        Text('Replaces cycle data in this space with six steady sample cycles, to see predictions in action.',
+            style: TextStyle(fontSize: 13, color: c.mute)),
+        const SizedBox(height: 8),
+        LinkRow(
+          icon: Icons.insights_outlined,
+          tone: Tone.peach,
+          title: 'Load sample history',
+          sub: 'Six cycles from 27 to 31 days',
+          onTap: () {
+            notifier.loadSampleHistory();
+            Navigator.of(context).pop();
+          },
+        ),
+      ],
       const SizedBox(height: 12),
       LinkRow(
         icon: Icons.lock_outline,
@@ -363,7 +366,7 @@ Future<bool?> confirmDeleteEverything(BuildContext context) => showLaineSheet<bo
         final c = ctx.laine;
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-            'This permanently erases every entry on this phone, including any decoy space, and removes your PINs and encryption keys. It cannot be undone.',
+            'This permanently erases all entries and encryption keys stored on this phone. It cannot be undone.',
             style: TextStyle(fontSize: 15, height: 1.45, color: c.ink),
           ),
           const SizedBox(height: 16),

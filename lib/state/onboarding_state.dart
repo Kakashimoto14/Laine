@@ -67,7 +67,10 @@ class OnboardingNotifier extends Notifier<OnboardingState> {
   void setBiometric(bool on) => state = state.copyWith(biometric: on);
 
   Future<void> choosePartner(bool on) async {
-    state = state.copyWith(partnerOnly: on, step: OnboardingStep.welcome);
+    state = state.copyWith(partnerOnly: on, step: on ? OnboardingStep.pin : OnboardingStep.welcome);
     await ref.read(appPrefsProvider).setPartnerOnly(on);
   }
+
+  /// Clears in-memory onboarding choices (including any imported Flo history) on "Delete everything".
+  void reset() => state = const OnboardingState();
 }

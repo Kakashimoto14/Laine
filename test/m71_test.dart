@@ -199,7 +199,7 @@ void main() {
   group('Library content integrity (v0.7.1)', () {
     final lib = AskLibrary.fromJson(File(libraryAssetPath).readAsStringSync());
     test('Every article has sources, a check date and no claim of clinical review', () {
-      expect(lib.articles, hasLength(47));
+      expect(lib.articles, hasLength(49));
       for (final a in lib.articles) {
         expect(a.sources, isNotEmpty, reason: a.id);
         expect(a.checked, isNotNull, reason: a.id);

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +19,8 @@ List<Flag> flagsOn(TodayModel m, int day) {
   if (day == m.today) return m.flags;
   final s = m.snapshot;
   final p = m.prediction;
+  final pastStarts = [for (final x in s.starts) if (x <= day) x];
+  final monthsSinceLast = pastStarts.isEmpty ? 0 : math.max(0, (day - pastStarts.last) ~/ 30);
   return redFlags(RulesInput(
     today: day,
     mode: s.mode,
@@ -26,6 +30,7 @@ List<Flag> flagsOn(TodayModel m, int day) {
     fertile: p.fertile,
     prediction: p,
     cycleLengths: m.cycleLengths,
+    monthsSinceLastPeriod: monthsSinceLast,
   ));
 }
 

@@ -2,6 +2,13 @@
 
 The in-app updater shows the section for the version being installed (one line per item).
 
+## v0.7.2
+- Stronger vault encryption: 6-digit default PIN wraps your database key (existing 4-digit PINs upgrade automatically), plus Change PIN and Remove decoy PIN.
+- Harder-to-bypass PIN lockout (uptime-based), screenshot blocking option, and decoy wipe that never touches your real vault.
+- Upgraded Partner Mode: 128-bit invite code, automatic room key rotation, rollback protection, and PIN lock on partner-only phones.
+- Clinical safety fixes: urgent pregnancy bleeding alert, safer pregnancy tips, expanded English/Taglish crisis detection, and Miscarriage + Ectopic pregnancy library articles (49 total).
+- Clearer library badges (no verified checkmark on unreviewed drafts) and full CI visual + emulator checks before releases.
+
 ## v0.7.1
 - Fixes from real-phone testing: estimated period days, greetings, even tiles.
 - Long-press a symptom to add details.
@@ -11,7 +18,7 @@ The in-app updater shows the section for the version being installed (one line p
 
 ## v0.7.0
 - Rate symptoms, add when and a note, and see each symptom's history.
-- Condition diaries for PMOS, endometriosis, fibroids, PMDD and perimenopause.
+- Condition diaries for PMOS (PCOS), endometriosis, fibroids, PMDD and perimenopause.
 - Laine has new moods and reacts to what you do.
 - Ask understands typos and Filipino verb forms.
 - A calmer Today, library and calendar.

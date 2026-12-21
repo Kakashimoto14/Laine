@@ -32,25 +32,35 @@ String formatDuration(Duration d) {
 
 /// Durations, intervals and the 5-1-1 check over the last hour of timed contractions.
 ContractionStats contractionStats(List<Contraction> all, {DateTime? now}) {
-  final done = all.where((c) => c.end != null).toList()..sort((a, b) => a.start.compareTo(b.start));
+  final done = all.where((c) => c.end != null && !c.end!.isBefore(c.start)).toList()..sort((a, b) => a.start.compareTo(b.start));
+  const defaultGuidance =
+      'Call your hospital or midwife when contractions come about 5 minutes apart, last about 1 minute, for 1 hour (5-1-1). Call right away if your water breaks, you bleed, or the baby moves less.';
   if (done.isEmpty) {
     return const ContractionStats(count: 0, meets511: false, guidance: 'Tap Start when a contraction begins and Stop when it ends.');
   }
-  final last = done.last.start;
-  final hour = done.where((c) => last.difference(c.start) <= const Duration(minutes: 60)).toList();
+  final anchor = now ?? done.last.start;
+  final hour = done.where((c) {
+    final diff = anchor.difference(c.start);
+    return !diff.isNegative && diff <= const Duration(minutes: 60);
+  }).toList();
+  if (hour.isEmpty) {
+    return ContractionStats(count: done.length, meets511: false, guidance: defaultGuidance);
+  }
   final durations = [for (final c in hour) c.duration!];
   final intervals = [for (var i = 1; i < hour.length; i++) hour[i].start.difference(hour[i - 1].start)];
   Duration avg(List<Duration> xs) => Duration(milliseconds: xs.fold<int>(0, (a, d) => a + d.inMilliseconds) ~/ xs.length);
   final avgD = avg(durations);
   final avgI = intervals.isEmpty ? null : avg(intervals);
   final span = hour.last.start.difference(hour.first.start);
+  final consistentIntervals = intervals.length >= 6 && intervals.every((d) => d <= const Duration(minutes: 7));
   final meets = avgI != null &&
+      consistentIntervals &&
       avgI <= const Duration(minutes: 5, seconds: 30) &&
       avgD >= const Duration(seconds: 50) &&
       span >= const Duration(minutes: 55);
   final guidance = meets
       ? 'Your contractions match 5-1-1: about 5 minutes apart, about 1 minute long, for an hour. Call your hospital or midwife now.'
-      : 'Call your hospital or midwife when contractions come about 5 minutes apart, last about 1 minute, for 1 hour (5-1-1). Call right away if your water breaks, you bleed, or the baby moves less.';
+      : defaultGuidance;
   return ContractionStats(count: done.length, avgDuration: avgD, avgInterval: avgI, meets511: meets, guidance: guidance);
 }
 

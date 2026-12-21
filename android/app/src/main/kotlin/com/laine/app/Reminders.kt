@@ -49,6 +49,16 @@ object Reminders {
         rescheduleAll(context)
     }
 
+    /** Clears every scheduled alarm (including Partner id 4), prefs, and posted notifications. */
+    fun clearAll(context: Context) {
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        if (alarms != null) {
+            for (id in IDS) alarms.cancel(pending(context, id))
+        }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        NotificationManagerCompat.from(context).cancelAll()
+    }
+
     private fun read(context: Context, key: String): JSONArray =
         try {
             JSONArray(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, "[]"))

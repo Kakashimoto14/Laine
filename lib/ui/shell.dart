@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/vault_service.dart' show VaultKind;
 import '../engine/copy.dart';
 import '../engine/dates.dart';
 import '../state/partner_state.dart';
@@ -29,16 +30,22 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   void initState() {
     super.initState();
-    // A quiet update check after unlock (at most every 12 hours). Never blocks the UI.
-    Future.microtask(() => ref.read(updateProvider.notifier).autoCheck());
-    Future.microtask(() => ref.read(partnerOwnerProvider.notifier).retryPendingRevoke());
+    // Never send network calls (update check or pending Partner revoke) from a decoy session.
+    Future.microtask(() {
+      if (!mounted) return;
+      if (ref.read(sessionProvider).kind != VaultKind.real) return;
+      ref.read(updateProvider.notifier).autoCheck();
+      ref.read(partnerOwnerProvider.notifier).retryPendingRevoke();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
-    // Keeps Partner Mode alive while unlocked, so changes sync as they happen.
-    ref.watch(partnerOwnerProvider.select((s) => s.linked));
+    // Keeps Partner Mode alive while unlocked in the real vault, so changes sync as they happen.
+    if (ref.watch(sessionProvider.select((s) => s.kind)) == VaultKind.real) {
+      ref.watch(partnerOwnerProvider.select((s) => s.linked));
+    }
     final tab = ref.watch(tabProvider);
     final mode = ref.watch(sessionProvider.select((s) => s.snapshot?.mode));
     ref.listen(sessionProvider.select((s) => s.toastSeq), (_, _) {
@@ -60,7 +67,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           Expanded(
             child: IndexedStack(
               index: tab.index,
-              children: const [TodayTab(), CalendarTab(), InsightsTab(), YouTab()],
+              children: [
+                TickerMode(enabled: tab == AppTab.today, child: const TodayTab()),
+                TickerMode(enabled: tab == AppTab.calendar, child: const CalendarTab()),
+                TickerMode(enabled: tab == AppTab.insights, child: const InsightsTab()),
+                TickerMode(enabled: tab == AppTab.you, child: const YouTab()),
+              ],
             ),
           ),
         ]),

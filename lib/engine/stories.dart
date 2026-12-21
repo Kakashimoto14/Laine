@@ -99,7 +99,7 @@ const _lossDeck = StoryDeck('stage', 'Healing', Tone.mauve, 'heart', [
   StorySlide('Go gently', 'Grief after a loss is real. There is no timeline for how you should feel.'),
   StorySlide('Your body', 'Bleeding and cramps can last 1 to 2 weeks. Fever, strong pain or heavy bleeding need care.'),
   StorySlide('You are not alone', 'Talking to someone you trust, your doctor or a support group can help.'),
-], askQuery: 'pregnancy loss');
+], askQuery: 'miscarriage pregnancy loss');
 
 const _selfCareDeck = StoryDeck('care', 'Sleep & cycle', Tone.mauve, 'sleep', [
   StorySlide('Sleep and hormones', 'Progesterone can make you sleepy, and falling hormones can disturb sleep.'),
@@ -123,8 +123,11 @@ List<StoryDeck> storyDecksFor({required LifeMode mode, UiPhase? phase, Iterable<
   } else if (mode == LifeMode.postpartum) {
     out.add(_postpartumDeck);
   }
-  if (mode != LifeMode.pregnant && phase != null) out.add(_phaseDecks[phase]!);
+  final allowPhase = !lossSupport && mode != LifeMode.pregnant && phase != null && !(mode == LifeMode.teen && phase == UiPhase.fertile);
+  if (allowPhase) out.add(_phaseDecks[phase]!);
   for (final s in recentSymptoms) {
+    // Never show NSAID-referencing Cramps deck during pregnancy.
+    if (mode == LifeMode.pregnant && s == 'Cramps') continue;
     final d = _symptomDecks[s];
     if (d != null) {
       out.add(d);

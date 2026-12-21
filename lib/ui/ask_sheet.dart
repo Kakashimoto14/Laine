@@ -145,6 +145,8 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
   SpeechTrack? _speech;
   Timer? _listenTimer;
   Timer? _thinkTimer;
+  bool _greeted = false;
+  bool _queryHandled = false;
 
   void _onReveal() {
     final t = _speech;
@@ -215,13 +217,18 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
 
   List<LibraryArticle> get _library => ref.read(askLibraryProvider).value?.articles ?? const [];
 
-  void _greet() {
-    if (_msgs.isNotEmpty) return;
+  void _greet(bool libraryReady) {
     final ctx = _context();
-    _msgs.add(_Msg.bot(chatGreeting(ctx), options: starterTopics(ctx), starter: true));
     final q = widget.query?.trim();
-    if (q != null && q.isNotEmpty) {
-      _msgs.add(_Msg.user(q));
+    if (!_greeted) {
+      _greeted = true;
+      _msgs.add(_Msg.bot(chatGreeting(ctx), options: starterTopics(ctx), starter: true));
+      if (q != null && q.isNotEmpty) {
+        _msgs.add(_Msg.user(q));
+      }
+    }
+    if (!_queryHandled && q != null && q.isNotEmpty && (libraryReady || isCrisisQuestion(q))) {
+      _queryHandled = true;
       final r = replyTo(q, _library, ctx);
       final n = r.node;
       final byId = {for (final a in _library) a.id: a};
@@ -235,6 +242,7 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
         filipino: looksFilipino(q),
         nodeId: n.id,
       ));
+      if (n.crisis || n.urgent) _bot.state = BotState.concerned;
     }
   }
 
@@ -333,14 +341,14 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
   Widget build(BuildContext context) {
     final c = context.laine;
     final lib = ref.watch(askLibraryProvider);
-    _greet();
+    _greet(lib.hasValue);
     final lastBot = _msgs.lastIndexWhere((m) => !m.user);
 
     return Column(children: [
       SheetHeader(
         title: 'Ask Laine',
         leading: Row(children: [
-          LaineCompanion(key: const ValueKey('chat-companion'), mood: CompanionMood.curious, size: 56, controller: _bot, onTap: () => _bot.react(BotReaction.cheer)),
+          LaineCompanion(key: const ValueKey('chat-companion'), mood: CompanionMood.curious, size: 56, controller: _bot),
           const SizedBox(width: 8),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -41,7 +41,7 @@ final privacyStatusProvider = FutureProvider.autoDispose<PrivacyStatus>((ref) as
 });
 
 const Map<String, String> _conditions = {
-  'PCOS': 'pcos',
+  'PMOS (PCOS)': 'pcos',
   'Endometriosis': 'endo',
   'Fibroids': 'fibroids',
   'PMDD': 'pmdd',
@@ -130,7 +130,7 @@ class YouTab extends ConsumerWidget {
         icon: Icons.shield_outlined,
         tone: Tone.sage,
         title: 'Privacy, Vault & Disguise',
-        sub: 'PIN, decoy, fingerprint, privacy monitor',
+        sub: real ? 'PIN, decoy, fingerprint, privacy monitor' : 'PIN, disguise, privacy monitor',
         onTap: () => openYouSection(context, YouSection.privacy),
       ),
       _GroupRow(
@@ -273,7 +273,7 @@ class YouSectionScreen extends ConsumerWidget {
                     if (snap.conditions.contains('pcos'))
                       Padding(
                         padding: const EdgeInsets.only(top: 10),
-                        child: Text('With PCOS on, predictions use a wider range, because cycles can vary more.',
+                        child: Text('With PMOS (PCOS) on, predictions use a wider range, because cycles can vary more.',
                             style: TextStyle(fontSize: 13, color: c.mute)),
                       ),
                   ]),
@@ -303,7 +303,6 @@ class YouSectionScreen extends ConsumerWidget {
                       onPressed: () async {
                         final ok = await confirmDeleteEverything(context);
                         if (ok != true) return;
-                        if (real) await ref.read(partnerOwnerProvider.notifier).disconnect();
                         await notifier.deleteEverything();
                       },
                     ),
@@ -367,7 +366,7 @@ class _DiscretionCard extends ConsumerWidget {
         const CardTitle('Discretion', icon: Icons.visibility_off_outlined),
         LaineSwitchRow(
           label: 'Neutral notifications',
-          hint: 'Lock screen shows: “${snap.neutralNotifications ? '$neutralTitle · $neutralBody' : 'Pill reminder · Time for your pill'}”',
+          hint: 'Lock screen shows: “${snap.neutralNotifications || (real && session.hasDecoy) ? '$neutralTitle · $neutralBody' : 'Pill reminder · Time for your pill'}”',
           value: snap.neutralNotifications,
           onChanged: notifier.setNeutralNotifications,
         ),
@@ -380,9 +379,17 @@ class _DiscretionCard extends ConsumerWidget {
         ),
         if (real)
           LaineSwitchRow(
+            key: const ValueKey('block-screenshots-switch'),
+            label: 'Block all screenshots',
+            hint: 'Blocks screenshots and screen recording everywhere in Laine. PIN and recovery screens are always blocked.',
+            value: session.blockScreenshots,
+            onChanged: notifier.setBlockScreenshots,
+          ),
+        if (real)
+          LaineSwitchRow(
             key: const ValueKey('biometric-switch'),
             label: 'Fingerprint or face unlock',
-            hint: 'Opens your space only. Your PIN keypad is always one tap away.',
+            hint: 'Opens your real vault only. Turn off if you may be asked to unlock under pressure.',
             value: session.biometric,
             onChanged: notifier.setBiometric,
           ),
@@ -396,10 +403,18 @@ class _DiscretionCard extends ConsumerWidget {
         if (real) ...[
           const SizedBox(height: 4),
           LinkRow(
+            key: const ValueKey('change-pin-row'),
+            icon: Icons.password_outlined,
+            tone: Tone.sage,
+            title: 'Change PIN',
+            sub: 'Update your ${session.pinLength}-digit PIN or switch between 4 and 6 digits',
+            onTap: () => showChangePinSheet(context),
+          ),
+          LinkRow(
             key: const ValueKey('decoy-row'),
             icon: Icons.vpn_key_outlined,
             tone: Tone.mauve,
-            title: session.hasDecoy ? 'Change decoy PIN' : 'Set a decoy PIN',
+            title: session.hasDecoy ? 'Manage decoy PIN' : 'Set a decoy PIN',
             sub: 'Opens a separate, empty space. Your real entries are never opened.',
             onTap: () => showDecoyPinSheet(context),
           ),
@@ -616,6 +631,20 @@ class _PhraseView extends ConsumerStatefulWidget {
 
 class _PhraseViewState extends ConsumerState<_PhraseView> {
   String? _status;
+  bool _restoreSecure = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreSecure = ref.read(sessionProvider).blockScreenshots;
+    setScreenSecure(true);
+  }
+
+  @override
+  void dispose() {
+    setScreenSecure(_restoreSecure);
+    super.dispose();
+  }
 
   Future<void> _save() async {
     ref.read(sessionProvider.notifier).pauseAutoLock();
@@ -686,20 +715,25 @@ class _RestoreViewState extends ConsumerState<_RestoreView> {
   Future<void> _go() async {
     if (_busy) return;
     final nav = Navigator.of(context);
-    final words = await ref.read(wordlistProvider.future);
-    if (!mounted) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
+      final words = await ref.read(wordlistProvider.future);
       await ref.read(sessionProvider.notifier).restoreBackup(widget.bytes, normalizePhrase(_words.text), words);
-      nav.pop();
+      if (mounted) nav.pop();
     } on BackupException catch (e) {
       if (!mounted) return;
       setState(() {
         _busy = false;
         _error = e.message;
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'Could not restore this backup right now. Your current data was not changed.';
       });
     }
   }
@@ -731,7 +765,7 @@ class _RestoreViewState extends ConsumerState<_RestoreView> {
         ),
       ),
       const SizedBox(height: 10),
-      Text('Restoring replaces everything in your space with the backup. Your decoy space is not affected.',
+      Text('Restoring replaces everything in your space with the backup and disconnects any active Partner link. Your decoy space is not affected.',
           style: TextStyle(fontSize: 13, color: c.mute)),
       if (_error != null) ...[
         const SizedBox(height: 10),
@@ -917,7 +951,7 @@ Future<void> showPrivacyNotice(BuildContext context) => showLaineSheet<void>(
     );
 
 // ---------------------------------------------------------------------------
-// Decoy PIN
+// Decoy PIN & Change PIN
 // ---------------------------------------------------------------------------
 
 Future<void> showDecoyPinSheet(BuildContext context) =>
@@ -936,14 +970,30 @@ class _DecoyPinViewState extends ConsumerState<_DecoyPinView> {
   String? _error;
   int _shakes = 0;
   bool _busy = false;
+  bool _restoreSecure = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreSecure = ref.read(sessionProvider).blockScreenshots;
+    setScreenSecure(true);
+  }
+
+  @override
+  void dispose() {
+    setScreenSecure(_restoreSecure);
+    super.dispose();
+  }
 
   Future<void> _digit(String d) async {
-    if (_busy || _pin.length >= 4) return;
+    final targetLen = ref.read(sessionProvider).pinLength;
+    if (_busy || _pin.length >= targetLen) return;
+    HapticFeedback.selectionClick();
     setState(() {
       _pin += d;
       _error = null;
     });
-    if (_pin.length < 4) return;
+    if (_pin.length < targetLen) return;
     final pin = _pin;
     if (_first == null) {
       setState(() {
@@ -953,6 +1003,7 @@ class _DecoyPinViewState extends ConsumerState<_DecoyPinView> {
       return;
     }
     if (pin != _first) {
+      HapticFeedback.mediumImpact();
       setState(() {
         _first = null;
         _pin = '';
@@ -965,9 +1016,10 @@ class _DecoyPinViewState extends ConsumerState<_DecoyPinView> {
     final nav = Navigator.of(context);
     try {
       await ref.read(sessionProvider.notifier).setDecoyPin(pin);
-      nav.pop();
+      if (mounted) nav.pop();
     } on PinSetupError catch (e) {
       if (!mounted) return;
+      HapticFeedback.mediumImpact();
       setState(() {
         _busy = false;
         _first = null;
@@ -975,26 +1027,259 @@ class _DecoyPinViewState extends ConsumerState<_DecoyPinView> {
         _error = e.message;
         _shakes++;
       });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _first = null;
+        _pin = '';
+        _error = 'Could not save decoy PIN right now. Please try again.';
+        _shakes++;
+      });
+    }
+  }
+
+  Future<void> _remove() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final nav = Navigator.of(context);
+    try {
+      await ref.read(sessionProvider.notifier).removeDecoyPin();
+      if (mounted) nav.pop();
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'Could not remove decoy PIN right now.';
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
+    final session = ref.watch(sessionProvider);
+    final len = session.pinLength;
     return Column(children: [
+      if (session.biometric) ...[
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: c.roseTint,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: c.rose),
+          ),
+          child: Text(
+            'Fingerprint or face unlock always opens your real vault — turn it off if you may be asked to unlock under pressure.',
+            style: TextStyle(fontSize: 13.5, height: 1.4, color: c.roseInk),
+          ),
+        ),
+      ],
       Text(
-        _first == null ? 'Choose a 4-digit decoy PIN, different from your PIN.' : 'Enter the decoy PIN again.',
+        _first == null ? 'Choose a $len-digit decoy PIN, different from your PIN.' : 'Enter the decoy PIN again.',
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 15, color: c.ink),
       ),
-      PinDots(key: ValueKey(_shakes), filled: _pin.length, total: 4, shake: _shakes > 0),
-      PinKeypad(onDigit: _digit, onBackspace: () => setState(() => _pin = _pin.isEmpty ? '' : _pin.substring(0, _pin.length - 1))),
+      PinDots(key: ValueKey('$_shakes-$len'), filled: _pin.length, total: len, shake: _shakes > 0),
+      Opacity(
+        opacity: _busy ? 0.5 : 1,
+        child: PinKeypad(
+          onDigit: _digit,
+          onBackspace: () {
+            if (_busy || _pin.isEmpty) return;
+            setState(() => _pin = _pin.substring(0, _pin.length - 1));
+          },
+        ),
+      ),
       const SizedBox(height: 12),
       Semantics(
         liveRegion: true,
-        child: Text(_error ?? 'The decoy space starts empty. Changing this PIN erases what was in it.',
-            textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: _error == null ? c.mute : c.roseInk)),
+        child: Text(
+          _error ?? 'The decoy space starts empty. Changing this PIN erases what was in it.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 13.5, color: _error == null ? c.mute : c.roseInk),
+        ),
+      ),
+      if (session.hasDecoy) ...[
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: PillButton(
+            key: const ValueKey('remove-decoy-pin'),
+            label: 'Remove decoy PIN',
+            kind: PillKind.line,
+            onPressed: _busy ? null : _remove,
+          ),
+        ),
+      ],
+    ]);
+  }
+}
+
+Future<void> showChangePinSheet(BuildContext context) =>
+    showLaineSheet<void>(context, title: 'Change PIN', builder: (_) => const _ChangePinView());
+
+enum _ChangeStep { currentPin, newPin, confirmNew }
+
+class _ChangePinView extends ConsumerStatefulWidget {
+  const _ChangePinView();
+
+  @override
+  ConsumerState<_ChangePinView> createState() => _ChangePinViewState();
+}
+
+class _ChangePinViewState extends ConsumerState<_ChangePinView> {
+  _ChangeStep _step = _ChangeStep.currentPin;
+  int _newLen = 6;
+  String _pin = '';
+  String? _currentPin;
+  String? _firstNew;
+  String? _error;
+  int _shakes = 0;
+  bool _busy = false;
+  bool _restoreSecure = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = ref.read(sessionProvider);
+    _restoreSecure = s.blockScreenshots;
+    _newLen = s.pinLength;
+    setScreenSecure(true);
+  }
+
+  @override
+  void dispose() {
+    setScreenSecure(_restoreSecure);
+    super.dispose();
+  }
+
+  int get _targetLen => _step == _ChangeStep.currentPin ? ref.read(sessionProvider).pinLength : _newLen;
+
+  Future<void> _digit(String d) async {
+    final len = _targetLen;
+    if (_busy || _pin.length >= len) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _pin += d;
+      _error = null;
+    });
+    if (_pin.length < len) return;
+    final pin = _pin;
+    switch (_step) {
+      case _ChangeStep.currentPin:
+        setState(() {
+          _currentPin = pin;
+          _pin = '';
+          _step = _ChangeStep.newPin;
+        });
+      case _ChangeStep.newPin:
+        setState(() {
+          _firstNew = pin;
+          _pin = '';
+          _step = _ChangeStep.confirmNew;
+        });
+      case _ChangeStep.confirmNew:
+        if (pin != _firstNew) {
+          HapticFeedback.mediumImpact();
+          setState(() {
+            _firstNew = null;
+            _pin = '';
+            _step = _ChangeStep.newPin;
+            _error = "Those new PINs didn't match. Try again.";
+            _shakes++;
+          });
+          return;
+        }
+        setState(() => _busy = true);
+        final nav = Navigator.of(context);
+        try {
+          await ref.read(sessionProvider.notifier).changeRealPin(currentPin: _currentPin!, newPin: pin);
+          if (mounted) nav.pop();
+        } on PinSetupError catch (e) {
+          if (!mounted) return;
+          HapticFeedback.mediumImpact();
+          setState(() {
+            _busy = false;
+            _pin = '';
+            _firstNew = null;
+            _currentPin = null;
+            _step = _ChangeStep.currentPin;
+            _error = e.message;
+            _shakes++;
+          });
+        } on Object {
+          if (!mounted) return;
+          setState(() {
+            _busy = false;
+            _pin = '';
+            _firstNew = null;
+            _currentPin = null;
+            _step = _ChangeStep.currentPin;
+            _error = 'Could not update your PIN right now. Please try again.';
+            _shakes++;
+          });
+        }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    final len = _targetLen;
+    final prompt = switch (_step) {
+      _ChangeStep.currentPin => 'Enter your current $len-digit PIN',
+      _ChangeStep.newPin => 'Choose a new $_newLen-digit PIN',
+      _ChangeStep.confirmNew => 'Enter your new PIN once more',
+    };
+    return Column(children: [
+      Text(prompt, textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: c.ink)),
+      if (_step == _ChangeStep.newPin && !_busy) ...[
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, children: [
+          LaineChip(
+            key: const ValueKey('change-pin-len-6'),
+            label: '6 digits (recommended)',
+            on: _newLen == 6,
+            onTap: () => setState(() {
+              _newLen = 6;
+              _pin = '';
+            }),
+          ),
+          LaineChip(
+            key: const ValueKey('change-pin-len-4'),
+            label: '4 digits',
+            on: _newLen == 4,
+            onTap: () => setState(() {
+              _newLen = 4;
+              _pin = '';
+            }),
+          ),
+        ]),
+      ],
+      PinDots(key: ValueKey('$_shakes-$len-$_step'), filled: _pin.length, total: len, shake: _shakes > 0),
+      Opacity(
+        opacity: _busy ? 0.5 : 1,
+        child: PinKeypad(
+          onDigit: _digit,
+          onBackspace: () {
+            if (_busy || _pin.isEmpty) return;
+            setState(() => _pin = _pin.substring(0, _pin.length - 1));
+          },
+        ),
+      ),
+      const SizedBox(height: 12),
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          _error ?? 'Your entries stay untouched. Only the PIN key wrapping changes.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 13.5, color: _error == null ? c.mute : c.roseInk),
+        ),
       ),
     ]);
   }
 }
+

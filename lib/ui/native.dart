@@ -153,12 +153,12 @@ Future<bool> biometricAvailable() async {
   }
 }
 
-/// Wraps the real vault key behind a biometric check. Returns (iv, ciphertext) or null if cancelled.
-Future<(String, String)?> biometricEnroll(String keyHex) async {
+/// Wraps the real vault key behind a biometric check. Returns (iv, ciphertext, alias) or null if cancelled.
+Future<(String, String, String?)?> biometricEnroll(String keyHex) async {
   try {
     final m = await _native.invokeMapMethod<String, Object?>('bioEnroll', keyHex);
     if (m == null) return null;
-    return (m['iv'] as String, m['ct'] as String);
+    return (m['iv'] as String, m['ct'] as String, m['alias'] as String?);
   } on MissingPluginException {
     return null;
   } on PlatformException {
@@ -166,17 +166,23 @@ Future<(String, String)?> biometricEnroll(String keyHex) async {
   }
 }
 
-enum BioUnlockError { cancelled, invalidated, failed }
+enum BioUnlockError { cancelled, invalidated, lockout, unavailable, failed }
 
 /// Unwraps the real vault key after a biometric check.
-Future<(String?, BioUnlockError?)> biometricUnlock(String iv, String ct) async {
+Future<(String?, BioUnlockError?)> biometricUnlock(String iv, String ct, {String? alias}) async {
   try {
-    final key = await _native.invokeMethod<String>('bioUnlock', {'iv': iv, 'ct': ct});
+    final key = await _native.invokeMethod<String>('bioUnlock', {'iv': iv, 'ct': ct, 'alias': ?alias});
     return key == null ? (null, BioUnlockError.cancelled) : (key, null);
   } on MissingPluginException {
     return (null, BioUnlockError.failed);
   } on PlatformException catch (e) {
-    return (null, e.code == 'invalidated' ? BioUnlockError.invalidated : BioUnlockError.failed);
+    final err = switch (e.code) {
+      'invalidated' => BioUnlockError.invalidated,
+      'lockout' => BioUnlockError.lockout,
+      'unavailable' => BioUnlockError.unavailable,
+      _ => BioUnlockError.failed,
+    };
+    return (null, err);
   }
 }
 
@@ -187,6 +193,30 @@ Future<void> biometricClear() async {
     // Not on Android.
   } on PlatformException {
     // Nothing to clear.
+  }
+}
+
+/// Monotonic uptime and boot count (used to make PIN lockout immune to wall-clock jumps).
+Future<({int uptimeMs, int bootCount})?> uptimeInfo() async {
+  try {
+    final m = await _native.invokeMapMethod<String, Object?>('uptimeInfo');
+    if (m == null) return null;
+    return (uptimeMs: (m['uptimeMs'] as num).toInt(), bootCount: (m['bootCount'] as num).toInt());
+  } on MissingPluginException {
+    return null;
+  } on PlatformException {
+    return null;
+  }
+}
+
+/// Toggles FLAG_SECURE on Android (always active on Android 12 and below).
+Future<void> setScreenSecure(bool on) async {
+  try {
+    await _native.invokeMethod<void>('setScreenSecure', on);
+  } on MissingPluginException {
+    // Not on Android.
+  } on PlatformException {
+    // Ignore.
   }
 }
 
@@ -229,5 +259,17 @@ Future<void> clearExports() async {
     // Not on Android.
   } on PlatformException {
     // Nothing to delete.
+  }
+}
+
+/// Wipes cached reports, cached update APKs, all scheduled reminders/prefs (including Partner),
+/// posted notifications, and clipboard on "Delete everything".
+Future<void> clearAllLocalArtifacts() async {
+  try {
+    await _native.invokeMethod<void>('clearAllLocalArtifacts');
+  } on MissingPluginException {
+    // Not on Android.
+  } on PlatformException {
+    // Best-effort cleanup.
   }
 }

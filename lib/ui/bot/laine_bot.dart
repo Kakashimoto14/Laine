@@ -65,6 +65,9 @@ class LaineBotState extends State<LaineBot> with SingleTickerProviderStateMixin 
   /// The pose currently shown (for tests and diagnostics).
   List<double> get pose => _pose.value;
 
+  /// The most recent reaction triggered on this bot (for tests and diagnostics).
+  BotReaction? get activeReaction => _react;
+
   /// Whether the animation ticker is running.
   bool get animating => _ticker.isActive;
 

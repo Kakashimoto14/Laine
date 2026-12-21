@@ -1,8 +1,8 @@
 /// Zero-knowledge crypto for Partner Mode. The relay only ever stores:
-///  - a pairing: SHA-256 of the 6-digit code (lookup) and a handshake sealed with a key derived
-///    from the code (PBKDF2-HMAC-SHA256), deleted on claim, after 10 minutes, or after 5 failed
-///    claims;
-///  - a room: a random UUID, one AES-256-GCM ciphertext and nonce, and SHA-256 of the write token.
+///  - a pairing: HMAC-SHA256 of the 128-bit invite secret (lookup) and a handshake sealed with
+///    an HKDF-SHA256 key derived from that secret, deleted on claim or after 10 minutes;
+///  - a room: a random UUID, one AES-256-GCM ciphertext and nonce (carrying a monotonic sequence
+///    number inside the authenticated payload), and SHA-256 of the write token.
 /// Cycle dates, symptoms, moods and names never leave the phone in plaintext.
 library;
 
@@ -15,9 +15,12 @@ import 'package:crypto/crypto.dart' as crypto;
 import '../backup/backup_codec.dart' show aesGcm;
 import '../data/pin_hash.dart';
 
-const int pairingCodeLength = 6;
+/// 128-bit invite secret encoded as 26 Crockford Base32 characters.
+const int pairingSecretBytes = 16;
+const int pairingCodeLength = 26;
 const Duration pairingLifetime = Duration(minutes: 10);
-const int pairingKdfIterations = 150000;
+
+const String _crockford = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 class PartnerCryptoException implements Exception {
   const PartnerCryptoException(this.message);
@@ -26,23 +29,112 @@ class PartnerCryptoException implements Exception {
   String toString() => message;
 }
 
-/// A fresh, uniformly random 6-digit pairing code ("482915").
+/// Encodes 16 bytes (128 bits) to 26 Crockford Base32 characters.
+String _encodeCrockford128(Uint8List bytes) {
+  if (bytes.length != pairingSecretBytes) {
+    throw ArgumentError('Expected $pairingSecretBytes bytes');
+  }
+  final out = StringBuffer();
+  var buffer = 0;
+  var bits = 0;
+  for (final b in bytes) {
+    buffer = (buffer << 8) | b;
+    bits += 8;
+    while (bits >= 5) {
+      bits -= 5;
+      out.write(_crockford[(buffer >> bits) & 0x1f]);
+    }
+  }
+  if (bits > 0) {
+    out.write(_crockford[(buffer << (5 - bits)) & 0x1f]);
+  }
+  return out.toString();
+}
+
+/// Decodes a canonical 26-char Crockford Base32 string back to 16 bytes (128 bits).
+Uint8List? _decodeCrockford128(String canonical) {
+  if (canonical.length != pairingCodeLength) return null;
+  final out = Uint8List(pairingSecretBytes);
+  var outIdx = 0;
+  var buffer = 0;
+  var bits = 0;
+  for (var i = 0; i < canonical.length; i++) {
+    final v = _crockford.indexOf(canonical[i]);
+    if (v < 0) return null;
+    buffer = (buffer << 5) | v;
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      if (outIdx < pairingSecretBytes) {
+        out[outIdx++] = (buffer >> bits) & 0xff;
+      }
+    }
+  }
+  // 26 * 5 = 130 bits; trailing 2 padding bits must be zero.
+  if (outIdx != pairingSecretBytes || (buffer & ((1 << bits) - 1)) != 0) return null;
+  return out;
+}
+
+/// A fresh, uniformly random 128-bit pairing secret as 26 Crockford Base32 characters.
 String newPairingCode([Random? random]) {
-  final r = random ?? Random.secure();
-  return List.generate(pairingCodeLength, (_) => r.nextInt(10)).join();
+  final Uint8List b;
+  if (random == null) {
+    b = randomBytes(pairingSecretBytes);
+  } else {
+    b = Uint8List.fromList([for (var i = 0; i < pairingSecretBytes; i++) random.nextInt(256)]);
+  }
+  try {
+    return _encodeCrockford128(b);
+  } finally {
+    zeroBytes(b);
+  }
 }
 
-/// "482 915" for display.
-String formatPairingCode(String code) => code.length == 6 ? '${code.substring(0, 3)} ${code.substring(3)}' : code;
+/// Formats a 26-char invite code as `XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XX`.
+String formatPairingCode(String code) {
+  final c = normalizePairingCode(code) ?? code;
+  if (c.length != pairingCodeLength) return code;
+  final parts = <String>[];
+  for (var i = 0; i < c.length; i += 4) {
+    parts.add(c.substring(i, min(i + 4, c.length)));
+  }
+  return parts.join('-');
+}
 
-/// Digits only, or null if it is not a 6-digit code.
+/// Normalizes a pasted/typed Crockford Base32 invite code, or returns null if invalid.
+/// Tolerates spaces, hyphens, lowercase, and lookalikes (I/L → 1, O → 0).
 String? normalizePairingCode(String input) {
-  final d = input.replaceAll(RegExp(r'\D'), '');
-  return d.length == pairingCodeLength ? d : null;
+  final cleaned = input
+      .toUpperCase()
+      .replaceAll(RegExp(r'[\s\-_]'), '')
+      .replaceAll('I', '1')
+      .replaceAll('L', '1')
+      .replaceAll('O', '0');
+  if (cleaned.length != pairingCodeLength) return null;
+  final decoded = _decodeCrockford128(cleaned);
+  if (decoded == null) return null;
+  zeroBytes(decoded);
+  return cleaned;
 }
 
-/// What the relay looks a pairing up by. The code itself is never sent.
-String pairingLookup(String code) => crypto.sha256.convert(utf8.encode('laine-pair-lookup-v1:$code')).toString();
+Uint8List _secretBytesOrThrow(String code) {
+  final canonical = normalizePairingCode(code);
+  if (canonical == null) throw const PartnerCryptoException('That invite code is not valid.');
+  final bytes = _decodeCrockford128(canonical);
+  if (bytes == null) throw const PartnerCryptoException('That invite code is not valid.');
+  return bytes;
+}
+
+/// Keyed HMAC-SHA256 lookup token for the relay. The invite secret itself is never sent.
+String pairingLookup(String code) {
+  final secret = _secretBytesOrThrow(code);
+  try {
+    final mac = crypto.Hmac(crypto.sha256, secret).convert(utf8.encode('laine-pair-lookup-v2'));
+    return mac.toString();
+  } finally {
+    zeroBytes(secret);
+  }
+}
 
 /// SHA-256 of the write token, the only form of it the relay stores.
 String writeTokenHash(String tokenHex) => crypto.sha256.convert(fromHex(tokenHex)).toString();
@@ -80,33 +172,77 @@ class PartnerRoom {
 
 Uint8List _aad(String label) => Uint8List.fromList(utf8.encode(label));
 
-/// Seals the handshake (room id and room key) under the 6-digit code. Returns a base64 blob.
-String sealHandshake(PartnerRoom room, String code, {int iterations = pairingKdfIterations}) {
-  final salt = randomBytes(16);
-  final nonce = randomBytes(12);
-  final key = pbkdf2Sha256(utf8.encode(code), salt, iterations, 32);
-  final body = utf8.encode(jsonEncode({'v': 1, 'roomId': room.roomId, 'roomKey': room.roomKeyHex}));
-  final ct = aesGcm(true, key, nonce, _aad('laine-pair-v1'), Uint8List.fromList(body));
-  return base64Encode(utf8.encode(jsonEncode({
-    'v': 1,
-    'kdf': 'pbkdf2-hmac-sha256',
-    'iter': iterations,
-    'salt': toHex(salt),
-    'nonce': toHex(nonce),
-    'ct': base64Encode(ct),
-  })));
+/// HKDF-SHA256 (RFC 5869) single-block expand to 32 bytes.
+Uint8List _hkdfSha256(Uint8List ikm, Uint8List salt, String info) {
+  final prk = Uint8List.fromList(crypto.Hmac(crypto.sha256, salt).convert(ikm).bytes);
+  try {
+    final infoBytes = utf8.encode(info);
+    final input = Uint8List(infoBytes.length + 1)
+      ..setRange(0, infoBytes.length, infoBytes)
+      ..[infoBytes.length] = 0x01;
+    return Uint8List.fromList(crypto.Hmac(crypto.sha256, prk).convert(input).bytes);
+  } finally {
+    zeroBytes(prk);
+  }
 }
 
-/// Opens a handshake with the code the partner typed. Throws [PartnerCryptoException] on a
-/// wrong code or a changed blob.
+/// Seals the handshake (room id and room key) under the 128-bit invite secret.
+/// Binds the full envelope header into AES-256-GCM AAD so header tampering fails authentication.
+String sealHandshake(PartnerRoom room, String code) {
+  final secret = _secretBytesOrThrow(code);
+  final salt = randomBytes(16);
+  final nonce = randomBytes(12);
+  final key = _hkdfSha256(secret, salt, 'laine-pair-key-v2');
+  final meta = <String, Object?>{
+    'v': 2,
+    'kdf': 'hkdf-sha256',
+    'salt': toHex(salt),
+    'nonce': toHex(nonce),
+  };
+  final aad = _aad(jsonEncode(meta));
+  final body = Uint8List.fromList(utf8.encode(jsonEncode({'v': 2, 'roomId': room.roomId, 'roomKey': room.roomKeyHex})));
+  try {
+    final ct = aesGcm(true, key, nonce, aad, body);
+    return base64Encode(utf8.encode(jsonEncode({...meta, 'ct': base64Encode(ct)})));
+  } finally {
+    zeroBytes(secret);
+    zeroBytes(key);
+    zeroBytes(body);
+  }
+}
+
+/// Opens a v2 handshake with the 128-bit invite code. Throws [PartnerCryptoException] on a
+/// wrong code, header tamper, or damaged blob.
 PartnerRoom openHandshake(String blob, String code) {
+  final secret = _secretBytesOrThrow(code);
+  Uint8List? key;
+  Uint8List? pt;
   try {
     final m = jsonDecode(utf8.decode(base64Decode(blob))) as Map<String, dynamic>;
-    if (m['v'] != 1) throw const PartnerCryptoException('This invite is from a newer version of Laine.');
-    final iter = m['iter'] as int;
-    if (iter < 1000 || iter > 5000000) throw const PartnerCryptoException('This invite is damaged.');
-    final key = pbkdf2Sha256(utf8.encode(code), fromHex(m['salt'] as String), iter, 32);
-    final pt = aesGcm(false, key, fromHex(m['nonce'] as String), _aad('laine-pair-v1'), base64Decode(m['ct'] as String));
+    final v = m['v'];
+    if (v is! int || v < 2) {
+      throw const PartnerCryptoException('This invite is from an older version of Laine. Ask her to update and share a new code.');
+    }
+    if (v > 2) {
+      throw const PartnerCryptoException('This invite is from a newer version of Laine. Please update first.');
+    }
+    if (m['kdf'] != 'hkdf-sha256') throw const PartnerCryptoException('This invite is damaged.');
+    final saltHex = m['salt'] as String;
+    final nonceHex = m['nonce'] as String;
+    final salt = fromHex(saltHex);
+    final nonce = fromHex(nonceHex);
+    final ct = base64Decode(m['ct'] as String);
+    if (salt.length != 16 || nonce.length != 12 || ct.length < 16) {
+      throw const PartnerCryptoException('This invite is damaged.');
+    }
+    final aad = _aad(jsonEncode({
+      'v': 2,
+      'kdf': 'hkdf-sha256',
+      'salt': saltHex,
+      'nonce': nonceHex,
+    }));
+    key = _hkdfSha256(secret, salt, 'laine-pair-key-v2');
+    pt = aesGcm(false, key, nonce, aad, ct);
     final j = jsonDecode(utf8.decode(pt)) as Map<String, dynamic>;
     final room = PartnerRoom(roomId: j['roomId'] as String, roomKeyHex: j['roomKey'] as String);
     if (fromHex(room.roomKeyHex).length != 32) throw const PartnerCryptoException('This invite is damaged.');
@@ -114,7 +250,11 @@ PartnerRoom openHandshake(String blob, String code) {
   } on PartnerCryptoException {
     rethrow;
   } catch (_) {
-    throw const PartnerCryptoException('That code did not match. Check it and try again.');
+    throw const PartnerCryptoException('That invite code did not match. Check it and try again.');
+  } finally {
+    zeroBytes(secret);
+    if (key != null) zeroBytes(key);
+    if (pt != null) zeroBytes(pt);
   }
 }
 
@@ -130,21 +270,40 @@ class SealedBlob {
 }
 
 /// Encrypts the partner payload with the room key. The room id is bound as associated data,
-/// so a blob cannot be replayed into a different room.
-SealedBlob sealRoom(Map<String, Object?> payload, PartnerRoom room) {
+/// so a blob cannot be replayed into a different room. When [seq] is given, it is embedded in
+/// the GCM-authenticated payload so the partner can detect server rollback attacks.
+SealedBlob sealRoom(Map<String, Object?> payload, PartnerRoom room, {int? seq}) {
   final nonce = randomBytes(12);
-  final ct = aesGcm(true, fromHex(room.roomKeyHex), nonce, _aad('laine-room-v1:${room.roomId}'),
-      Uint8List.fromList(utf8.encode(jsonEncode(payload))));
-  return SealedBlob(base64Encode(ct), base64Encode(nonce));
+  final key = fromHex(room.roomKeyHex);
+  final data = seq == null ? payload : <String, Object?>{...payload, 'seq': seq};
+  final plain = Uint8List.fromList(utf8.encode(jsonEncode(data)));
+  try {
+    final ct = aesGcm(true, key, nonce, _aad('laine-room-v1:${room.roomId}'), plain);
+    return SealedBlob(base64Encode(ct), base64Encode(nonce));
+  } finally {
+    zeroBytes(key);
+    zeroBytes(plain);
+  }
 }
 
 /// Decrypts a room update. Throws [PartnerCryptoException] on a wrong key or any change.
 Map<String, Object?> openRoom(SealedBlob blob, PartnerRoom room) {
+  final key = fromHex(room.roomKeyHex);
+  Uint8List? pt;
   try {
-    final pt = aesGcm(false, fromHex(room.roomKeyHex), base64Decode(blob.nonce), _aad('laine-room-v1:${room.roomId}'),
-        base64Decode(blob.ciphertext));
+    final nonce = base64Decode(blob.nonce);
+    final ct = base64Decode(blob.ciphertext);
+    if (nonce.length != 12 || ct.length < 16) {
+      throw const PartnerCryptoException('This update could not be opened. Ask her to share again.');
+    }
+    pt = aesGcm(false, key, nonce, _aad('laine-room-v1:${room.roomId}'), ct);
     return (jsonDecode(utf8.decode(pt)) as Map).cast<String, Object?>();
+  } on PartnerCryptoException {
+    rethrow;
   } catch (_) {
     throw const PartnerCryptoException('This update could not be opened. Ask her to share again.');
+  } finally {
+    zeroBytes(key);
+    if (pt != null) zeroBytes(pt);
   }
 }

@@ -183,7 +183,7 @@ class _ContractionTimerState extends ConsumerState<ContractionTimer> {
   Widget build(BuildContext context) {
     final c = context.laine;
     final list = ref.watch(sessionProvider.select((s) => s.snapshot?.contractions ?? const <Contraction>[]));
-    final stats = contractionStats(list);
+    final stats = contractionStats(list, now: _now());
     final running = _start != null;
     final done = [for (final x in list) if (x.end != null) x]..sort((a, b) => b.start.compareTo(a.start));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

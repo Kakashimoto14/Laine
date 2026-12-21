@@ -150,6 +150,7 @@ class UpdateNotifier extends Notifier<UpdateState> {
   void dismiss() => state = state.copyWith(dismissed: true);
 
   Future<void> download() async {
+    if (state.status == UpdateStatus.downloading) return;
     final m = state.manifest;
     if (m == null || !isAllowedUpdateUrl(m.apkUrl, requireRepo: true)) return;
     state = state.copyWith(status: UpdateStatus.downloading, received: 0, total: m.sizeBytes);

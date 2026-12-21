@@ -287,16 +287,17 @@ void main() {
   });
 
   group('Partner Mode: zero-knowledge crypto', () {
-    test('6-digit pairing handshake opens only with the right code, and never carries the write token', () {
+    test('128-bit pairing handshake opens only with the right code, binds header AAD, and never carries write token', () {
       final room = PartnerRoom.generate();
       expect(room.roomId, matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));
       final code = newPairingCode();
-      expect(code, matches(RegExp(r'^\d{6}$')));
-      final sealed = sealHandshake(room, code, iterations: 2000);
+      expect(code, hasLength(pairingCodeLength));
+      expect(normalizePairingCode(formatPairingCode(code).toLowerCase()), code);
+      final sealed = sealHandshake(room, code);
       expect(utf8.decode(base64Decode(sealed)), isNot(contains(room.roomKeyHex)));
       final opened = openHandshake(sealed, code);
       expect([opened.roomId, opened.roomKeyHex, opened.writeTokenHex], [room.roomId, room.roomKeyHex, null]);
-      final wrong = code == '000000' ? '000001' : '000000';
+      final wrong = newPairingCode();
       expect(() => openHandshake(sealed, wrong), throwsA(isA<PartnerCryptoException>()));
       final m = jsonDecode(utf8.decode(base64Decode(sealed))) as Map<String, dynamic>;
       final ct = base64Decode(m['ct'] as String)..[0] ^= 1;
@@ -304,9 +305,8 @@ void main() {
       expect(() => openHandshake(tampered, code), throwsA(isA<PartnerCryptoException>()));
       expect(pairingLookup(code), hasLength(64));
       expect(pairingLookup(code), isNot(contains(code)));
-      expect(formatPairingCode('482915'), '482 915');
-      expect(normalizePairingCode('482 915'), '482915');
-      expect(normalizePairingCode('48291'), isNull);
+      expect(formatPairingCode(code), contains('-'));
+      expect(normalizePairingCode('short'), isNull);
     });
 
     test('Room blob AEAD round trip; wrong key, other room and tampering are rejected', () {
@@ -325,17 +325,18 @@ void main() {
       expect(sealRoom(payload, room).nonce, isNot(blob.nonce), reason: 'fresh nonce every update');
     });
 
-    test('Relay rules: single-use codes, 5 failed claims wipe pending codes, write token required', () async {
+    test('Relay rules: single-use codes, immune to bogus-claim DoS, write token required, 10-min expiry', () async {
       final relay = MemoryPartnerRelay();
       await relay.createPairing('a' * 64, 'blob');
       expect(await relay.claimPairing('b' * 64), isNull);
       expect(await relay.claimPairing('a' * 64), 'blob');
       expect(await relay.claimPairing('a' * 64), isNull, reason: 'single use');
       await relay.createPairing('c' * 64, 'blob2');
-      for (var i = 0; i < 5; i++) {
+      // Bogus claims must NOT wipe other users' pending pairings (no global DoS).
+      for (var i = 0; i < 10; i++) {
         expect(await relay.claimPairing('d' * 64), isNull);
       }
-      expect(await relay.claimPairing('c' * 64), isNull, reason: 'deleted after 5 failed attempts');
+      expect(await relay.claimPairing('c' * 64), 'blob2', reason: 'unrelated pending pairing survives bogus claims');
       final room = PartnerRoom.generate();
       final blob = sealRoom({'v': 1, 'day': today}, room);
       await relay.push(room.roomId, room.writeTokenHex!, blob);
@@ -390,11 +391,12 @@ void main() {
       await owner.startPairing();
       final st = container.read(partnerOwnerProvider);
       expect(st.linked, isTrue);
-      expect(st.code, matches(RegExp(r'^\d{6}$')));
+      expect(st.code, hasLength(pairingCodeLength));
       expect(relay.pairings, hasLength(1));
       expect(relay.rooms, hasLength(1));
 
-      expect(await viewer.claim('999999' == st.code ? '111111' : '999999'), contains("didn't work"));
+      final wrongCode = newPairingCode();
+      expect(await viewer.claim(wrongCode == st.code ? newPairingCode() : wrongCode), contains("didn't work"));
       expect(await viewer.claim(st.code!), isNull);
       var v = container.read(partnerViewerProvider);
       expect(v.linked, isTrue);

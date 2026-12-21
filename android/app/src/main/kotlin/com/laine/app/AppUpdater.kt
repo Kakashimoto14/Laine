@@ -21,19 +21,29 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * The ONLY networking code in Laine. It downloads app updates from GitHub Releases and
- * nothing else: no health data, no identifiers, no analytics. Every request, including each
- * redirect hop, must be HTTPS to an allowlisted GitHub host, or it is refused.
+ * Isolated in-app updater (one of only two networking classes in Laine, alongside PartnerRelay.kt).
+ * Downloads updates from GitHub Releases and nothing else: no health data, no identifiers, no
+ * analytics. Every request, including each redirect hop, must be HTTPS to an allowlisted GitHub
+ * host on port 443 with no userInfo, or it is refused.
  */
 class AppUpdater(private val activity: Activity) : EventChannel.StreamHandler {
     companion object {
         const val MANIFEST_URL = "https://github.com/Kakashimoto14/Laine/releases/latest/download/update-manifest.json"
         val ALLOWED_HOSTS = setOf("github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com")
+        private const val REPO_PREFIX = "/Kakashimoto14/Laine/releases/"
         private const val MAX_REDIRECTS = 5
         private const val MAX_MANIFEST_BYTES = 64 * 1024
         private const val MAX_APK_BYTES = 150L * 1024 * 1024
 
-        fun isAllowed(url: URL): Boolean = url.protocol == "https" && url.host.lowercase() in ALLOWED_HOSTS
+        fun isAllowed(url: URL, requireRepoPath: Boolean = false): Boolean {
+            if (url.protocol != "https") return false
+            if (url.userInfo != null) return false
+            if (url.port != -1 && url.port != 443) return false
+            val host = url.host.lowercase()
+            if (host !in ALLOWED_HOSTS) return false
+            if (requireRepoPath && (host != "github.com" || !url.path.startsWith(REPO_PREFIX))) return false
+            return true
+        }
 
         fun updatesDir(activity: Activity) = File(activity.cacheDir, "updates")
 
@@ -49,6 +59,13 @@ class AppUpdater(private val activity: Activity) : EventChannel.StreamHandler {
     private var events: EventChannel.EventSink? = null
     private var pendingInstall: File? = null
     private var pendingInstallResult: MethodChannel.Result? = null
+    @Volatile
+    private var lastVerifiedSha: String? = null
+
+    fun shutdown() {
+        cancelled.set(true)
+        io.shutdownNow()
+    }
 
     override fun onListen(arguments: Any?, sink: EventChannel.EventSink?) {
         events = sink
@@ -80,10 +97,12 @@ class AppUpdater(private val activity: Activity) : EventChannel.StreamHandler {
     private fun post(block: () -> Unit) = main.post(block)
 
     /** Opens [start], following up to 5 redirects, each of which must stay on the allowlist. */
-    private fun open(start: String): HttpURLConnection {
+    private fun open(start: String, requireRepoOnFirstHop: Boolean = false): HttpURLConnection {
         var url = URL(start)
-        repeat(MAX_REDIRECTS + 1) {
-            if (!isAllowed(url)) throw SecurityException("Blocked host: ${url.host}")
+        repeat(MAX_REDIRECTS + 1) { hop ->
+            if (!isAllowed(url, requireRepoPath = requireRepoOnFirstHop && hop == 0)) {
+                throw SecurityException("Blocked host: ${url.host}")
+            }
             val c = url.openConnection() as HttpURLConnection
             c.instanceFollowRedirects = false
             c.connectTimeout = 10_000
@@ -106,13 +125,38 @@ class AppUpdater(private val activity: Activity) : EventChannel.StreamHandler {
         throw IOException("Too many redirects")
     }
 
+    private fun readBounded(input: java.io.InputStream, maxBytes: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8 * 1024)
+        var total = 0
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            total += n
+            if (total > maxBytes) throw IOException("Manifest too large")
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
+    }
+
+    private fun sha256Of(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                digest.update(buf, 0, n)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
     private fun check(result: MethodChannel.Result) {
         try {
-            val c = open(MANIFEST_URL)
+            val c = open(MANIFEST_URL, requireRepoOnFirstHop = true)
             val text = c.inputStream.use { input ->
-                val bytes = input.readBytes()
-                if (bytes.size > MAX_MANIFEST_BYTES) throw IOException("Manifest too large")
-                String(bytes, Charsets.UTF_8)
+                String(readBounded(input, MAX_MANIFEST_BYTES), Charsets.UTF_8)
             }
             c.disconnect()
             post { result.success(text) }
@@ -132,10 +176,11 @@ class AppUpdater(private val activity: Activity) : EventChannel.StreamHandler {
     private fun download(url: String, expectedSha: String, expectedSize: Long, result: MethodChannel.Result) {
         val dir = updatesDir(activity).apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
+        lastVerifiedSha = null
         val file = File(dir, "laine-update.apk")
         try {
             if (!Regex("^[0-9a-f]{64}$").matches(expectedSha)) throw SecurityException("Bad checksum format")
-            val c = open(url)
+            val c = open(url, requireRepoOnFirstHop = true)
             val total = if (c.contentLengthLong > 0) c.contentLengthLong else expectedSize
             if (total > MAX_APK_BYTES) throw IOException("Update too large")
             val digest = MessageDigest.getInstance("SHA-256")
@@ -167,6 +212,7 @@ class AppUpdater(private val activity: Activity) : EventChannel.StreamHandler {
                 post { result.error("checksum", "SHA-256 mismatch", null) }
                 return
             }
+            lastVerifiedSha = actual
             val r = received
             post {
                 events?.success(mapOf("received" to r, "total" to r))
@@ -192,20 +238,36 @@ class AppUpdater(private val activity: Activity) : EventChannel.StreamHandler {
 
     private fun install(result: MethodChannel.Result) {
         val file = File(updatesDir(activity), "laine-update.apk")
-        if (!file.exists()) {
+        val expected = lastVerifiedSha
+        if (!file.exists() || expected == null) {
             result.error("missing", "No verified update", null)
             return
         }
-        if (!canInstall()) {
-            pendingInstall = file
-            pendingInstallResult = result
-            activity.startActivity(
-                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}")),
-            )
-            return
+        io.execute {
+            val ok = try {
+                sha256Of(file) == expected
+            } catch (_: Exception) {
+                false
+            }
+            if (!ok) {
+                file.delete()
+                lastVerifiedSha = null
+                post { result.error("checksum", "Update checksum check failed", null) }
+                return@execute
+            }
+            post {
+                if (!canInstall()) {
+                    pendingInstall = file
+                    pendingInstallResult = result
+                    activity.startActivity(
+                        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}")),
+                    )
+                    return@post
+                }
+                launchInstaller(file)
+                result.success("started")
+            }
         }
-        launchInstaller(file)
-        result.success("started")
     }
 
     /** Called from MainActivity.onResume: finishes an install once permission was granted. */

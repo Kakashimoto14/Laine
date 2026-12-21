@@ -85,7 +85,7 @@ class OnboardingScreen extends ConsumerWidget {
         const SizedBox(height: 10),
         PillButton(
           key: const ValueKey('onboarding-partner'),
-          label: "I'm a partner (enter 6-digit code)",
+          label: "I'm a partner (enter invite code)",
           kind: PillKind.line,
           big: true,
           onPressed: () => n.choosePartner(true),

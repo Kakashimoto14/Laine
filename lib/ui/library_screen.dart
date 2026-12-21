@@ -287,9 +287,13 @@ class _Meta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
+    final reviewed = article.review == ReviewStatus.clinicallyReviewed;
     final has = article.sources.isNotEmpty;
+    final icon = reviewed
+        ? Icons.verified_outlined
+        : (has ? Icons.menu_book_outlined : Icons.pending_outlined);
     return Row(children: [
-      Icon(has ? Icons.verified_outlined : Icons.pending_outlined, size: 15, color: has ? c.sageInk : c.mute),
+      Icon(icon, size: 15, color: has ? c.sageInk : c.mute),
       const SizedBox(width: 5),
       Expanded(
         child: Text(sourceLine(article),

@@ -57,7 +57,11 @@ void main() {
     expect(realSnap.starts, [20800]);
 
     expect((await vault.fileFor(VaultKind.real)).path, isNot((await vault.fileFor(VaultKind.decoy)).path));
-    expect(keys.values['laine.real.dbkey'], isNot(keys.values['laine.decoy.dbkey']));
+    expect(keys.values['laine.real.wrapped_dek'], isNotNull);
+    expect(keys.values['laine.decoy.wrapped_dek'], isNotNull);
+    expect(keys.values['laine.real.wrapped_dek'], isNot(keys.values['laine.decoy.wrapped_dek']));
+    expect(keys.values['laine.real.dbkey'], isNull, reason: 'no raw DB key stored at rest');
+    expect(keys.values['laine.decoy.dbkey'], isNull, reason: 'no raw DB key stored at rest');
   });
 
   test('A database never opens with the wrong key', () async {
