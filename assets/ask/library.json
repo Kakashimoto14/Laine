@@ -50,7 +50,7 @@
       "id": "phases",
       "branch": "Cycle basics",
       "title": "The four phases of your cycle",
-      "tags": "phases follicular ovulation luteal hormones estrogen progesterone",
+      "tags": "phases follicular ovulation luteal hormones estrogen progesterone month",
       "body": "Your cycle has four phases: period, follicular, ovulation and luteal. Estrogen rises before ovulation, and progesterone rises after it. The phase before ovulation varies most in length; the phase after is steadier, about 14 days. Some people notice energy, mood or bloating change across the cycle. Logging helps you see your own pattern.",
       "answer": "Your cycle has four phases: period, follicular, ovulation and luteal. Estrogen rises before ovulation, and progesterone rises after it.",
       "points": [
@@ -166,7 +166,7 @@
       "id": "first",
       "branch": "Puberty and first periods",
       "title": "Your first period",
-      "tags": "first period teen puberty menarche pads unang regla",
+      "tags": "first period teen puberty menarche pads unang regla starting signs",
       "body": "A first period usually comes between ages 9 and 15, often about two years after breasts start growing. It can be light, brown and short. Keep a pad in your bag just in case. Change pads when they feel full. See a doctor if there is no period by age 15.",
       "answer": "A first period usually comes between ages 9 and 15, often about two years after breasts start growing. It can be light, brown and short.",
       "points": [
@@ -240,7 +240,7 @@
       "id": "products",
       "branch": "Puberty and first periods",
       "title": "Pads, tampons and menstrual cups",
-      "tags": "pads tampons cup napkin napkins tss toxic shock syndrome use change how often",
+      "tags": "pads tampons cup napkin napkins tss toxic shock syndrome use change how often pad tampon menstrual",
       "body": "Pads, tampons and cups all work well. Change tampons every 4 to 8 hours and never exceed 8 hours to lower toxic shock syndrome (TSS) risk. Use the lowest tampon absorbency needed, and wash hands before and after. Change pads when full; empty cups per their instructions. Remove tampons and get emergency care for sudden high fever, rash, vomiting or dizziness.",
       "answer": "Pads, tampons and cups all work well. Change tampons every 4 to 8 hours and never exceed 8 hours to lower toxic shock syndrome (TSS) risk.",
       "points": [
@@ -314,7 +314,7 @@
       "id": "late",
       "branch": "Bleeding and flow",
       "title": "My period is late. What now?",
-      "tags": "late missed period delay delayed pregnant pregnancy test atrasado regla mens dumating",
+      "tags": "late missed period delay delayed pregnant pregnancy test atrasado regla mens dumating week weeks",
       "body": "A period a week or more later than expected is worth looking into. Pregnancy, stress, illness, weight change and PMOS (PCOS) are common reasons. If you had sex, take a pregnancy test. Retest in a few days if it is negative and still no period. See a doctor after 3 missed periods in a row.",
       "answer": "A period a week or more later than expected is worth looking into. Pregnancy, stress, illness, weight change and PMOS (PCOS) are common reasons.",
       "points": [
@@ -351,7 +351,7 @@
       "id": "heavy",
       "branch": "Bleeding and flow",
       "title": "How heavy is too heavy?",
-      "tags": "heavy flow bleeding clots soaking pad tampon anemia iron malakas",
+      "tags": "heavy flow bleeding clots soaking pad tampon anemia iron malakas soak hour pads lakas",
       "body": "Bleeding is too heavy if you soak a pad or tampon every 1 to 2 hours, pass clots bigger than a ₱5 coin, or bleed over 7 days. Heavy periods can lower your iron. Log flooding so it goes in your report. Go to an emergency room if you feel faint or dizzy.",
       "answer": "Bleeding is too heavy if you soak a pad or tampon every 1 to 2 hours, pass clots bigger than a ₱5 coin, or bleed over 7 days.",
       "points": [
@@ -452,7 +452,7 @@
       "id": "color",
       "branch": "Bleeding and flow",
       "title": "What period blood color means",
-      "tags": "color brown dark red pink blood kulay",
+      "tags": "color brown dark red pink blood kulay black",
       "body": "Bright red, dark red and brown blood are all normal; brown is simply older blood. Grey discharge or a strong bad smell is not normal. Pink or light blood is common at the start or end. See a doctor for grey or foul-smelling discharge. Fever with pain needs care soon.",
       "answer": "Bright red, dark red and brown blood are all normal; brown is simply older blood. Grey discharge or a strong bad smell is not normal.",
       "points": [
@@ -489,7 +489,7 @@
       "id": "cramps",
       "branch": "Pain",
       "title": "Easing period cramps",
-      "tags": "cramps pain dysmenorrhea relief heat painkiller puson masakit sakit",
+      "tags": "cramps pain dysmenorrhea relief heat painkiller puson masakit sakit hurts hot menstrual",
       "body": "Cramps come from prostaglandins, which make the uterus squeeze. Heat on your lower belly, gentle movement and pain relief taken early usually help. Try a heat pad, hot water bottle or warm bath. Ask a pharmacist which pain reliever suits you. See a doctor if pain stops your day.",
       "answer": "Cramps come from prostaglandins, which make the uterus squeeze. Heat on your lower belly, gentle movement and pain relief taken early usually help.",
       "points": [
@@ -674,7 +674,7 @@
       "id": "lowmood",
       "branch": "Mood and PMDD",
       "title": "Low mood that lasts",
-      "tags": "depression low mood hopeless all month anxiety mental health",
+      "tags": "depression low mood hopeless all month anxiety mental health weeks nothing",
       "body": "Low mood that lasts most days for 2 weeks or more, whatever your cycle day, deserves care. Talking to someone helps, and you do not have to wait. Reach out to a friend or family member today. The NCMH crisis line is 1553 or 0917 899 8727, free and 24/7. A doctor can help with depression or anxiety.",
       "answer": "Low mood that lasts most days for 2 weeks or more, whatever your cycle day, deserves care. Talking to someone helps, and you do not have to wait.",
       "points": [
@@ -780,7 +780,7 @@
       "id": "libido",
       "branch": "Sex and intimacy",
       "title": "Changes in sex drive",
-      "tags": "libido desire low high sex drive",
+      "tags": "libido desire low high sex drive lately",
       "body": "Sex drive naturally changes with stress, sleep, health, relationships and life stages like pregnancy or menopause. Both high and low desire can be normal. Some medicines and hormonal contraception can lower desire. Talk to your partner about how you feel. Talk to a doctor if a change bothers you.",
       "answer": "Sex drive naturally changes with stress, sleep, health, relationships and life stages like pregnancy or menopause. Both high and low desire can be normal.",
       "points": [
@@ -812,7 +812,7 @@
       "id": "consent",
       "branch": "Sex and intimacy",
       "title": "Consent and feeling safe",
-      "tags": "consent safe pressure partner relationship",
+      "tags": "consent safe pressure partner relationship pressures no",
       "body": "You can always say no, change your mind or stop, with anyone, at any time. A partner who pressures or threatens you is not keeping you safe. Trust how you feel and talk to someone you trust. In danger, call 911, which also takes violence against women calls. Your barangay VAW desk can help you too.",
       "answer": "You can always say no, change your mind or stop, with anyone, at any time. A partner who pressures or threatens you is not keeping you safe.",
       "points": [
@@ -849,7 +849,7 @@
       "id": "pill",
       "branch": "Contraception",
       "title": "I missed a pill",
-      "tags": "missed pill forgot contraceptive birth control pills nakalimutan",
+      "tags": "missed pill forgot contraceptive birth control pills nakalimutan took hours",
       "body": "If you miss one combined pill, take it right away. Progestin-only pills are stricter: even 3 hours late lowers protection. Missed 2+ combined pills or late on a mini-pill? Use condoms for 7 days (2 days for mini-pills). Missed 2+ combined pills in week 3? Skip the break and start a new pack. Ask a doctor about emergency options after unprotected sex.",
       "answer": "If you miss one combined pill, take it right away. Progestin-only pills are stricter: even 3 hours late lowers protection.",
       "points": [
@@ -965,7 +965,7 @@
       "id": "condom",
       "branch": "Contraception",
       "title": "Condoms",
-      "tags": "condom protection sti prevent",
+      "tags": "condom protection sti prevent use",
       "body": "Condoms prevent both pregnancy and most STIs when used every time from start to finish. Check the expiry date and use water-based lube. Use a new condom each time. Oil-based products can break latex. If one breaks, ask a doctor about emergency options.",
       "answer": "Condoms prevent both pregnancy and most STIs when used every time from start to finish. Check the expiry date and use water-based lube.",
       "points": [
@@ -1071,7 +1071,7 @@
       "id": "sti",
       "branch": "STIs and vaginal health",
       "title": "Sexually transmitted infections",
-      "tags": "sti std chlamydia gonorrhea syphilis hiv test",
+      "tags": "sti std chlamydia gonorrhea syphilis hiv test signs symptoms",
       "body": "Many sexually transmitted infections cause no symptoms, so testing is the only way to know. Most are treatable, and HIV testing is free at social hygiene clinics. Get tested with a new partner. Condoms lower the risk. See a doctor for sores, unusual discharge or pain.",
       "answer": "Many sexually transmitted infections cause no symptoms, so testing is the only way to know. Most are treatable, and HIV testing is free at social hygiene clinics.",
       "points": [
@@ -1108,7 +1108,7 @@
       "id": "uti",
       "branch": "STIs and vaginal health",
       "title": "Burning when you pee",
-      "tags": "uti burning pee urine infection ihi",
+      "tags": "uti burning pee urine infection ihi urinary",
       "body": "Burning when you pee, needing to go often or cloudy urine can mean a urinary tract infection. It usually needs treatment from a doctor. Drink plenty of water. Pee after sex. Get care quickly for fever, back pain or blood in urine.",
       "answer": "Burning when you pee, needing to go often or cloudy urine can mean a urinary tract infection. It usually needs treatment from a doctor.",
       "points": [
@@ -1140,7 +1140,7 @@
       "id": "ttc",
       "branch": "Fertility",
       "title": "Trying to conceive",
-      "tags": "ttc trying conceive pregnant fertile baby buntis",
+      "tags": "ttc trying conceive pregnant fertile baby buntis faster best",
       "body": "Your best chance of pregnancy is sex in the 5 days before ovulation and on ovulation day. Sex every 2 to 3 days covers the window well. Start folic acid now. Track discharge or LH tests if you like. See a doctor after 12 months of trying, or 6 if you are 35 or older.",
       "answer": "Your best chance of pregnancy is sex in the 5 days before ovulation and on ovulation day. Sex every 2 to 3 days covers the window well.",
       "points": [
@@ -1251,7 +1251,7 @@
       "id": "pregwarn",
       "branch": "Pregnancy",
       "title": "Warning signs in pregnancy",
-      "tags": "pregnancy warning bleeding headache swelling movement chest breathing pain buntis",
+      "tags": "pregnancy warning bleeding headache swelling movement chest breathing pain buntis severe",
       "body": "Get urgent care for any vaginal bleeding, severe headache, blurry vision, sudden face or hand swelling, chest pain, trouble breathing, fever, leaking fluid or fewer baby movements. One-sided belly pain, shoulder-tip pain, dizziness or calf swelling also need immediate care. Keep your prenatal booklet ready and know your nearest hospital. Call 911 or go to the nearest ER right away.",
       "answer": "Get urgent care for any vaginal bleeding, severe headache, blurry vision, sudden face or hand swelling, chest pain, trouble breathing, fever, leaking fluid or fewer baby movements.",
       "points": [
@@ -1431,7 +1431,7 @@
       "id": "ppreturn",
       "branch": "Postpartum",
       "title": "When periods come back after birth",
-      "tags": "period return breastfeeding after birth",
+      "tags": "period return breastfeeding after birth while",
       "body": "Periods can return 5 to 6 weeks after birth if not exclusively breastfeeding, and later if you are. Pregnancy is possible from 3 weeks. Avoid estrogen birth control for the first 21 days after birth due to blood clot risk (WHO). Ask your doctor about postpartum-safe options like progestin-only methods, implants, IUDs or condoms. See a doctor for very heavy bleeding.",
       "answer": "Periods can return 5 to 6 weeks after birth if not exclusively breastfeeding, and later if you are. Pregnancy is possible from 3 weeks.",
       "points": [
@@ -1722,7 +1722,7 @@
       "id": "miscarriage",
       "branch": "Pregnancy",
       "title": "Miscarriage and pregnancy loss",
-      "tags": "miscarriage pregnancy loss bleeding cramps grief nakunan kunan recovery",
+      "tags": "miscarriage pregnancy loss bleeding cramps grief nakunan kunan recovery lost",
       "answer": "Pregnancy loss is common and almost never your fault. Bleeding and cramps often last 1 to 2 weeks, and grief has no set timeline.",
       "points": [
         "Go to an ER for soaking a pad hourly, fever, foul discharge, severe pain or dizziness.",

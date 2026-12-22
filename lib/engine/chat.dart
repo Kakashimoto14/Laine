@@ -4,14 +4,20 @@
 library;
 
 import 'ask.dart';
+import 'catalog.dart' show isCustomTag, symptomLabel;
 import 'copy.dart';
 import 'models.dart';
+import 'personal.dart';
+import 'symptoms.dart' show loggedSymptoms;
 
 enum ChatAction { report, restart, logger, patternCheck }
 
 class ChatOption {
-  const ChatOption(this.label, {this.next, this.action, this.article});
+  const ChatOption(this.label, {this.next, this.action, this.article, this.ask});
   final String label;
+
+  /// Or a question to ask in her own voice ("When is my next period?").
+  final String? ask;
 
   /// Or one library article to show (used when Laine asks which topic she means).
   final String? article;
@@ -59,8 +65,12 @@ class ChatContext {
     this.bleedDay,
     this.phase,
     this.late = false,
+    this.mine,
   });
   final LifeMode mode;
+
+  /// Her own data, for personal answers. Null means library answers only.
+  final MyData? mine;
 
   /// Consecutive bleeding days today (null when not bleeding).
   final int? bleedDay;
@@ -284,6 +294,23 @@ List<ChatOption> starterTopics(ChatContext c) {
   return out.take(5).toList();
 }
 
+/// Up to two questions about her own data that Laine can answer right now.
+List<ChatOption> personalPrompts(ChatContext c) {
+  final d = c.mine;
+  if (d == null) return const [];
+  String? often;
+  for (final (code, days) in loggedSymptoms(d.logs)) {
+    if (days >= 3 && !isCustomTag(code)) {
+      often = symptomLabel(code).toLowerCase();
+      break;
+    }
+  }
+  return [
+    if (d.forecasts) const ChatOption('When is my next period?', ask: 'When is my next period?'),
+    if (often != null) ChatOption('How often do I get $often?', ask: 'How often do I get $often?'),
+  ];
+}
+
 /// Every other quick topic, for the compact "More topics" strip.
 List<ChatOption> moreTopics(ChatContext c) {
   final shown = starterTopics(c).map((o) => o.next).toSet();
@@ -292,7 +319,7 @@ List<ChatOption> moreTopics(ChatContext c) {
 
 /// Context-aware greeting.
 String chatGreeting(ChatContext c) {
-  const tail = 'Everything here stays on your phone. What would you like help with?';
+  const tail = 'What would you like help with?';
   if (c.mode == LifeMode.pregnant && c.pregnancyWeek != null) return "Hi — you're in week ${c.pregnancyWeek} of pregnancy. $tail";
   if (c.mode == LifeMode.postpartum) return "Hi — you're in your after-birth recovery. $tail";
   if (c.needsData || c.cycleDay == null) return 'Hi — welcome. $tail';
@@ -413,9 +440,49 @@ ChatNode _vaguePeriodNode(bool fil) => ChatNode(
       ],
     );
 
-/// Answers free text: crisis help first, then small talk, then a matching guided topic,
-/// then library articles.
-ChatReply replyTo(String text, List<LibraryArticle> library, ChatContext c) {
+final _urgentBleeding = RegExp(r'\b(bleed\w*|blood|heavy|soak\w*|period|clots?)\b');
+final _urgentFaint = RegExp(r"\b(faint\w*|pass(ed|ing) out|short of breath|can'?t breathe|hard to breathe|hinihimatay|himatay\w*|nahimatay|nahihimatay|hirap huminga)\b");
+
+/// Heavy bleeding with fainting or trouble breathing goes straight to "get urgent care now".
+bool isUrgentBleeding(String text) {
+  final q = normalizeTaglish(text).toLowerCase();
+  return _urgentBleeding.hasMatch(q) && _urgentFaint.hasMatch(q);
+}
+
+final _more = RegExp(r'^(tell me more|more|more info|anything else|what else|go on|ano pa|iba pa|dagdag pa|sige pa)$');
+final _worry = RegExp(r"^(should i (worry|be worried|see a doctor)|when should i (worry|see a doctor|go to (a|the) doctor)|do i need (to see )?a doctor|is (it|that|this) (bad|serious|dangerous|normal|ok|okay)|delikado ba( ito| yan| yun)?|normal ba( ito| yan| yun)?|kailan(gan)? (ko )?(bang )?(magpa)?-?(doktor|doctor|check ?up))$");
+final _care = RegExp(r'\b(doctor|clinic|emergency|hospital|midwife|check-up|urgent|care)\b', caseSensitive: false);
+
+/// "Tell me more" and "should I worry?" refer to the last answer, so they are answered from it.
+ChatReply? _followUp(String text, List<LibraryArticle> library, List<LibraryArticle> previous, bool fil) {
+  if (previous.isEmpty) return null;
+  final p = _plain(text);
+  final a = previous.first;
+  if (_more.hasMatch(p)) {
+    final related = relatedArticles(a, library, n: 2);
+    if (related.isEmpty) return null;
+    return ChatReply(node: ChatNode('more', fil ? 'Kaugnay nito:' : 'Related to that:', options: const [_another]), articles: related);
+  }
+  if (_worry.hasMatch(p)) {
+    final advice = [
+      for (final s in {...a.points, ...a.body.split(RegExp(r'(?<=[.!?])\s+'))})
+        if (_care.hasMatch(s)) s.trim(),
+    ].take(2).toList();
+    return ChatReply(
+      node: ChatNode(
+        'worry',
+        fil ? 'Kung bago ito, lumalala o ikinababahala mo, sapat na dahilan iyon para magpatingin.' : "If it's new, getting worse or worrying you, that's reason enough to see a doctor.",
+        points: advice,
+        options: _close,
+      ),
+    );
+  }
+  return null;
+}
+
+/// Answers free text: crisis and urgent help first, then small talk, questions about her own
+/// data, follow-ups to [previous], a matching guided topic, then library articles.
+ChatReply replyTo(String text, List<LibraryArticle> library, ChatContext c, {List<LibraryArticle> previous = const []}) {
   final fil = looksFilipino(text);
   if (isCrisisQuestion(text)) {
     return ChatReply(
@@ -430,7 +497,24 @@ ChatReply replyTo(String text, List<LibraryArticle> library, ChatContext c) {
     );
   }
   final q = normalizeTaglish(text).toLowerCase();
+  if (isUrgentBleeding(text)) return ChatReply(node: chatNodes['heavy_urgent']!);
   if (smallTalkOf(text) case final t?) return ChatReply(node: _smallTalkNode(t, fil || _plain(text).contains(RegExp(r'kumusta|kamusta|musta|salamat|paalam|magandang|tulong|sino ka|sige')), c));
+  final mine = c.mine;
+  if (mine != null) {
+    final a = personalAnswer(text, q, mine, fil: fil);
+    if (a != null) {
+      final titles = {for (final x in library) x.id: (fil ? x.filipino?.title : null) ?? x.title};
+      return ChatReply(
+        node: ChatNode(a.id, a.text, points: a.points, options: [
+          for (final id in a.articles)
+            if (titles[id] != null) ChatOption(titles[id]!, article: id),
+          if (a.id == 'my-symptom' || a.id == 'my-cycle') _report,
+          _another,
+        ]),
+      );
+    }
+  }
+  if (_followUp(text, library, previous, fil) case final r?) return r;
   if (isVaguePeriodQuestion(text)) return ChatReply(node: _vaguePeriodNode(fil || _plain(text).contains(RegExp(r'regla|bakit|ganon|ganun|ganito|ko\b'))));
   final res = ask(text, library, mode: c.mode);
   final found = res.results;
@@ -452,7 +536,7 @@ ChatReply replyTo(String text, List<LibraryArticle> library, ChatContext c) {
           fil
               ? 'Hindi ko ito nahanap sa library ko. Subukan ang ibang salita o pumili ng paksa. Kung may ikinababahala ka, makakatulong ang doktor, midwife o pharmacist.'
               : "I couldn't find that in my library. Try other words, or pick a topic. If something worries you, a doctor, midwife or pharmacist can help.",
-          options: options),
+          options: [...options.take(options.length - 1), ...starterTopics(c).take(3), _another]),
     );
   }
   // Spelling Laine read differently is said out loud, so a wrong guess is easy to spot.
@@ -467,7 +551,14 @@ ChatReply replyTo(String text, List<LibraryArticle> library, ChatContext c) {
       ),
     );
   }
+  final lead = mine == null ? null : personalLead(found.first.id, mine, fil: fil);
   return ChatReply(
-      node: ChatNode('found', (fil ? 'Heto ang nakita ko sa phone mo:' : "Here's what I found on your phone:") + reading, options: options),
+      node: ChatNode('found', (fil ? 'Heto ang nakita ko sa phone mo:' : "Here's what I found on your phone:") + reading,
+          points: [?lead],
+          options: [
+            ...options.take(options.length - 1),
+            for (final a in res.others) ChatOption('Or: ${(fil ? a.filipino?.title : null) ?? a.title}', article: a.id),
+            _another,
+          ]),
       articles: found);
 }

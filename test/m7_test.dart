@@ -251,11 +251,14 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Less'), findsOneWidget);
       }
-      // Quick actions are all on screen in two columns, none scrolled away.
-      for (final k in ['insight-log', 'insight-reg', 'insight-ask']) {
-        final r = tester.getRect(find.byKey(ValueKey(k)));
-        expect(r.right, lessThanOrEqualTo(390), reason: '$k fits the screen');
+      // v0.10.0: one way to do each thing. The + button logs, the Laine card asks, Insights shows
+      // regularity, and the most likely date is said once.
+      for (final k in ['insight-log', 'insight-reg', 'insight-ask', 'insight-sex']) {
+        expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
       }
+      expect(find.byKey(const ValueKey('today-companion')), findsOneWidget);
+      expect(find.byKey(const ValueKey('nav-fab')), findsOneWidget);
+      expect(find.textContaining('Most likely'), findsNothing, reason: 'the headline already names that day');
       expect(tester.takeException(), isNull);
       sem.dispose();
     });

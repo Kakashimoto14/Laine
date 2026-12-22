@@ -118,11 +118,12 @@ class InsightsTab extends ConsumerWidget {
               );
             }),
             if (!learning) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 14),
+              _CycleCompare(lens: lens, plens: plens),
+            ],
+            if (!learning && !inRange) ...[
               Text(
-                inRange
-                    ? 'Every logged cycle sits within the usual 24–38 day adult range.'
-                    : 'Some cycles fall outside 24–38 days. That is common, and the doctor report notes it if it keeps happening.',
+                'Some cycles fall outside 24–38 days. That is common, and the doctor report notes it if it keeps happening.',
                 style: TextStyle(fontSize: 14, color: c.mute),
               ),
             ],
@@ -144,7 +145,6 @@ class InsightsTab extends ConsumerWidget {
               ),
           ]),
         ),
-        if (!learning) _CycleCompare(lens: lens, plens: plens),
         if (!learning || pats.isNotEmpty)
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Semantics(
@@ -405,10 +405,10 @@ class _CycleCompare extends StatelessWidget {
       if (plens.isNotEmpty) ('Last period', '${plens.last} d', plens.length >= 2 ? diff(plens.last, avg(plens.sublist(0, plens.length - 1))) : ''),
       if (sd != null) ('Variation', '± ${sd.toStringAsFixed(1)} d', sd <= 2 ? 'very steady' : sd <= 4 ? 'a little variation' : 'varies a lot'),
     ];
-    return LaineCard(
+    return Column(
       key: const ValueKey('cycle-compare'),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const CardTitle('Cycle to cycle', icon: Icons.compare_arrows),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         for (final (label, value, note) in rows)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -431,11 +431,8 @@ class _CycleCompare extends StatelessWidget {
                     Expanded(child: Text(note, style: TextStyle(fontSize: 14, color: c.mute))),
                   ]),
           ),
-        Text(
-          sd == null ? 'Variation appears after 3 cycles.' : 'Based on ${lens.length} cycles you logged.',
-          style: TextStyle(fontSize: 13, color: c.mute),
-        ),
-      ]),
+        if (sd == null) Text('Variation appears after 3 cycles.', style: TextStyle(fontSize: 13, color: c.mute)),
+      ],
     );
   }
 }
