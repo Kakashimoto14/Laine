@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,10 +19,8 @@ import 'glyphs.dart';
 import 'library_screen.dart';
 import 'lock_screen.dart' show PinDots, PinKeypad;
 import 'native.dart';
-import 'painters.dart';
 import 'pregnancy_tools.dart' show confirmEndPregnancy;
 import 'partner_screens.dart';
-import 'report_sheet.dart';
 import 'sheets.dart';
 import 'update_card.dart';
 import 'widgets.dart';
@@ -59,55 +58,19 @@ class YouTab extends ConsumerWidget {
     final real = session.kind == VaultKind.real;
 
     final children = <Widget>[
-      Row(children: [
-        Container(
-          width: 56,
-          height: 56,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: c.roseTint, shape: BoxShape.circle),
-          child: session.disguised
-              ? Icon(Icons.sticky_note_2_outlined, size: 28, color: c.roseInk)
-              : LaineMark(color: c.rose, size: 32),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(session.disguised ? 'Notes' : 'Laine', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c.ink)),
-            Text('Your health data stays on this phone', style: TextStyle(fontSize: 13, color: c.mute)),
-          ]),
-        ),
-      ]),
-      LaineCard(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        child: Column(children: [
-          LinkRow(
-            icon: Icons.description_outlined,
-            title: 'OB-GYN Report',
-            sub: 'A clean one-page summary for your doctor',
-            onTap: () => showReportSheet(context),
-          ),
-          LinkRow(
-            icon: Icons.chat_bubble_outline,
-            tone: Tone.sage,
-            title: 'Ask Laine',
-            sub: 'Private · Stays on this phone',
-            onTap: () => showAskSheet(context),
-          ),
-          LinkRow(
-            key: const ValueKey('you-library'),
-            icon: Icons.menu_book_outlined,
-            tone: Tone.mauve,
-            title: 'Health library',
-            // Counted from the bundled library so it never overstates what is sourced.
-            sub: () {
-              final all = ref.watch(askLibraryProvider).value?.articles ?? const [];
-              if (all.isEmpty) return 'Health topics, sourced';
-              final sourced = all.where((a) => a.sources.isNotEmpty).length;
-              return '${all.length} articles · $sourced with sources';
-            }(),
-            onTap: () => showLibrary(context),
-          ),
-        ]),
+      _GroupRow(
+        key: const ValueKey('you-library'),
+        icon: Icons.menu_book_outlined,
+        tone: Tone.sage,
+        title: 'Health library',
+        // Counted from the bundled library so it never overstates what is sourced.
+        sub: () {
+          final all = ref.watch(askLibraryProvider).value?.articles ?? const [];
+          if (all.isEmpty) return 'Health topics, sourced';
+          final sourced = all.where((a) => a.sources.isNotEmpty).length;
+          return '${all.length} articles · $sourced with sources';
+        }(),
+        onTap: () => showLibrary(context),
       ),
       _GroupRow(
         key: const ValueKey('you-group-health'),
@@ -122,7 +85,7 @@ class YouTab extends ConsumerWidget {
         icon: Icons.people_outline,
         tone: Tone.mauve,
         title: 'Partner Mode & Reminders',
-        sub: real ? 'Partner link, reminders and theme' : 'Reminders and theme',
+        sub: 'Partner link and reminders',
         onTap: () => openYouSection(context, YouSection.partner),
       ),
       _GroupRow(
@@ -137,9 +100,16 @@ class YouTab extends ConsumerWidget {
         key: const ValueKey('you-group-data'),
         icon: Icons.sync_alt,
         tone: Tone.peach,
-        title: 'Switch from Flo, Backup & Updates',
+        title: 'Import, Backup & Updates',
         sub: real ? 'Import history, 12-word backup, app updates' : 'App updates',
         onTap: () => openYouSection(context, YouSection.data),
+      ),
+      LaineCard(
+        key: const ValueKey('you-theme'),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const CardTitle('Theme', icon: Icons.wb_sunny_outlined),
+          ThemeChoice(dusk: session.dusk, onChanged: ref.read(sessionProvider.notifier).setDusk),
+        ]),
       ),
       Text(
         'Laine is not a method of birth control and does not diagnose any condition. Talk to a doctor about anything that worries you.',
@@ -201,7 +171,7 @@ String _sectionTitle(YouSection s) => switch (s) {
       YouSection.health => 'My Health & Life Stage',
       YouSection.partner => 'Partner Mode & Reminders',
       YouSection.privacy => 'Privacy, Vault & Disguise',
-      YouSection.data => 'Switch from Flo, Backup & Updates',
+      YouSection.data => 'Import, Backup & Updates',
     };
 
 /// Opens a You sub-screen. It closes itself when the vault locks.
@@ -281,12 +251,10 @@ class YouSectionScreen extends ConsumerWidget {
             YouSection.partner => <Widget>[
                 if (real) const PartnerModeCard(),
                 if (real) const _RemindersCard(),
-                LaineCard(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const CardTitle('Theme', icon: Icons.wb_sunny_outlined),
-                    ThemeChoice(dusk: session.dusk, onChanged: notifier.setDusk),
-                  ]),
-                ),
+                if (!real)
+                  LaineCard(
+                    child: Text('No partner link or reminders yet.', style: TextStyle(fontSize: 15, color: c.mute)),
+                  ),
               ],
             YouSection.privacy => <Widget>[
                 _DiscretionCard(real: real),
@@ -325,6 +293,14 @@ class YouSectionScreen extends ConsumerWidget {
                   ),
                 if (real) const _BackupCard(),
                 const _UpdatesCard(),
+                if (kDebugMode)
+                  LinkRow(
+                    icon: Icons.insights_outlined,
+                    tone: Tone.peach,
+                    title: 'Load sample history (debug only)',
+                    sub: 'Replaces cycle data in this space with six sample cycles',
+                    onTap: notifier.loadSampleHistory,
+                  ),
               ],
           };
     return Scaffold(

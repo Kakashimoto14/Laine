@@ -2,7 +2,7 @@
 
 Laine is a private, offline-first menstrual and reproductive health tracker for Android and iOS, built with Flutter. The Android build is CI-tested, signed and published as a GitHub Release; the iOS project is included but not yet built in CI. It is designed for the Philippines and Southeast Asia first.
 
-**Status:** v0.9.0 (design and accessibility release; not yet production-ready, see [`docs/RELEASE_READINESS_CHECKLIST.md`](docs/RELEASE_READINESS_CHECKLIST.md)). Blueprint v2.8. The specification, audit, and reference docs live in [`docs/`](docs/):
+**Status:** v0.10.0 (Ask Laine 2 and a decluttered app; not yet production-ready, see [`docs/RELEASE_READINESS_CHECKLIST.md`](docs/RELEASE_READINESS_CHECKLIST.md)). Blueprint v2.8. The specification, audit, and reference docs live in [`docs/`](docs/):
 
 - [`docs/Laine_blueprint_v2.md`](docs/Laine_blueprint_v2.md): technical, clinical and QA blueprint (prediction engine, clinical rules, privacy, design system, QA gate).
 - [`docs/Laine_prototype_screens_v2.4.pdf`](docs/Laine_prototype_screens_v2.4.pdf): all 38 locked prototype screens (Dawn and Dusk).
@@ -137,7 +137,11 @@ Latest APK: https://github.com/Kakashimoto14/Laine/releases/latest/download/Lain
   - A build gate opens every main screen and sheet in both themes and checks button actions, labels, target size, text colours and 200% text.
   - One type scale with a 13 minimum, and colour tokens tested for contrast on every surface. Rules in [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
   - Clearer welcome, logger, calendar, article and report layouts.
-- **Next:** see [`docs/NEXT_MILESTONE_PLAN.md`](docs/NEXT_MILESTONE_PLAN.md): timing unlock and a TalkBack pass on the Redmi, usability sessions, a smarter context-aware Ask Laine (v0.10.0), then a release candidate. OB-GYN sign-off on the library and physical-device QA are still required.
+- **v0.10.0 (Ask Laine 2, less clutter):**
+  - Personal answers from the log on the phone, follow-up questions, "Or:" alternatives, and more crisis and urgent phrases. No AI model and no download.
+  - Two question sets in `test/fixtures`, one of them held out, with minimum scores enforced on every build.
+  - One home for each feature. The More sheet, Today's shortcut tiles and the locked kick-counter card are gone.
+- **Next:** see [`docs/NEXT_MILESTONE_PLAN.md`](docs/NEXT_MILESTONE_PLAN.md): timing unlock and a TalkBack pass on the Redmi, usability sessions, then a release candidate. OB-GYN sign-off on the library and physical-device QA are still required.
 
 ### Partner Mode relay (optional)
 

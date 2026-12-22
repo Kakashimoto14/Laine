@@ -218,6 +218,8 @@ void main() {
       final card = find.byKey(const ValueKey('peri-score-card'));
       await tester.scrollUntilVisible(card, 200);
       expect(card, findsOneWidget);
+      await tester.ensureVisible(card); // clear of the bottom bar
+      await tester.pumpAndSettle();
       await tester.tap(card);
       await tester.pumpAndSettle();
       expect(find.text('Perimenopause score'), findsOneWidget);

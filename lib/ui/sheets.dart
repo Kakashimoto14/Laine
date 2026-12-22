@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,12 +5,9 @@ import '../engine/copy.dart';
 import '../engine/dates.dart';
 import '../engine/models.dart';
 import '../engine/predictor.dart';
-import '../engine/rules.dart' show pregnancyWeek;
 import '../engine/stats.dart';
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
-import 'ask_sheet.dart';
-import 'report_sheet.dart';
 import 'widgets.dart';
 
 // ---------------------------------------------------------------------------
@@ -279,87 +275,6 @@ class _RangeBar extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // ⋯ More
 // ---------------------------------------------------------------------------
-
-Future<void> showMoreSheet(BuildContext context) =>
-    showLaineSheet<void>(context, title: 'More', builder: (_) => const _MoreView());
-
-class _MoreView extends ConsumerWidget {
-  const _MoreView();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.laine;
-    final session = ref.watch(sessionProvider);
-    final notifier = ref.read(sessionProvider.notifier);
-    final pregnant = session.snapshot?.mode == LifeMode.pregnant;
-    final lmp = session.snapshot?.lmpDay;
-    final today = ref.watch(todayProvider);
-
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SectionLabel('Theme'),
-      ThemeChoice(dusk: session.dusk, onChanged: notifier.setDusk),
-      const SizedBox(height: 20),
-      SectionLabel('Quick links'),
-      LinkRow(
-        icon: Icons.description_outlined,
-        title: 'One-page OB-GYN report',
-        sub: 'Copy or save a clean summary for your doctor',
-        onTap: () {
-          Navigator.of(context).pop();
-          showReportSheet(context);
-        },
-      ),
-      LinkRow(
-        icon: Icons.chat_bubble_outline,
-        tone: Tone.sage,
-        title: 'Ask Laine offline',
-        sub: 'Built-in library, no internet needed',
-        onTap: () {
-          Navigator.of(context).pop();
-          showAskSheet(context);
-        },
-      ),
-      if (pregnant && lmp != null)
-        LinkRow(
-          icon: Icons.checklist,
-          tone: Tone.mauve,
-          title: 'Prenatal checklist',
-          sub: 'Visits, tests and this week',
-          onTap: () {
-            Navigator.of(context).pop();
-            showPrenatalSheet(context, pregnancyWeek(lmp, today));
-          },
-        ),
-      if (kDebugMode) ...[
-        const SizedBox(height: 20),
-        SectionLabel('Sample history (debug only)'),
-        Text('Replaces cycle data in this space with six steady sample cycles, to see predictions in action.',
-            style: TextStyle(fontSize: 13, color: c.mute)),
-        const SizedBox(height: 8),
-        LinkRow(
-          icon: Icons.insights_outlined,
-          tone: Tone.peach,
-          title: 'Load sample history',
-          sub: 'Six cycles from 27 to 31 days',
-          onTap: () {
-            notifier.loadSampleHistory();
-            Navigator.of(context).pop();
-          },
-        ),
-      ],
-      const SizedBox(height: 12),
-      LinkRow(
-        icon: Icons.lock_outline,
-        title: 'Lock now',
-        sub: 'Hide everything until you enter your PIN',
-        onTap: () {
-          Navigator.of(context).pop();
-          notifier.lock();
-        },
-      ),
-    ]);
-  }
-}
 
 /// Asks before erasing everything. Returns true when confirmed.
 Future<bool?> confirmDeleteEverything(BuildContext context) => showLaineSheet<bool>(

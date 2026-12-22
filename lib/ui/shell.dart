@@ -13,7 +13,6 @@ import 'calendar_tab.dart';
 import 'insights_tab.dart';
 import 'logger_sheet.dart';
 import 'painters.dart';
-import 'sheets.dart';
 import 'today_screen.dart';
 import 'widgets.dart';
 import 'you_tab.dart';
@@ -104,46 +103,24 @@ class _TopBar extends ConsumerWidget {
       AppTab.insights => 'Insights',
       AppTab.you => 'You',
     };
-    final bigText = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
     return Container(
       decoration: BoxDecoration(color: c.bg, border: Border(bottom: BorderSide(color: c.line))),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       child: Row(children: [
-        SizedBox(
-          width: bigText ? 52 : 96,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Semantics(
-              button: true,
-              label: 'Open You and settings',
-              excludeSemantics: true,
-              onTap: () => ref.read(tabProvider.notifier).go(AppTab.you),
-              child: LaineFocusable(
-                onActivate: () => ref.read(tabProvider.notifier).go(AppTab.you),
-                child: PressScale(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () {
-                      tapFeedback();
-                      ref.read(tabProvider.notifier).go(AppTab.you);
-                    },
-                    child: SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Center(
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(color: c.roseTint, shape: BoxShape.circle),
-                          child: ref.watch(sessionProvider.select((s) => s.disguised))
-                              ? Icon(Icons.sticky_note_2_outlined, size: 20, color: c.roseInk)
-                              : LaineMark(color: c.rose, size: 24),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+        // A mark, not a button: You has its own tab.
+        ExcludeSemantics(
+          child: SizedBox(
+            width: 52,
+            height: 48,
+            child: Center(
+              child: Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: c.roseTint, shape: BoxShape.circle),
+                child: ref.watch(sessionProvider.select((s) => s.disguised))
+                    ? Icon(Icons.sticky_note_2_outlined, size: 20, color: c.roseInk)
+                    : LaineMark(color: c.rose, size: 24),
               ),
             ),
           ),
@@ -164,11 +141,8 @@ class _TopBar extends ConsumerWidget {
           ),
         ),
         SizedBox(
-          width: 96,
-          child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            _BarIcon(icon: Icons.lock_outline, label: 'Hide and lock the app', onTap: () => ref.read(sessionProvider.notifier).lock()),
-            _BarIcon(icon: Icons.more_horiz, label: 'More options', onTap: () => showMoreSheet(context)),
-          ]),
+          width: 52,
+          child: _BarIcon(icon: Icons.lock_outline, label: 'Hide and lock the app', onTap: () => ref.read(sessionProvider.notifier).lock()),
         ),
       ]),
     );

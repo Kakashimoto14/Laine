@@ -2,6 +2,11 @@
 
 The in-app updater shows the section for the version being installed (one line per item).
 
+## v0.10.0
+- Ask Laine answers about you: next period, last period, cycle length, how often you get a symptom.
+- It understands more English, Tagalog and Taglish, all offline.
+- Cleaner pages: one place for each thing on Today, Insights and You. Theme is now on You, and the doctor report is in Insights.
+
 ## v0.9.0
 - Fixed buttons that hid their action from TalkBack, Switch Access and Voice Access, including the PIN keypad.
 - Easier to read: small text is larger, colours are clearer, and large system text lays out better.

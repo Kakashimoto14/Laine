@@ -94,7 +94,6 @@ final _screens = <_Screen>[
   _Screen('Logger, symptoms', open: (c) => showLogger(c, day: today, focus: LogCategory.sym)),
   _Screen('Symptom detail', open: (c) => showSymptomDetail(c, 'Headache', const SymptomDetail())),
   _Screen('Why sheet', open: showWhySheet),
-  _Screen('More sheet', open: showMoreSheet),
   _Screen('Ask Laine', open: showAskSheet, loadsAssets: true),
   _Screen('Library', open: showLibrary, loadsAssets: true),
   _Screen('Report', open: showReportSheet),

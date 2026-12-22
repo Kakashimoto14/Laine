@@ -12,12 +12,10 @@ import '../engine/rules.dart';
 import '../engine/stories.dart';
 import '../engine/visuals.dart';
 import '../state/session.dart';
-import '../state/ui_state.dart';
 import '../theme/laine_theme.dart';
 import 'ask_sheet.dart';
 import 'check_in_sheet.dart';
 import 'companion.dart';
-import 'glyphs.dart';
 import 'logger_sheet.dart';
 import 'native.dart';
 import 'painters.dart';
@@ -170,34 +168,19 @@ class TodayTab extends ConsumerWidget {
         ),
       LaineCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          CardTitle('This stage', icon: Icons.child_friendly_outlined, tone: Tone.mauve, sub: stage.title),
+          const CardTitle('This stage', icon: Icons.child_friendly_outlined, tone: Tone.mauve),
           for (final n in stage.notes) _Bullet(n),
+          const SizedBox(height: 8),
+          PillButton(
+            key: const ValueKey('prenatal-open'),
+            label: 'Prenatal checklist',
+            icon: Icons.checklist,
+            kind: PillKind.line,
+            onPressed: () => showPrenatalSheet(context, week),
+          ),
         ]),
       ),
-      if (kickCounterUnlocked(week))
-        const _KickCounter()
-      else
-        LaineCard(
-          child: Row(children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(color: c.mauveTint, shape: BoxShape.circle),
-              child: Icon(Icons.lock_outline, size: 19, color: c.mauveInk),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Kick counter · Unlocks around Week 28',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
-                Text(
-                  'Most people start to feel movements between weeks 16 and 25. Counting a daily pattern becomes useful later in pregnancy.',
-                  style: TextStyle(fontSize: 14, color: c.mute),
-                ),
-              ]),
-            ),
-          ]),
-        ),
+      if (kickCounterUnlocked(week)) const _KickCounter(),
       _warnings(context, pregnancyWarnings(week)),
     ];
   }
@@ -560,7 +543,8 @@ class _Hero extends ConsumerWidget {
             ),
           if (showArc && !p.pill && p.next != null && sel <= p.next!.hi) ...[
             const SizedBox(height: 12),
-            _RangeStrip(lo: p.next!.lo, mid: p.next!.mid, hi: p.next!.hi, today: sel),
+            // The headline already names the most likely day most of the time; say it once.
+            _RangeStrip(lo: p.next!.lo, mid: p.next!.mid, hi: p.next!.hi, today: sel, showMid: !h.head.contains(fmtDay(p.next!.mid))),
           ],
           if (showArc) ...[
             const SizedBox(height: 8),
@@ -665,8 +649,11 @@ class _PregnancyBar extends StatelessWidget {
 /// Makes the prediction's uncertainty visible: a soft band from the earliest to the latest
 /// likely start, with the most likely day marked. Words carry the same meaning for screen readers.
 class _RangeStrip extends StatelessWidget {
-  const _RangeStrip({required this.lo, required this.mid, required this.hi, required this.today});
+  const _RangeStrip({required this.lo, required this.mid, required this.hi, required this.today, required this.showMid});
   final int lo, mid, hi, today;
+
+  /// Label the most likely day. Off when the headline above already says it.
+  final bool showMid;
 
   @override
   Widget build(BuildContext context) {
@@ -718,7 +705,7 @@ class _RangeStrip extends StatelessWidget {
           const SizedBox(height: 6),
           Row(children: [
             Expanded(child: Text('Earliest\n${fmtDay(lo)}', style: label)),
-            Expanded(child: Text('Most likely\n${fmtDay(mid)}', textAlign: TextAlign.center, style: strong)),
+            if (showMid) Expanded(child: Text('Most likely\n${fmtDay(mid)}', textAlign: TextAlign.center, style: strong)),
             Expanded(child: Text('Latest\n${fmtDay(hi)}', textAlign: TextAlign.right, style: label)),
           ]),
         ]),
@@ -1022,7 +1009,7 @@ class _BodyToday extends StatelessWidget {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('See inside your cycle', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.roseInk)),
                         const SizedBox(height: 2),
-                        Text('Cycle day\u00A0$cd', style: TextStyle(fontSize: 14, color: c.mute)),
+                        Text('What changes, day by day', style: TextStyle(fontSize: 14, color: c.mute)),
                       ]),
                     ),
                     Icon(Icons.chevron_right, color: c.mute),
@@ -1038,21 +1025,8 @@ class _BodyToday extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// "My daily insights": horizontal, snap-scrolling cards
+// Laine and "My daily insights" (short stories picked for today)
 // ---------------------------------------------------------------------------
-
-class _InsightCardData {
-  const _InsightCardData(this.key, this.tone, this.icon, this.title, this.text, this.onTap, {this.glyph});
-  final String key;
-  final Tone tone;
-  final IconData icon;
-
-  /// Custom vector glyph, drawn instead of [icon] (the "Connected" rings for intimacy).
-  final GlyphKind? glyph;
-  final String title;
-  final String text;
-  final VoidCallback onTap;
-}
 
 class _DailyInsights extends ConsumerStatefulWidget {
   const _DailyInsights({required this.model, required this.week});
@@ -1069,13 +1043,6 @@ class _DailyInsightsState extends ConsumerState<_DailyInsights> {
     final c = context.laine;
     final m = widget.model;
     final s = m.snapshot;
-    final todayLog = s.logs[m.today];
-    final n = todayLog == null ? 0 : loggedItemsCount(todayLog);
-    final lens = m.prediction.live ? m.cycleLengths : const <int>[];
-    final lo = lens.isEmpty ? 0 : lens.reduce(math.min);
-    final hi = lens.isEmpty ? 0 : lens.reduce(math.max);
-    final regular = lens.length >= 3 && lo >= 24 && hi <= 38 && hi - lo <= 7;
-    final reg = lens.length < 2 ? 'Log 2 cycles to see' : '${regular ? 'Normal' : 'Varies'} · $lo–${hi}d';
     final p = m.prediction;
     final phase = p.live && !p.pill && !p.needsData
         ? uiPhase(day: m.today, starts: s.starts, isBleeding: s.isBleeding, p: p).phase
@@ -1084,22 +1051,6 @@ class _DailyInsightsState extends ConsumerState<_DailyInsights> {
       for (var d = m.today; d > m.today - 3; d--) ...?s.logs[d]?.symptoms,
     ];
     final decks = storyDecksFor(mode: s.mode, phase: phase, recentSymptoms: recent, lossSupport: s.lossSupportOn(m.today));
-    final cards = <_InsightCardData>[
-      _InsightCardData('log', Tone.peach, Icons.add, "Log today's symptoms", n > 0 ? '$n logged today' : 'Takes 5 seconds',
-          () => showLogger(context, day: m.today)),
-      if (s.showIntimacy)
-        _InsightCardData('sex', Tone.mauve, Icons.link, 'Intimacy & Connection', 'Private and locked',
-            () => showLogger(context, day: m.today, focus: LogCategory.sex),
-            glyph: GlyphKind.rings),
-      if (s.mode == LifeMode.pregnant)
-        _InsightCardData('pre', Tone.sage, Icons.checklist, 'Prenatal checklist', 'Visits, tests and this week',
-            () => showPrenatalSheet(context, widget.week ?? 0))
-      else
-        _InsightCardData('reg', Tone.sage, Icons.insights_outlined, 'Cycle regularity', reg,
-            () => ref.read(tabProvider.notifier).go(AppTab.insights)),
-      _InsightCardData('ask', Tone.rose, Icons.chat_bubble_outline, 'Ask Laine offline', 'Built-in health library',
-          () => showAskSheet(context)),
-    ];
     final recovering = s.lossRecovery(m.today);
     final w = widget.week;
     final hour = DateTime.now().hour;
@@ -1155,79 +1106,7 @@ class _DailyInsightsState extends ConsumerState<_DailyInsights> {
       ),
       const SizedBox(height: 10),
       StoriesRow(decks: decks, onAsk: (q) => showAskSheet(context, query: q)),
-      const SizedBox(height: 10),
-      // Two columns: every quick action is visible at once, nothing hides off-screen.
-      LayoutBuilder(builder: (context, box) {
-        final w = (box.maxWidth - 12) / 2;
-        final h = 66 + MediaQuery.textScalerOf(context).scale(66);
-        return Wrap(
-          key: const ValueKey('daily-insights'),
-          spacing: 12,
-          runSpacing: 12,
-          children: [for (final d in cards) SizedBox(height: h, child: _InsightCard(data: d, width: w))],
-        );
-      }),
     ]);
-  }
-}
-
-class _InsightCard extends StatelessWidget {
-  const _InsightCard({required this.data, required this.width});
-  final _InsightCardData data;
-  final double width;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.laine;
-    return Semantics(
-      button: true,
-      label: '${data.title}. ${data.text}',
-      excludeSemantics: true,
-      onTap: data.onTap,
-      child: LaineFocusable(
-        borderRadius: BorderRadius.circular(20),
-        onActivate: data.onTap,
-        child: PressScale(
-          scale: 0.98,
-          child: GestureDetector(
-            key: ValueKey('insight-${data.key}'),
-            onTap: () {
-              tapFeedback();
-              data.onTap();
-            },
-            child: Container(
-              width: width,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: c.tintFor(data.tone),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: c.line),
-              ),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16)),
-                  child: data.glyph != null
-                      ? Center(child: Glyph(data.glyph!, key: ValueKey('glyph-${data.key}'), size: 22, color: c.inkFor(data.tone)))
-                      : Icon(data.icon, size: 21, color: c.inkFor(data.tone)),
-                ),
-                const Spacer(),
-                Text(data.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.2, color: c.ink)),
-                const SizedBox(height: 2),
-                Text(data.text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkFor(data.tone))),
-              ]),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 

@@ -98,7 +98,7 @@ void main() {
       for (final dusk in [false, true]) {
         await pumpShell(tester, oneDayLogged(), size: const Size(393, 2200), dusk: dusk);
         expect(find.textContaining('(estimated)'), findsOneWidget);
-        expect(find.text('Cycle day\u00A02'), findsOneWidget);
+        expect(find.byKey(const ValueKey('watch-cycle')), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
       }

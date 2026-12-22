@@ -198,6 +198,8 @@ void main() {
       final inStrip = find.descendant(of: find.byKey(const ValueKey('chat-more-topics')), matching: find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('chat-option-')));
       final starters = chips.evaluate().length - inStrip.evaluate().length;
       expect(starters, inInclusiveRange(4, 5));
+      await tester.ensureVisible(find.byKey(const ValueKey('chat-option-I missed a birth control pill')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('chat-option-I missed a birth control pill')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('chat-more-topics')), findsNothing, reason: 'old choices collapse');
@@ -212,6 +214,8 @@ void main() {
 
     testWidgets('The reveal is finite: it runs, completes within ~850 ms and stops; tapping finishes it', (tester) async {
       await open(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey('chat-option-I missed a birth control pill')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('chat-option-I missed a birth control pill')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
@@ -237,6 +241,8 @@ void main() {
       tester.platformDispatcher.accessibilityFeaturesTestValue = FakeAccessibilityFeatures(disableAnimations: true);
       addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
       await open(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey('chat-option-I missed a birth control pill')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('chat-option-I missed a birth control pill')));
       await tester.pump();
       expect(find.textContaining('How many active pills were missed?'), findsOneWidget);

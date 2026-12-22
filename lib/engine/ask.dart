@@ -164,6 +164,8 @@ const List<String> crisisTerms = [
   'suicid', 'kill myself', 'kill my self', 'end my life', 'end it all', 'want to die', //
   'self harm', 'self-harm', 'cutting myself', 'overdose', 'hurt myself',
   'magpakamatay', 'saktan ang sarili', 'saktan sarili', 'ayoko na mabuhay', 'ayoko nang mabuhay',
+  "don't want to live", 'dont want to live', 'do not want to live', "don't want to be alive", 'no reason to live', 'better off dead', 'tired of living',
+  'ganang mabuhay', 'gana mabuhay', 'pagod na akong mabuhay', 'ayaw ko nang mabuhay', 'ayaw ko na mabuhay', 'magpapakamatay', 'saktan ko ang sarili', 'sinasaktan ko ang sarili',
   'gusto ko na mamatay', 'gusto kong mamatay', 'laslas',
 ];
 
@@ -172,7 +174,7 @@ const Set<String> askStopwords = {
   'period', 'periods', 'the', 'and', 'what', 'how', 'why', 'when', 'does', 'did', 'can', 'for', 'with', //
   'are', 'was', 'have', 'has', 'had', 'you', 'your', 'not', 'now', 'this', 'that', 'its', 'about', 'any',
   'get', 'got', 'should', 'there', 'from', 'like', 'feel', 'feeling', 'normal', 'help', 'just', 'too',
-  'very', 'really', 'mine', 'myself', 'been', 'being', 'will', 'would', 'could', 'into', 'than', 'then',
+  'signs', 'sign', 'symptoms', 'symptom', 'asking', 'worth', 'anymore', 'while', 'during', 'but', 'happen', 'happens', 'very', 'really', 'mine', 'myself', 'been', 'being', 'will', 'would', 'could', 'into', 'than', 'then',
   // Common Filipino function words so queries like "hindi ako makatulog" never mis-match tags.
   'hindi', 'ako', 'habang', 'nang', 'lang', 'naman', 'ang', 'mga', 'yung', 'yong', 'kasi', 'para',
 };
@@ -212,14 +214,71 @@ const Map<String, String> taglishPhrases = {
   'plan b': 'emergency contraception ec',
   'morning after': 'emergency contraception ec',
   'hot flash': 'hot flashes',
+  // Everyday English phrases whose meaning is more than their words.
+  'skipped my period': 'late',
+  'missed my period': 'late',
+  'missed period': 'late',
+  'get pregnant': 'trying conceive ttc',
+  'magka baby': 'trying conceive ttc',
+  'unprotected sex': 'emergency contraception ec',
+  'hiv test': 'sti std hiv',
+  'say no to sex': 'consent pressure',
+  'bowel movement': 'endometriosis endo bowel',
+  'mid month': 'spotting',
+  'ovulation test': 'lh kit',
+  'pressures me': 'consent pressure safe',
+  'extra hair': 'pcos hair',
+  'year old': 'first teen',
+  'years old': 'first teen',
+  'all over the place': 'irregular',
+  "hasn't come": 'late',
+  "hasn't started": 'late',
+  "didn't come": 'late',
+  "haven't had my period": 'late',
+  "haven't gotten my period": 'late',
+  "won't stop": 'heavy bleeding',
+  "doesn't stop": 'heavy bleeding',
+  'not stopping': 'heavy bleeding',
+  'hindi tumitigil': 'heavy bleeding',
+  'ayaw tumigil': 'heavy bleeding',
+  'middle of my cycle': 'spotting between',
+  'throw up': 'vomiting severe',
+  'seeing spots': 'vision warning',
+  'blurry vision': 'vision warning',
+  'lost my baby': 'miscarriage loss',
+  'lost the baby': 'miscarriage loss',
+  'since the baby': 'postpartum after birth',
+  'after delivery': 'postpartum after birth',
+  'gave birth': 'postpartum after birth',
+  'kulang sa dugo': 'anemia iron',
+  'oral sex': 'sti',
+  'feel like having sex': 'libido desire',
+  'want to have sex': 'libido desire',
+  'walang gana': 'libido desire',
+  'hirap mabuntis': 'trying conceive ttc',
+  'pwede bang mabuntis': 'trying conceive ttc fertile',
+  'laging pagod': 'tired anemia thyroid',
+  'egg white': 'ovulation mucus',
+  'two periods': 'irregular spotting',
+  'twice a month': 'irregular spotting',
+  "can't stand": 'severe pain',
+  'ovulation strip': 'lh kit',
+  'check up': 'prenatal checkup',
+  'tubal pregnancy': 'ectopic',
+  'getting pregnant': 'trying conceive ttc',
+  'chances of pregnancy': 'trying conceive ttc',
+  'new mom': 'postpartum mood after birth',
+  'new mother': 'postpartum mood after birth',
+  'sobrang lakas': 'heavy bleeding',
 };
 
 const Map<String, String> taglishWords = {
   'regla': 'period', 'mens': 'period', 'menstruation': 'period', 'dalaw': 'period', 'reglá': 'period', //
+  'ari': 'vaginal discharge', 'pwerta': 'vaginal discharge', 'pepe': 'vaginal discharge', 'nangangati': 'itching', 'padede': 'breastfeeding', 'nagpapadede': 'breastfeeding', 'gatas': 'breastfeeding', 'suka': 'vomiting', 'nagsusuka': 'vomiting', 'lagnat': 'fever', 'suso': 'breast', 'tiyan': 'cramps', 'likod': 'pain', 'natanggal': 'broke', 'napunit': 'broke',
   'puson': 'cramps', 'balakang': 'pain', 'masakit': 'pain', 'sumasakit': 'pain', 'kirot': 'pain', 'sakit': 'pain',
   'ulo': 'headache',
   'delay': 'late', 'delayed': 'late', 'atrasado': 'late', 'late': 'late',
-  'dugo': 'bleeding', 'duguin': 'bleeding', 'patak': 'spotting', 'mantsa': 'spotting',
+  'kulay': 'color', 'lakas': 'heavy', 'malakas': 'heavy', 'dugo': 'bleeding', 'duguin': 'bleeding', 'patak': 'spotting', 'mantsa': 'spotting',
   'buo': 'clots', 'buong': 'clots',
   'buntis': 'pregnancy pregnant', 'nabuntis': 'pregnancy pregnant', 'pagbubuntis': 'pregnancy pregnant', 'nagbubuntis': 'pregnancy pregnant',
   'nakunan': 'miscarriage loss', 'kunan': 'miscarriage loss',
@@ -238,6 +297,40 @@ const Map<String, String> taglishWords = {
   'regular': 'regular', 'iregular': 'irregular', 'pabago': 'irregular', 'pabagu': 'irregular',
   'itlog': 'egg', 'fertile': 'fertile', 'obulasyon': 'ovulation',
   'dalaga': 'teen', 'dalagita': 'teen',
+};
+
+/// Everyday English for words the library does not use. Read only when the library lacks the
+/// word itself, so it never outranks an exact match.
+const Map<String, String> everydayWords = {
+  'tummy': 'cramps', 'belly': 'cramps', 'stomach': 'cramps', 'stomachache': 'cramps', 'abdomen': 'cramps', 'abdominal': 'cramps', //
+  'cramp': 'cramps', 'cramping': 'cramps', 'crampy': 'cramps', 'ache': 'pain', 'aches': 'pain', 'aching': 'pain', 'hurt': 'pain',
+  'hurting': 'pain', 'painful': 'pain', 'sore': 'pain', 'soreness': 'pain', 'agony': 'severe pain', 'unbearable': 'severe pain',
+  'ibuprofen': 'cramps relief', 'mefenamic': 'cramps relief', 'paracetamol': 'cramps relief', 'biogesic': 'cramps relief',
+  'skipped': 'missed late', 'skip': 'missed', 'overdue': 'late', 'forget': 'forgot', 'forgotten': 'forgot',
+  'gushing': 'heavy', 'flooding': 'heavy soaking', 'lots': 'heavy', 'soaked': 'soaking', 'lump': 'clots', 'lumps': 'clots', 'chunks': 'clots', 'chunk': 'clots',
+  'spots': 'spotting', 'bleed': 'bleeding', 'bled': 'bleeding', 'bleeds': 'bleeding',
+  'moody': 'mood', 'moods': 'mood', 'cranky': 'irritable', 'annoyed': 'irritable', 'crying': 'sad', 'cry': 'sad', 'tearful': 'sad', 'unhappy': 'sad',
+  'depressed': 'depression', 'anxiety': 'anxiety', 'panic': 'anxiety', 'empty': 'hopeless',
+  'exhausted': 'tired', 'fatigue': 'tired', 'sleepy': 'tired', 'weak': 'tired', 'lightheaded': 'dizzy', 'faint': 'fainting', 'fainted': 'fainting',
+  'vomit': 'vomiting', 'puke': 'vomiting', 'puking': 'vomiting', 'throwing': 'vomiting',
+  'peeing': 'pee', 'urinate': 'pee', 'urinating': 'pee', 'urination': 'pee', 'wee': 'pee', 'burns': 'burning', 'stings': 'burning', 'stinging': 'burning',
+  'itch': 'itching', 'itches': 'itching', 'itchiness': 'itching', 'cottage': 'yeast', 'curd': 'yeast', 'odour': 'odor', 'smelly': 'smell', 'smells': 'smell', 'fishy': 'smell', 'stinks': 'smell',
+  'conceiving': 'conceive', 'preggy': 'pregnant', 'preggo': 'pregnant', 'expecting': 'pregnant', 'contraceptives': 'contraception', 'contraceptive': 'contraception',
+  'condoms': 'condom', 'std': 'sti', 'stds': 'sti', 'stis': 'sti', 'implants': 'implant', 'injection': 'injectable', 'depo': 'injectable',
+  'miscarried': 'miscarriage', 'breastfeed': 'breastfeeding', 'kicking': 'kicks', 'horny': 'libido desire', 'arousal': 'libido desire',
+  'menopausal': 'menopause', 'perimenopausal': 'perimenopause', 'fibroid': 'fibroids', 'cyst': 'pcos', 'cysts': 'pcos', 'hairy': 'hair',
+  'tampons': 'tampon', 'liver': 'clots', 'pieces': 'clots', 'compress': 'heat', 'heating': 'heat', 'bottle': 'heat',
+  'happy': 'mood low', 'numb': 'low mood', 'hopelessness': 'hopeless', 'rage': 'angry', 'weepy': 'sad', 'worthless': 'hopeless',
+  'swollen': 'swelling', 'puffy': 'swelling', 'thrush': 'yeast', 'hcg': 'pregnancy test', 'goiter': 'thyroid', 'uterine': 'pelvic', 'growths': 'fibroids', 'growth': 'fibroids', 'tumor': 'fibroids',
+  'pooping': 'bowel', 'poop': 'bowel', 'constipated': 'bowel', 'insulin': 'pcos', 'teenager': 'teen', 'teenagers': 'teen', 'adolescent': 'teen', 'boyfriend': 'partner relationship', 'husband': 'partner relationship', 'girlfriend': 'partner relationship',
+  'refuse': 'consent', 'orange': 'color', 'energetic': 'phases', 'energy': 'phases', 'fewer': 'less', 'skipping': 'missed irregular',
+  'herpes': 'sti', 'hpv': 'sti', 'warts': 'sti', 'trich': 'sti', 'trichomoniasis': 'sti', 'bacterial': 'discharge smell', 'vaginosis': 'discharge smell', 'bv': 'discharge smell',
+  'intimacy': 'sex', 'intimate': 'sex', 'penetration': 'sex', 'lovemaking': 'sex', 'bloody': 'bleeding', 'flowing': 'heavy', 'flows': 'heavy',
+  'uterus': 'pelvic', 'womb': 'pelvic', 'hip': 'pelvic', 'infertile': 'ttc conceive', 'infertility': 'ttc conceive', 'ivf': 'ttc conceive',
+  'newborn': 'postpartum', 'cesarean': 'postpartum', 'delivery': 'postpartum birth', 'trimester': 'prenatal', 'vitamins': 'prenatal folic',
+  'nausea': 'vomiting', 'nauseous': 'vomiting', 'swim': 'tampon cup', 'swimming': 'tampon cup', 'leaking': 'heavy soaking', 'leak': 'heavy soaking', 'clothes': 'heavy soaking', 'bedsheets': 'heavy soaking',
+  'hormone': 'hormones', 'forced': 'consent', 'forcing': 'consent', 'ovulating': 'ovulation', 'ovulated': 'ovulation', 'hormonal': 'hormones',
+  'unprotected': 'unprotected', 'checkups': 'checkup', 'ob': 'checkup',
 };
 
 /// Adds the English meaning of any Filipino or Taglish phrase or word in [question].
@@ -339,7 +432,7 @@ bool looksFilipino(String question) {
 }
 
 class AskResult {
-  const AskResult({this.crisis = false, this.results = const [], this.ambiguous = false, this.corrected = const {}});
+  const AskResult({this.crisis = false, this.results = const [], this.ambiguous = false, this.corrected = const {}, this.others = const []});
   final bool crisis;
   final List<LibraryArticle> results;
 
@@ -349,6 +442,9 @@ class AskResult {
 
   /// Misspelled words read as library words ("cramsp" → "cramps"), shown to her.
   final Map<String, String> corrected;
+
+  /// The next best matches, offered as "Or did you mean" when the best one is not a clear win.
+  final List<LibraryArticle> others;
 }
 
 final RegExp _nonWord = RegExp(r'[^a-z0-9]+');
@@ -357,6 +453,14 @@ bool isCrisisQuestion(String question) {
   final text = question.toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
   return crisisTerms.any(text.contains);
 }
+
+/// The usual meanings of a word too broad to answer on its own, most common first.
+const Map<String, List<String>> broadTopics = {
+  'bleeding': ['heavy', 'spotting', 'clots', 'postcoital', 'lochia', 'menopause'],
+  'pain': ['cramps', 'severepain', 'pelvic', 'dysp', 'uti'],
+  'sex': ['dysp', 'postcoital', 'libido', 'ec', 'consent', 'sti'],
+  'baby': ['ttc', 'kicks', 'ppmood', 'miscarriage'],
+};
 
 const Set<String> _pregContextWords = {'pregnant', 'pregnancy'};
 const Set<String> _pregUrgentWords = {'bleeding', 'spotting', 'pain', 'cramps', 'headache', 'fever', 'dizzy', 'swelling', 'vision', 'shoulder'};
@@ -376,26 +480,48 @@ AskResult ask(String question, List<LibraryArticle> articles, {LifeMode? mode}) 
   if (raw.isEmpty || articles.isEmpty) return const AskResult();
   final titles = [for (final a in articles) a.title.toLowerCase().split(_nonWord).toSet()];
   final tags = [for (final a in articles) a.tags.toLowerCase().split(_nonWord).toSet()];
+  // The full text counts too, at half weight, so wording that is only in an article (or its
+  // Filipino draft) still finds it.
+  final bodies = [
+    for (final a in articles)
+      [a.answer ?? '', a.body, ...a.points, a.filipino?.title ?? '', a.filipino?.answer ?? '', ...?a.filipino?.points].join(' ').toLowerCase().split(_nonWord).toSet(),
+  ];
   final vocab = {for (final t in titles) ...t, for (final t in tags) ...t}..removeAll(askStopwords);
   final corrected = <String, String>{};
   final words = <String>[];
   for (final w in raw) {
-    final fix = vocab.contains(w) ? null : closestWord(w, vocab);
+    if (vocab.contains(w)) {
+      words.add(w);
+      continue;
+    }
+    // A word she used that the library says differently, then a spelling fix.
+    final meaning = everydayWords[w];
+    if (meaning != null) {
+      words.addAll(meaning.split(' '));
+      continue;
+    }
+    if (bodies.any((b) => b.contains(w))) {
+      words.add(w);
+      continue;
+    }
+    final fix = closestWord(w, vocab);
     if (fix != null) corrected[w] = fix;
     words.add(fix ?? w);
   }
+  double rarity(int df) => df == 0 ? 0 : 1 + math.log(articles.length / df);
   double weight(String w) {
     var df = 0;
     for (var i = 0; i < articles.length; i++) {
       if (titles[i].contains(w) || tags[i].contains(w)) df++;
     }
-    return df == 0 ? 0 : 1 + math.log(articles.length / df);
+    return rarity(df);
   }
 
   final wordSet = words.toSet();
   final pregWarningContext =
       (mode == LifeMode.pregnant || wordSet.any(_pregContextWords.contains)) && wordSet.any(_pregUrgentWords.contains);
   final idf = {for (final w in wordSet) w: weight(w)};
+  final bodyIdf = {for (final w in wordSet) w: rarity(bodies.where((b) => b.contains(w)).length)};
   final scored = <(LibraryArticle, double)>[];
   for (var i = 0; i < articles.length; i++) {
     var score = words.fold<double>(
@@ -406,16 +532,34 @@ AskResult ask(String question, List<LibraryArticle> articles, {LifeMode? mode}) 
         score += 10.0;
       }
     }
+    // The article named after the word itself ("ovulation", "cramps") wins a tie.
+    if (wordSet.contains(articles[i].id)) score += idf[articles[i].id]!;
+    final inBody = wordSet.where(bodies[i].contains).toList();
+    // One stray word in the text is not an answer ("game", "stop").
+    if (score == 0 && inBody.length < 2) continue;
+    score += inBody.fold<double>(0, (s, w) => s + 0.5 * bodyIdf[w]!);
     if (score > 0) scored.add((articles[i], score));
   }
   scored.sort((x, y) => y.$2.compareTo(x.$2));
   final top = scored.isEmpty ? 0.0 : scored.first.$2;
   final results = scored.where((x) => x.$2 >= top / 2).take(2).toList();
+  // Only a broad word matched ("bleeding", "pain"): several answers are equally likely, so
+  // offer the usual meanings instead of picking one.
+  final known = wordSet.where((w) => idf[w]! > 0).toSet();
+  if (!pregWarningContext && known.length == 1 && broadTopics.containsKey(known.first) && wordSet.length > 1) {
+    final byId = {for (final a in articles) a.id: a};
+    final choices = [for (final id in broadTopics[known.first]!) if (byId[id] != null) byId[id]!];
+    if (choices.length >= 3) return AskResult(results: choices, ambiguous: true, corrected: corrected);
+  }
   // Ambiguous: one or two content words, two near-equal answers from different topics.
   final ambiguous = !pregWarningContext &&
       results.length == 2 &&
       wordSet.length <= 2 &&
       results[1].$2 >= results[0].$2 * 0.85 &&
       results[0].$1.branch != results[1].$1.branch;
-  return AskResult(results: results.map((x) => x.$1).toList(), ambiguous: ambiguous, corrected: corrected);
+  final others = [
+    for (final x in scored.skip(results.length).take(3))
+      if (x.$2 >= top * 0.3) x.$1,
+  ];
+  return AskResult(results: results.map((x) => x.$1).toList(), ambiguous: ambiguous, corrected: corrected, others: others);
 }

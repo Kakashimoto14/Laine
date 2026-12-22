@@ -41,7 +41,6 @@ void main() {
         final ctx = tester.element(find.byType(HomeShell));
         final canvas = dusk ? LaineColors.dusk.bg : LaineColors.dawn.bg;
         final openers = <String, void Function()>{
-          'More': () => showMoreSheet(ctx),
           'How Laine calculated this': () => showWhySheet(ctx),
           'Logger': () => showLogger(ctx, day: today),
           'Doctor report': () => showReportSheet(ctx),
@@ -176,13 +175,13 @@ void main() {
   });
 
   group('Pregnancy gating on Today', () {
-    testWidgets('Week 10: kick counter locked and no reduced-movement bullet', (tester) async {
+    testWidgets('Week 10: no kick counter and no reduced-movement bullet', (tester) async {
       await pumpShell(tester, regularSnapshot(mode: LifeMode.pregnant, lmpDay: today - 70), size: const Size(390, 3400));
       expect(find.text('Week 10 of 40', findRichText: true), findsOneWidget);
-      expect(find.text('Kick counter · Unlocks around Week 28'), findsOneWidget);
+      expect(find.textContaining('Kick counter'), findsNothing, reason: 'not shown until it is useful');
       expect(find.text('I felt a movement'), findsNothing);
       expect(find.text('Fewer baby movements than usual'), findsNothing);
-      expect(find.byKey(const ValueKey('insight-pre')), findsOneWidget);
+      expect(find.byKey(const ValueKey('prenatal-open')), findsOneWidget);
       expect(find.byKey(const ValueKey('week-day-0')), findsNothing, reason: 'no week strip while forecasting is paused');
       expect(find.text("Educational tracking only. Always follow your OB-GYN or midwife's guidance."), findsOneWidget);
     });
@@ -190,7 +189,6 @@ void main() {
     testWidgets('Week 25: active kick counter and the reduced-movement bullet', (tester) async {
       await pumpShell(tester, regularSnapshot(mode: LifeMode.pregnant, lmpDay: today - 175), size: const Size(390, 2600));
       expect(find.text('Week 25 of 40', findRichText: true), findsOneWidget);
-      expect(find.text('Kick counter · Unlocks around Week 28'), findsNothing);
       expect(find.text('I felt a movement'), findsOneWidget);
       expect(find.text('Fewer baby movements than usual'), findsOneWidget);
     });

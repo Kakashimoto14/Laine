@@ -9,6 +9,7 @@ import '../engine/catalog.dart' show LogCategory;
 import '../engine/chat.dart';
 import '../engine/copy.dart';
 import '../engine/models.dart';
+import '../engine/personal.dart';
 import '../engine/rules.dart' show pregnancyWeek;
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
@@ -217,18 +218,43 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
       bleedDay: bleedDay,
       phase: phase,
       late: p.beyondText != null,
+      mine: MyData(
+        today: today,
+        mode: s.mode,
+        prediction: p,
+        starts: s.starts,
+        logs: s.logs,
+        cycleLengths: m.cycleLengths,
+        phase: phase,
+        pregnancyWeek: week,
+        quiet: s.lossRecovery(today),
+      ),
       bodyText: bodyToday(mode: s.mode, needsData: p.needsData, phase: phase, bleedDay: bleedDay, week: week),
     );
   }
 
   List<LibraryArticle> get _library => ref.read(askLibraryProvider).value?.articles ?? const [];
 
+  /// Two questions about her own data first, then the topics that fit today.
+  List<ChatOption> _starters(ChatContext ctx) {
+    final mine = personalPrompts(ctx);
+    return [...mine, ...starterTopics(ctx).take(5 - mine.length)];
+  }
+
+  /// The articles in Laine's last reply, so "tell me more" knows what "that" is.
+  List<LibraryArticle> get _previous {
+    for (final m in _msgs.reversed) {
+      if (!m.user) return m.articles;
+    }
+    return const [];
+  }
+
   void _greet(bool libraryReady) {
     final ctx = _context();
     final q = widget.query?.trim();
     if (!_greeted) {
       _greeted = true;
-      _msgs.add(_Msg.bot(chatGreeting(ctx), options: starterTopics(ctx), starter: true));
+      _msgs.add(_Msg.bot(chatGreeting(ctx), options: _starters(ctx), starter: true));
       if (q != null && q.isNotEmpty) {
         _msgs.add(_Msg.user(q));
       }
@@ -299,7 +325,10 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
     _finishTyping();
     setState(() {
       _msgs.add(_Msg.user(o.label));
-      if (o.next != null) {
+      if (o.ask != null) {
+        final r = replyTo(o.ask!, _library, _context());
+        _addNode(r.node, found: r.articles);
+      } else if (o.next != null) {
         _addNode(chatNode(o.next!, _context()));
       } else if (o.article != null) {
         final picked = [for (final a in _library) if (a.id == o.article) a];
@@ -307,7 +336,7 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
         _addNode(ChatNode('picked', looksFilipino(lastUser) ? 'Heto:' : 'Here it is:', options: const [anotherTopic]), found: picked);
       } else if (o.action == ChatAction.restart) {
         final ctx = _context();
-        _addBot(_Msg.bot('What else can I help with?', options: starterTopics(ctx), starter: true));
+        _addBot(_Msg.bot('What else can I help with?', options: _starters(ctx), starter: true));
       }
     });
     if (o.action != null && o.action != ChatAction.restart) widget.onAction(o.action!, fromNode);
@@ -321,7 +350,7 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
     _listenTimer?.cancel();
     _thinkTimer?.cancel();
     _finishTyping();
-    final r = replyTo(text, _library, _context());
+    final r = replyTo(text, _library, _context(), previous: _previous);
     setState(() => _msgs.add(_Msg.user(text)));
     void answer() {
       if (!mounted) return;
