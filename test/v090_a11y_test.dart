@@ -3,7 +3,8 @@
 //   1. every enabled button exposes a tap action (TalkBack, Switch Access, Voice Access);
 //   2. every tappable node has a label;
 //   3. targets are 48 dp, or at least 40 × 48 dp inside date grids (WCAG 2.2 AA asks for 24);
-//   4. text meets WCAG contrast;
+//   4. every text colour on screen is one of the inks v090_design_test proves at 4.5:1
+//      (Flutter's pixel sampler misreads short text in wide rows, so it is not used here);
 //   5. nothing overflows at 200% system text.
 // It runs in the test engine with real fonts. It does not replace TalkBack on a phone.
 import 'dart:io';
@@ -189,6 +190,24 @@ List<String> _problems(WidgetTester tester) {
   return out;
 }
 
+/// Text drawn in a colour outside the audited palette, for example one faded with an alpha.
+List<String> _unapprovedInks(WidgetTester tester, LaineColors c) {
+  final ok = {
+    c.ink, c.mute, c.roseInk, c.sageInk, c.peachInk, c.mauveInk, c.onRose, c.onSage, c.predictedInk, c.bg, //
+  }.map((x) => x.toARGB32()).toSet();
+  final out = <String>{};
+  for (final p in tester.renderObjectList<RenderParagraph>(find.byType(RichText))) {
+    p.text.visitChildren((span) {
+      if (span is! TextSpan || (span.text ?? '').trim().isEmpty) return true;
+      final color = (span.style ?? p.text.style)?.color;
+      if (span.style?.fontFamily == 'MaterialIcons' || p.text.style?.fontFamily == 'MaterialIcons' || color == null) return true;
+      if (!ok.contains(color.toARGB32())) out.add('"${span.text}" uses an unaudited colour #${color.toARGB32().toRadixString(16)}');
+      return true;
+    });
+  }
+  return out.toList();
+}
+
 void main() {
   setUpAll(() async {
     final root = Platform.environment['FLUTTER_ROOT'] ?? File(Platform.resolvedExecutable).parent.parent.parent.parent.parent.parent.path;
@@ -212,8 +231,7 @@ void main() {
         final sem = tester.ensureSemantics();
         await _pump(tester, s, dusk: dusk);
         final problems = _problems(tester);
-        final contrast = await textContrastGuideline.evaluate(tester);
-        if (!contrast.passed) problems.add('contrast: ${contrast.reason}');
+        problems.addAll(_unapprovedInks(tester, dusk ? LaineColors.dusk : LaineColors.dawn));
         expect(tester.takeException(), isNull);
         expect(problems, isEmpty, reason: '${s.name}\n${problems.join('\n')}');
         await tester.pumpWidget(const SizedBox());
