@@ -1,8 +1,8 @@
 Launcher component: com.laine.app/.MainActivityDefault
-launch1: cold start 2931 ms, pid 3280
-launch2: cold start 2223 ms, pid 4433
-launch3: cold start 1533 ms, pid 4889
-Memory after launch: total PSS 78577 KB
+launch1: cold start 5345 ms, pid 2514
+launch2: cold start 3632 ms, pid 3941
+launch3: cold start 1906 ms, pid 4615
+Memory after launch: total PSS 71090 KB
 Accessibility tree (density 160): 17 nodes, 3 clickable, 0 unlabeled, 0 under 48 dp []
-offline: cold start 1303 ms, pid 5701
-font130: cold start 1405 ms, pid 6022
+offline: cold start 1832 ms, pid 5143
+font130: cold start 2603 ms, pid 5824
