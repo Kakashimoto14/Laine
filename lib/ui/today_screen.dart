@@ -75,7 +75,7 @@ class TodayTab extends ConsumerWidget {
       Text(
         disclaimer(s.mode),
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 12.5, color: c.mute),
+        style: TextStyle(fontSize: 13, color: c.mute),
       ),
     ];
     return ListView(
@@ -156,7 +156,7 @@ class TodayTab extends ConsumerWidget {
                 Text('Week ${baby.week} · Size of ${baby.article} ${baby.fruit}',
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink)),
                 const SizedBox(height: 2),
-                Text('${baby.lengthLabel} · ${baby.weightLabel}', style: TextStyle(fontSize: 13.5, color: c.mute)),
+                Text('${baby.lengthLabel} · ${baby.weightLabel}', style: TextStyle(fontSize: 14, color: c.mute)),
                 const SizedBox(height: 6),
                 Text('Watch baby grow ›', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.mauveInk)),
               ]),
@@ -192,7 +192,7 @@ class TodayTab extends ConsumerWidget {
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
                 Text(
                   'Most people start to feel movements between weeks 16 and 25. Counting a daily pattern becomes useful later in pregnancy.',
-                  style: TextStyle(fontSize: 13.5, color: c.mute),
+                  style: TextStyle(fontSize: 14, color: c.mute),
                 ),
               ]),
             ),
@@ -299,6 +299,7 @@ class _Chevron extends StatelessWidget {
         button: true,
         label: label,
         excludeSemantics: true,
+        onTap: onTap,
         child: LaineFocusable(
           onActivate: onTap,
           child: PressScale(
@@ -380,6 +381,7 @@ class _DayCell extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
+      onTap: onTap,
       child: LaineFocusable(
         onActivate: onTap,
         child: PressScale(
@@ -399,15 +401,19 @@ class _DayCell extends StatelessWidget {
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    weekdayShort(day).substring(0, 2),
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: selected ? c.onRose : (isToday ? c.roseInk : c.mute),
+                Padding(
+                  // Keeps "Mo Tu We" apart at 200% text.
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      weekdayShort(day).substring(0, 2),
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: selected ? c.onRose : (isToday ? c.roseInk : c.mute),
+                      ),
                     ),
                   ),
                 ),
@@ -471,7 +477,7 @@ class _Hero extends ConsumerWidget {
     final headStyle = TextStyle(fontSize: 32, height: 1.06, fontWeight: FontWeight.w800, letterSpacing: -0.96, color: c.ink);
     final eyebrow = Text(h.eyebrow,
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.inkFor(h.tone)));
+        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.inkFor(h.tone)));
     final head = Text.rich(
       TextSpan(text: h.head, children: [
         if (h.headSuffix != null)
@@ -552,7 +558,7 @@ class _Hero extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text('Fertile-window forecasts are off while you use hormonal birth control.',
-                  textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: c.mute)),
+                  textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: c.mute)),
             ),
           if (showArc && !p.pill && p.next != null && sel <= p.next!.hi) ...[
             const SizedBox(height: 12),
@@ -644,7 +650,7 @@ class _PregnancyBar extends StatelessWidget {
                   '${t.$1} trimester',
                   textAlign: i == 0 ? TextAlign.left : (i == 2 ? TextAlign.right : TextAlign.center),
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontWeight: week <= t.$3 && week > t.$2 ? FontWeight.w700 : FontWeight.w500,
                     color: week <= t.$3 && week > t.$2 ? c.roseInk : c.mute,
                   ),
@@ -669,8 +675,8 @@ class _RangeStrip extends StatelessWidget {
     final c = context.laine;
     final span = math.max(1, hi - lo);
     final f = ((mid - lo) / span).clamp(0.0, 1.0);
-    final label = TextStyle(fontSize: 12.5, color: c.mute);
-    final strong = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.roseInk);
+    final label = TextStyle(fontSize: 13, color: c.mute);
+    final strong = TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.roseInk);
     return Semantics(
       key: const ValueKey('hero-range'),
       label: 'Period likely between ${fmtDay(lo)} and ${fmtDay(hi)}. Most likely ${fmtDay(mid)}.',
@@ -735,6 +741,7 @@ class _TrustPill extends StatelessWidget {
       button: true,
       label: '$label. See how Laine calculated this',
       excludeSemantics: true,
+      onTap: onTap,
       child: LaineFocusable(
         onActivate: onTap,
         child: PressScale(
@@ -756,7 +763,7 @@ class _TrustPill extends StatelessWidget {
                       TextSpan(text: ' · See how', style: TextStyle(fontWeight: FontWeight.w600, color: c.roseInk)),
                     ]),
                     key: const ValueKey('trust-pill'),
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.ink),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -1017,7 +1024,7 @@ class _BodyToday extends StatelessWidget {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('See inside your cycle', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.roseInk)),
                         const SizedBox(height: 2),
-                        Text('Cycle day\u00A0$cd', style: TextStyle(fontSize: 13.5, color: c.mute)),
+                        Text('Cycle day\u00A0$cd', style: TextStyle(fontSize: 14, color: c.mute)),
                       ]),
                     ),
                     Icon(Icons.chevron_right, color: c.mute),
@@ -1137,7 +1144,7 @@ class _DailyInsightsState extends ConsumerState<_DailyInsights> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Laine', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.roseInk)),
               const SizedBox(height: 2),
-              Text(hello, style: TextStyle(fontSize: 15.5, height: 1.3, fontWeight: FontWeight.w600, color: c.ink)),
+              Text(hello, style: TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w600, color: c.ink)),
             ]),
           ),
           Icon(Icons.chevron_right, color: c.mute),
@@ -1178,6 +1185,7 @@ class _InsightCard extends StatelessWidget {
       button: true,
       label: '${data.title}. ${data.text}',
       excludeSemantics: true,
+      onTap: data.onTap,
       child: LaineFocusable(
         borderRadius: BorderRadius.circular(20),
         onActivate: data.onTap,
@@ -1273,6 +1281,7 @@ class _LoggedToday extends StatelessWidget {
               child: PressScale(
                 child: InkWell(
                   key: const ValueKey('todays-checkin'),
+                  canRequestFocus: false,
                   borderRadius: BorderRadius.circular(999),
                   onTap: () {
                     tapFeedback();

@@ -366,7 +366,7 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Semantics(
                 header: true,
-                child: Text('Ask Laine', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: c.ink)),
+                child: Text('Ask Laine', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c.ink)),
               ),
               // A live status line that names what the companion is doing, in words, so the
               // state never depends on animation alone.
@@ -407,7 +407,7 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
           child: Row(children: [
             Expanded(
               child: Text('Offline library could not be loaded. Crisis help still works.',
-                  style: TextStyle(fontSize: 13.5, color: c.roseInk)),
+                  style: TextStyle(fontSize: 14, color: c.roseInk)),
             ),
             TextButton(
               onPressed: () => ref.invalidate(askLibraryProvider),
@@ -690,20 +690,20 @@ class _ArticleCard extends StatelessWidget {
     final c = context.laine;
     final a = article;
     final tl = filipino ? a.filipino : null;
-    final body = TextStyle(fontSize: 14.5, height: 1.45, color: c.ink);
+    final body = TextStyle(fontSize: 15, height: 1.45, color: c.ink);
     return Container(
       key: ValueKey('chat-article-${a.id}'),
       margin: const EdgeInsets.only(bottom: 8, right: 32),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: c.line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(tl?.title ?? a.title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: c.ink)),
+        Text(tl?.title ?? a.title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
         if (tl != null)
           Padding(
             key: ValueKey('chat-article-tl-${a.id}'),
             padding: const EdgeInsets.only(top: 2),
             child: Text(tl.reviewed ? 'Filipino' : 'Draft translation · not yet clinically reviewed',
-                style: TextStyle(fontSize: 12, color: c.mute)),
+                style: TextStyle(fontSize: 13, color: c.mute)),
           ),
         const SizedBox(height: 4),
         if (a.answer != null) ...[
@@ -739,7 +739,7 @@ class _ArticleCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     a.sources.isEmpty ? 'Read full article' : 'Read full article · ${a.sources.map((s) => s.org).toSet().join(' · ')}',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.sageInk),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.sageInk),
                   ),
                 ),
                 Icon(Icons.chevron_right, size: 18, color: c.sageInk),
@@ -747,7 +747,7 @@ class _ArticleCard extends StatelessWidget {
             ),
           ),
         ),
-        Text('${a.reviewLine} · $articleFooter', style: TextStyle(fontSize: 12, color: c.mute)),
+        Text('${a.reviewLine} · $articleFooter', style: TextStyle(fontSize: 13, color: c.mute)),
       ]),
     );
   }

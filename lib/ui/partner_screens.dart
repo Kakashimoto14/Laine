@@ -45,7 +45,7 @@ class PartnerModeCard extends ConsumerWidget {
       children.addAll([
         Text(
           'Your partner sees only what you choose: your phase, mood and comfort signals. Notes, intimacy entries and private logs are never shared. The relay stores only encrypted data. Share the invite code directly: it works once for 10 minutes.',
-          style: TextStyle(fontSize: 14.5, height: 1.45, color: c.ink),
+          style: TextStyle(fontSize: 15, height: 1.45, color: c.ink),
         ),
         const SizedBox(height: 12),
         if (st.configured)
@@ -92,7 +92,7 @@ class PartnerModeCard extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
           Center(
-            child: Text('Valid for 10 minutes · works once', style: TextStyle(fontSize: 13.5, color: c.mute)),
+            child: Text('Valid for 10 minutes · works once', style: TextStyle(fontSize: 14, color: c.mute)),
           ),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
@@ -306,7 +306,7 @@ class PartnerTodayCard extends ConsumerWidget {
           Icon(Icons.people_outline, size: 18, color: c.mauveInk),
           const SizedBox(width: 8),
           Expanded(child: Text('Let your partner know', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink))),
-          Text(syncLabel(st.lastSyncAt, st.dirty, now), style: TextStyle(fontSize: 12.5, color: c.mute)),
+          Text(syncLabel(st.lastSyncAt, st.dirty, now), style: TextStyle(fontSize: 13, color: c.mute)),
         ]),
         const SizedBox(height: 8),
         const CareSignalStrip(),
@@ -448,7 +448,7 @@ class _PartnerHomeState extends ConsumerState<PartnerHome> {
           const SizedBox(height: 12),
           Semantics(
             liveRegion: true,
-            child: Text(_error!, key: const ValueKey('partner-claim-error'), textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, color: c.roseInk)),
+            child: Text(_error!, key: const ValueKey('partner-claim-error'), textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: c.roseInk)),
           ),
         ],
         const SizedBox(height: 24),
@@ -602,13 +602,13 @@ class PartnerDashboard extends ConsumerWidget {
       if (state.error != null)
         Semantics(
           liveRegion: true,
-          child: Text(state.error!, key: const ValueKey('partner-sync-error'), style: TextStyle(fontSize: 13.5, color: c.roseInk)),
+          child: Text(state.error!, key: const ValueKey('partner-sync-error'), style: TextStyle(fontSize: 14, color: c.roseInk)),
         ),
       if (state.syncedAt != null && !state.preview)
         Text('Last update ${fmtDay(dayOf(state.syncedAt!))} · End-to-end encrypted',
-            textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.mute)),
+            textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.mute)),
       if (state.preview)
-        Text('Preview from this phone · nothing was sent', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.mute)),
+        Text('Preview from this phone · nothing was sent', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.mute)),
       if (!state.preview)
         PillButton(
           key: const ValueKey('partner-view-disconnect'),
@@ -740,12 +740,14 @@ class _CheckRow extends StatelessWidget {
       button: true,
       label: text,
       excludeSemantics: true,
+      onTap: onTap,
       child: LaineFocusable(
         borderRadius: BorderRadius.circular(12),
         onActivate: onTap,
         child: PressScale(
           scale: 0.985,
           child: InkWell(
+            canRequestFocus: false,
             onTap: onTap,
             borderRadius: BorderRadius.circular(12),
             child: ConstrainedBox(

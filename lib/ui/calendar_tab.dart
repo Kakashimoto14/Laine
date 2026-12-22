@@ -183,6 +183,10 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
                     button: true,
                     label: 'Jump to today',
                     excludeSemantics: true,
+                    onTap: () {
+                      setState(() => _month = _monthOf(today));
+                      notifier.select(today);
+                    },
                     child: LaineFocusable(
                       onActivate: () {
                         setState(() => _month = _monthOf(today));
@@ -191,6 +195,7 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
                       child: PressScale(
                         child: InkWell(
                           key: const ValueKey('cal-jump-today'),
+                          canRequestFocus: false,
                           borderRadius: BorderRadius.circular(999),
                           onTap: () {
                             tapFeedback();
@@ -198,8 +203,8 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
                             notifier.select(today);
                           },
                           child: Container(
-                            constraints: const BoxConstraints(minHeight: 40),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            constraints: const BoxConstraints(minHeight: 48),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                             decoration: BoxDecoration(color: c.roseTint, borderRadius: BorderRadius.circular(999)),
                             child: Text('Jump to today',
                                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.roseInk)),
@@ -215,7 +220,7 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
                   Expanded(
                     child: Text(d,
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.mute)),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.mute)),
                   ),
               ]),
               const SizedBox(height: 4),
@@ -262,7 +267,7 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
                   child: Text('Fertile days are estimates, not birth control.',
-                      key: const ValueKey('cal-not-contraception'), style: TextStyle(fontSize: 12.5, color: c.mute)),
+                      key: const ValueKey('cal-not-contraception'), style: TextStyle(fontSize: 13, color: c.mute)),
                 ),
             ]),
           ),
@@ -283,7 +288,7 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
                     if (dayStatus(day: sel, today: today, starts: s.starts, isBleeding: s.isBleeding, predicted: live ? p.next : null, fertile: showFertile ? p.fertile : null)
                         case final st?)
                       Text(sel == today ? 'Today · $st' : st,
-                          key: const ValueKey('calendar-status'), style: TextStyle(fontSize: 13.5, height: 1.35, color: c.mute))
+                          key: const ValueKey('calendar-status'), style: TextStyle(fontSize: 14, height: 1.35, color: c.mute))
                     else if (sel == today)
                       Text('Today', style: TextStyle(fontSize: 13, color: c.mute)),
                   ]),
@@ -332,6 +337,7 @@ class _MonthButton extends StatelessWidget {
         button: true,
         label: label,
         excludeSemantics: true,
+        onTap: onTap,
         child: LaineFocusable(
           onActivate: onTap,
           child: PressScale(
@@ -486,6 +492,7 @@ class _CalDay extends StatelessWidget {
       selected: selected,
       label: label,
       excludeSemantics: true,
+      onTap: disabled ? null : onTap,
       child: LaineFocusable(
         enabled: !disabled,
         onActivate: disabled ? null : onTap,
@@ -584,7 +591,7 @@ class _DayChips extends StatelessWidget {
             CatalogIcon(ch.icon, size: 16, color: c.inkFor(ch.tone)),
             const SizedBox(width: 6),
             Flexible(
-              child: Text(ch.label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.inkFor(ch.tone))),
+              child: Text(ch.label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.inkFor(ch.tone))),
             ),
           ]),
         ),

@@ -153,7 +153,7 @@ class _WeightFormState extends ConsumerState<_WeightForm> {
           const SizedBox(height: 8),
           Semantics(
             liveRegion: true,
-            child: Text(_error!, style: TextStyle(fontSize: 13.5, color: c.roseInk)),
+            child: Text(_error!, style: TextStyle(fontSize: 14, color: c.roseInk)),
           ),
         ],
         if (recent.isNotEmpty) ...[
@@ -306,7 +306,7 @@ class _ContractionTimerState extends ConsumerState<ContractionTimer> {
             ],
             Semantics(
               liveRegion: true,
-              child: Text(stats.guidance, key: const ValueKey('contraction-guidance'), style: TextStyle(fontSize: 14.5, height: 1.4, color: c.ink)),
+              child: Text(stats.guidance, key: const ValueKey('contraction-guidance'), style: TextStyle(fontSize: 15, height: 1.4, color: c.ink)),
             ),
           ]),
         ),

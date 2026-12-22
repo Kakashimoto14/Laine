@@ -176,7 +176,7 @@ class _CycleVisualizerState extends State<CycleVisualizer> with SingleTickerProv
               ),
             ),
           ]),
-          Text('Educational guide only · simplified, not your lab values', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.mute)),
+          Text('Educational guide only · simplified, not your lab values', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.mute)),
         ]);
       },
     );
@@ -327,7 +327,7 @@ class _BabyVisualizerState extends State<BabyVisualizer> with SingleTickerProvid
           _Bullet(title: 'Growing this week', text: f.growing),
           _Bullet(title: 'What you might feel', text: f.feel),
           const SizedBox(height: 6),
-          Text('Educational guide only · sizes are averages', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.mute)),
+          Text('Educational guide only · sizes are averages', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.mute)),
         ]);
       },
     );

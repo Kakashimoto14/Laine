@@ -78,8 +78,34 @@ class OnboardingScreen extends ConsumerWidget {
               key: const ValueKey('privacy-promise'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 16, color: c.mute)),
-          const SizedBox(height: 20),
-          Text('No account. No ads. No tracking.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: c.mute)),
+          const SizedBox(height: 28),
+          // What a new person most wants to know before typing anything personal.
+          for (final (icon, tone, title, text) in const [
+            (Icons.lock_outline, Tone.sage, 'Locked with your PIN', 'Your entries are encrypted on this phone.'),
+            (Icons.visibility_off_outlined, Tone.mauve, 'No account, ads or tracking', 'Tracking and predictions work offline.'),
+            (Icons.tune, Tone.rose, 'You choose what to share', 'Nothing goes to a partner or doctor unless you send it.'),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: MergeSemantics(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(color: c.tintFor(tone), shape: BoxShape.circle),
+                    child: Icon(icon, size: 20, color: c.inkFor(tone)),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
+                      const SizedBox(height: 2),
+                      Text(text, style: TextStyle(fontSize: 14, height: 1.4, color: c.mute)),
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
         ],
       );
 
@@ -141,7 +167,7 @@ class OnboardingScreen extends ConsumerWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(st.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
-                      Text(st.note, style: TextStyle(fontSize: 13.5, color: c.mute)),
+                      Text(st.note, style: TextStyle(fontSize: 14, color: c.mute)),
                     ]),
                   ),
                   if (st.mode == o.mode) Icon(Icons.check_circle, color: c.roseSolid),
@@ -176,7 +202,7 @@ class OnboardingScreen extends ConsumerWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(h == null ? 'Switch from Flo' : 'History ready', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
                 Text(h == null ? '30-second quick-tap or import your Flo file' : h.summary,
-                    style: TextStyle(fontSize: 13.5, color: c.mute)),
+                    style: TextStyle(fontSize: 14, color: c.mute)),
               ]),
             ),
             if (h != null)

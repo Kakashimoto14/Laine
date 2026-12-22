@@ -38,6 +38,7 @@ class UpdateCard extends ConsumerWidget {
               button: true,
               label: 'Dismiss update',
               excludeSemantics: true,
+              onTap: n.dismiss,
               child: LaineFocusable(
                 onActivate: n.dismiss,
                 child: PressScale(
@@ -90,7 +91,7 @@ class UpdateCard extends ConsumerWidget {
         ],
         const SizedBox(height: 6),
         Text('Downloaded from GitHub and checked against its SHA-256 before installing.',
-            style: TextStyle(fontSize: 12.5, color: c.onRose)),
+            style: TextStyle(fontSize: 13, color: c.onRose)),
       ]),
     );
   }
@@ -110,6 +111,7 @@ class _LightButton extends StatelessWidget {
       enabled: enabled,
       label: label,
       excludeSemantics: true,
+      onTap: enabled ? onTap : null,
       child: LaineFocusable(
         enabled: enabled,
         onActivate: onTap,

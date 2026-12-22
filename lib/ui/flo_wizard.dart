@@ -91,6 +91,7 @@ class _FloWizardState extends ConsumerState<FloWizard> {
           button: true,
           label: 'Back to import options',
           excludeSemantics: true,
+          onTap: _backToChoose,
           child: LaineFocusable(
             onActivate: _backToChoose,
             child: PressScale(
@@ -108,7 +109,7 @@ class _FloWizardState extends ConsumerState<FloWizard> {
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.chevron_left, size: 20, color: c.roseInk),
                       const SizedBox(width: 2),
-                      Text('Import options', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: c.roseInk)),
+                      Text('Import options', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.roseInk)),
                     ]),
                   ),
                 ),
@@ -339,7 +340,7 @@ class _FloWizardState extends ConsumerState<FloWizard> {
                       style: TextStyle(fontSize: 14, color: c.mute)),
                 ),
               const SizedBox(height: 6),
-              Text('Your Laine entries always win: Flo only fills empty days.', style: TextStyle(fontSize: 13.5, color: c.mute)),
+              Text('Your Laine entries always win: Flo only fills empty days.', style: TextStyle(fontSize: 14, color: c.mute)),
             ]),
           ),
         ],
@@ -363,7 +364,7 @@ class _PathRow extends StatelessWidget {
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
-          Text(sub, style: TextStyle(fontSize: 13.5, color: c.mute)),
+          Text(sub, style: TextStyle(fontSize: 14, color: c.mute)),
         ]),
       ),
       Icon(Icons.chevron_right, color: c.mute),
@@ -402,7 +403,7 @@ class _MiniMonthHeader extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Semantics(
         header: true,
-        child: Text(fmtMonthYear(firstDay), style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: c.ink)),
+        child: Text(fmtMonthYear(firstDay), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.ink)),
       ),
       const SizedBox(height: 6),
       ExcludeSemantics(
@@ -410,7 +411,7 @@ class _MiniMonthHeader extends StatelessWidget {
           for (final wd in _weekdays)
             Expanded(
               child: Center(
-                child: Text(wd, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: c.mute)),
+                child: Text(wd, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.mute)),
               ),
             ),
         ]),
@@ -460,6 +461,7 @@ class _MiniWeekRow extends StatelessWidget {
                         enabled: !future,
                         selected: on,
                         excludeSemantics: true,
+                        onTap: future ? null : () => onTap(day),
                         label: '${fmtDay(day)}${on ? ', tapped' : fill ? ', period day' : future ? ', future date' : ''}',
                         child: GestureDetector(
                           key: ValueKey('flo-day-$day${on ? '-on' : fill ? '-fill' : ''}'),
@@ -480,7 +482,7 @@ class _MiniWeekRow extends StatelessWidget {
                                 child: Text(
                                   '$numDay',
                                   style: TextStyle(
-                                    fontSize: 13.5,
+                                    fontSize: 14,
                                     fontWeight: on ? FontWeight.w700 : FontWeight.w500,
                                     color: on
                                         ? c.onRose

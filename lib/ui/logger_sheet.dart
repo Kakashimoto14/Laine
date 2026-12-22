@@ -37,6 +37,19 @@ class LoggerSheet extends ConsumerStatefulWidget {
 class _LoggerSheetState extends ConsumerState<LoggerSheet> {
   late int _day = widget.day;
   late LogCategory? _cat = widget.focus;
+  final Map<LogCategory?, GlobalKey> _catKeys = {};
+
+  void _selectCat(LogCategory? id) {
+    setState(() => _cat = id);
+    _revealCat();
+  }
+
+  /// Keeps the chosen category fully visible instead of half under the fade.
+  void _revealCat() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _catKeys[_cat]?.currentContext;
+        if (!mounted || ctx == null) return;
+        Scrollable.ensureVisible(ctx, alignment: 0.4, duration: context.motion());
+      });
   late LogDraft _draft;
   bool _dirty = false;
   String? _bbtError;
@@ -53,6 +66,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
   void initState() {
     super.initState();
     _load();
+    if (_cat != null) _revealCat();
   }
 
   @override
@@ -295,10 +309,10 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
               child: SingleChildScrollView(
                 key: const ValueKey('logger-categories'),
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.only(right: 32),
+                padding: const EdgeInsets.only(right: 48),
                 child: Row(children: [
                   for (final (id, name) in <(LogCategory?, String)>[(null, 'All'), ...cats.map((x) => (x.id, x.name))]) ...[
-                    LaineChip(label: name, on: _cat == id, onTap: () => setState(() => _cat = id)),
+                    LaineChip(key: _catKeys.putIfAbsent(id, GlobalKey.new), label: name, on: _cat == id, onTap: () => _selectCat(id)),
                     const SizedBox(width: 8),
                   ],
                 ]),
@@ -343,7 +357,9 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
           decoration: BoxDecoration(color: c.bg, border: Border(top: BorderSide(color: c.line))),
           padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.viewPaddingOf(context).bottom),
           child: Row(children: [
-            Flexible(
+            // Takes only the width it needs, up to 40%, so Save always reaches the edge.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.4),
               child: Semantics(
                 liveRegion: true,
                 child: Container(
@@ -359,7 +375,6 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              flex: 2,
               child: PillButton(
                 key: const ValueKey('logger-save'),
                 label: _saving ? 'Saving…' : 'Save log',
@@ -616,7 +631,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
                 child: Semantics(
                   liveRegion: true,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(_bbtError!, key: const ValueKey('logger-bbt-error'), style: TextStyle(fontSize: 13.5, color: c.roseInk)),
+                    Text(_bbtError!, key: const ValueKey('logger-bbt-error'), style: TextStyle(fontSize: 14, color: c.roseInk)),
                     if (_bbtFahrenheit != null) ...[
                       const SizedBox(height: 6),
                       LaineChip(
@@ -721,6 +736,7 @@ class _HeaderChevron extends StatelessWidget {
       enabled: enabled,
       label: label,
       excludeSemantics: true,
+      onTap: enabled ? onTap : null,
       child: LaineFocusable(
         enabled: enabled,
         onActivate: enabled ? onTap : null,
@@ -882,6 +898,8 @@ class _TileState extends State<_Tile> {
       label: widget.tile.hint == null ? widget.tile.label : '${widget.tile.label}. ${widget.tile.hint}',
       onLongPressHint: widget.onLongPress == null ? null : 'add details',
       excludeSemantics: true,
+      onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
       child: LaineFocusable(
         borderRadius: BorderRadius.circular(16),
         onActivate: widget.onTap,

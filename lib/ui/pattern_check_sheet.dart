@@ -177,7 +177,7 @@ class _PatternCheckFlowState extends ConsumerState<PatternCheckFlow> {
               for (final q in r.doctorQuestions)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
-                  child: Text('• $q', style: TextStyle(fontSize: 14.5, height: 1.4, color: c.ink)),
+                  child: Text('• $q', style: TextStyle(fontSize: 15, height: 1.4, color: c.ink)),
                 ),
             ],
             const SizedBox(height: 8),

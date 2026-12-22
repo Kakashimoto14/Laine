@@ -141,12 +141,12 @@ class CheckInView extends StatelessWidget {
                     tone: Tone.rose,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       const CardTitle('Worth checking with a doctor', icon: Icons.medical_services_outlined, tinted: true),
-                      Text(a.title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: c.ink)),
+                      Text(a.title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
                       Text(a.body, style: body),
                       if (a.inReport)
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
-                          child: Text('Saved to your OB-GYN report', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.roseInk)),
+                          child: Text('Saved to your OB-GYN report', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.roseInk)),
                         ),
                     ]),
                   ),
@@ -174,7 +174,7 @@ class CheckInView extends StatelessWidget {
           ]),
           key: const ValueKey('checkin-tips'),
         ),
-        Text(checkInFooter, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.mute)),
+        Text(checkInFooter, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.mute)),
       ]),
     );
   }
