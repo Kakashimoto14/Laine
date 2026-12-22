@@ -247,6 +247,25 @@ void main() {
     });
   }
 
+  testWidgets('the gate itself catches a button that hides its tap action, a small target and a faded text', (tester) async {
+    final sem = tester.ensureSemantics();
+    await tester.pumpWidget(MaterialApp(
+      theme: LaineTheme.of(dusk: false),
+      home: Scaffold(
+        body: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Semantics(button: true, label: 'Broken', excludeSemantics: true, child: GestureDetector(onTap: () {}, child: const SizedBox(width: 60, height: 60))),
+            Semantics(button: true, label: 'Tiny', onTap: () {}, child: const SizedBox(width: 20, height: 20)),
+            Text('Faded', style: TextStyle(color: LaineColors.dawn.mute.withValues(alpha: 0.4))),
+          ]),
+        ),
+      ),
+    ));
+    expect(_problems(tester), [contains('"Broken" is a button that cannot be pressed'), contains('"Tiny" target is 20 × 20')]);
+    expect(_unapprovedInks(tester, LaineColors.dawn), [contains('"Faded"')]);
+    sem.dispose();
+  });
+
   testWidgets('a PIN can be typed with assistive tech alone, and progress is spoken without the digits', (tester) async {
     final sem = tester.ensureSemantics();
     await _pump(tester, _screens.firstWhere((s) => s.name == 'PIN setup'), dusk: false);

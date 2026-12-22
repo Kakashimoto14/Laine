@@ -2,6 +2,11 @@
 
 The in-app updater shows the section for the version being installed (one line per item).
 
+## v0.9.0
+- Fixed buttons that hid their action from TalkBack, Switch Access and Voice Access, including the PIN keypad.
+- Easier to read: small text is larger, colours are clearer, and large system text lays out better.
+- A clearer welcome screen, logger and doctor report.
+
 ## v0.8.0
 - Saves now happen one at a time, in order, and finish even if Laine locks right away.
 - Faster saving with years of history.
