@@ -518,12 +518,8 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
                         textCapitalization: TextCapitalization.sentences,
                         cursorOpacityAnimates: false,
                         style: TextStyle(fontSize: 16, color: c.ink),
-                        decoration: InputDecoration(
-                          border: InputBorder.none,
-                          counterText: '',
-                          hintText: 'New tag, e.g. Coffee or Long run',
-                          hintStyle: TextStyle(color: c.mute),
-                        ),
+                        decoration: bareInput(hintText: 'New tag, e.g. Coffee or Long run', hintColor: c.mute)
+                            .copyWith(counterText: ''),
                         onSubmitted: (_) => _addTag(),
                       ),
                     ),
