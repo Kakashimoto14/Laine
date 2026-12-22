@@ -792,7 +792,7 @@ class _RestoreViewState extends ConsumerState<_RestoreView> {
             enableSuggestions: false,
             cursorOpacityAnimates: false,
             style: TextStyle(fontSize: 16, color: c.ink),
-            decoration: InputDecoration.collapsed(hintText: 'word1 word2 word3 …', hintStyle: TextStyle(color: c.mute)),
+            decoration: bareInput(hintText: 'word1 word2 word3 …', hintColor: c.mute),
           ),
         ),
         const SizedBox(height: 10),
@@ -1278,7 +1278,13 @@ class _ChangePinViewState extends ConsumerState<_ChangePinView> {
     };
     return Column(children: [
       Text(prompt, textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: c.ink)),
-      if (_step == _ChangeStep.newPin && !_busy) ...[
+      if (_step == _ChangeStep.newPin && !_busy && ref.watch(sessionProvider.select((s) => s.hasDecoy))) ...[
+        const SizedBox(height: 6),
+        Text('Your decoy PIN uses $_newLen digits, so your new PIN does too.',
+            key: const ValueKey('change-pin-len-locked'),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13.5, color: c.mute)),
+      ] else if (_step == _ChangeStep.newPin && !_busy) ...[
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: [
           LaineChip(

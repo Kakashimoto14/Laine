@@ -2,6 +2,12 @@
 
 The in-app updater shows the section for the version being installed (one line per item).
 
+## v0.7.4
+- Today now updates after midnight and when you return to Laine.
+- Your decoy PIN always has the same length as your PIN. If yours stopped working, set it again in You.
+- No more double borders on text boxes.
+- Partner Mode: safer relay, and shared data now expires after 30 days without updates.
+
 ## v0.7.3
 - Calmer, crisper visual polish in Dawn and Dusk: higher-contrast switches, input borders, Dusk hero arc, callout pins, and a warm boot splash.
 - Smoother workflows: unsaved-changes guard & °F temperature helper in the logger, Undo toasts on period edits and unbookmarking, Jump to today + swipe months on Calendar, Back navigation in Switch from Flo and Pattern Check, and one-tap Paste for Partner invite codes.

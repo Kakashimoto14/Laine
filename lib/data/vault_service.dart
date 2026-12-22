@@ -201,6 +201,12 @@ class VaultService {
   Future<void> setDecoyPin(String decoyPin) async {
     if (_open?.kind != VaultKind.real) throw const PinSetupError('Unlock with your real PIN first.');
     if (!validPin(decoyPin)) throw const PinSetupError('Use 4 to 6 digits.');
+    // The lock screen accepts one PIN length, so both PINs must have it or the decoy can never
+    // be entered.
+    final len = await pinLength();
+    if (decoyPin.length != len) {
+      throw PinSetupError('Use $len digits for the decoy PIN so both PINs match.');
+    }
     if (await _unwrapSlot(VaultKind.real, decoyPin) != null) {
       throw const PinSetupError('The decoy PIN must be different from your PIN.');
     }
@@ -225,6 +231,10 @@ class VaultService {
   Future<void> changeRealPin({required String currentPin, required String newPin}) async {
     if (_open?.kind != VaultKind.real) throw const PinSetupError('Unlock with your real PIN first.');
     if (!validPin(newPin)) throw const PinSetupError('Use 4 to 6 digits.');
+    if (await hasDecoy() && newPin.length != await pinLength()) {
+      throw PinSetupError(
+          'Keep ${await pinLength()} digits while a decoy PIN is set, or remove the decoy first.');
+    }
     final dekHex = await _unwrapSlot(VaultKind.real, currentPin);
     if (dekHex == null) throw const PinSetupError("Current PIN didn't match.");
     if (await _unwrapSlot(VaultKind.decoy, newPin) != null) {

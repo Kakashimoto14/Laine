@@ -131,8 +131,40 @@ Future<Map<String, Object?>> _decryptOffThread(Uint8List file, List<String> phra
 /// App-level settings stored in the platform keystore.
 final appPrefsProvider = Provider<AppPrefs>((ref) => AppPrefs(ref.watch(vaultServiceProvider).keyStore));
 
+/// The local calendar day, kept current. It refreshes at local midnight while Laine is open and
+/// whenever Laine comes back to the screen or unlocks, so "Today" never shows yesterday.
+class DayClock extends Notifier<int> {
+  Timer? _midnight;
+
+  /// Overridable for tests.
+  int Function() now = todayDay;
+
+  @override
+  int build() {
+    ref.onDispose(() => _midnight?.cancel());
+    _schedule();
+    return now();
+  }
+
+  /// Re-reads the clock. Cheap; safe to call often.
+  void refresh() {
+    final d = now();
+    if (d != state) state = d;
+    _schedule();
+  }
+
+  void _schedule() {
+    _midnight?.cancel();
+    final t = DateTime.now();
+    final next = DateTime(t.year, t.month, t.day + 1, 0, 0, 1);
+    _midnight = Timer(next.difference(t), refresh);
+  }
+}
+
+final dayClockProvider = NotifierProvider<DayClock, int>(DayClock.new);
+
 /// "Today" as an engine day. Overridable for tests.
-final todayProvider = Provider<int>((ref) => todayDay());
+final todayProvider = Provider<int>((ref) => ref.watch(dayClockProvider));
 
 final sessionProvider = NotifierProvider<SessionNotifier, SessionState>(SessionNotifier.new);
 
@@ -143,6 +175,12 @@ class SessionNotifier extends Notifier<SessionState> {
 
   @override
   SessionState build() {
+    // When the day rolls over, a selection that was "today" follows to the new today.
+    ref.listen<int>(todayProvider, (prev, next) {
+      if (prev != null && prev != next && state.selected == prev) {
+        state = state.copyWith(selected: next);
+      }
+    });
     Future.microtask(_boot);
     return const SessionState();
   }
@@ -237,6 +275,7 @@ class SessionNotifier extends Notifier<SessionState> {
     final snap = await _repo!.load();
     final decoy = v.kind == VaultKind.real && await _vault.hasDecoy();
     final pinLen = await _vault.pinLength();
+    _refreshDay();
     ref.read(tabProvider.notifier).go(AppTab.today);
     state = SessionState(
       phase: SessionPhase.unlocked,
@@ -436,6 +475,13 @@ class SessionNotifier extends Notifier<SessionState> {
     _graceLock?.cancel();
     _graceLock = null;
     _pauseUntil = null;
+    _refreshDay();
+  }
+
+  /// Brings "today" up to date. A no-op when tests pin today with an override (the clock is
+  /// then never built, so no midnight timer is left pending).
+  void _refreshDay() {
+    if (ref.exists(dayClockProvider)) ref.read(dayClockProvider.notifier).refresh();
   }
 
   /// Locks immediately: the database is closed and nothing from it stays in app state.

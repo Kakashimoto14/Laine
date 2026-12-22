@@ -67,24 +67,28 @@ void main() {
       expect(keys.values['laine.real.wrapped_dek'], isNotNull);
       expect(keys.values['laine.decoy.wrapped_dek'], isNotNull);
 
-      // Change real PIN from 6 digits to 4 digits without losing data.
-      await vault.changeRealPin(currentPin: '135790', newPin: '4321');
-      expect(await vault.pinLength(), 4);
-      await vault.lock();
-
-      expect(await vault.unlock('135790'), isNull);
-      final reopened = await vault.unlock('4321');
-      expect(reopened, isNotNull);
-      expect(reopened!.kind, VaultKind.real);
-      expect((await LaineRepository(reopened.db).load()).starts, [today]);
+      // While a decoy exists, the PIN length cannot change (v0.7.4): the decoy would become
+      // impossible to enter on the lock screen.
+      await expectLater(vault.changeRealPin(currentPin: '135790', newPin: '4321'), throwsA(isA<PinSetupError>()));
+      expect(await vault.pinLength(), 6);
 
       // Remove decoy PIN deletes laine_decoy.db and decoy slot.
       await vault.removeDecoyPin();
       expect(await vault.hasDecoy(), isFalse);
       expect(keys.values['laine.decoy.wrapped_dek'], isNull);
       expect(await (await vault.fileFor(VaultKind.decoy)).exists(), isFalse);
+
+      // Change real PIN from 6 digits to 4 digits without losing data.
+      await vault.changeRealPin(currentPin: '135790', newPin: '4321');
+      expect(await vault.pinLength(), 4);
       await vault.lock();
+
+      expect(await vault.unlock('135790'), isNull);
       expect(await vault.unlock('246810'), isNull);
+      final reopened = await vault.unlock('4321');
+      expect(reopened, isNotNull);
+      expect(reopened!.kind, VaultKind.real);
+      expect((await LaineRepository(reopened.db).load()).starts, [today]);
     });
 
     test('Transparent v0.7.1 legacy dbkey migration preserves real encrypted SQLite data', () async {

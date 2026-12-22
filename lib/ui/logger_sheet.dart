@@ -579,7 +579,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
                 cursorOpacityAnimates: false,
                 style: TextStyle(fontSize: 16, color: c.ink),
-                decoration: InputDecoration.collapsed(hintText: 'e.g. 36.45', hintStyle: TextStyle(color: c.mute)),
+                decoration: bareInput(hintText: 'e.g. 36.45', hintColor: c.mute),
                 onChanged: (v) {
                   final trimmed = v.trim();
                   if (trimmed.isEmpty) {
@@ -700,7 +700,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
                 maxLines: 4,
                 cursorOpacityAnimates: false,
                 style: TextStyle(fontSize: 16, color: c.ink),
-                decoration: InputDecoration.collapsed(hintText: 'Anything else about today', hintStyle: TextStyle(color: c.mute)),
+                decoration: bareInput(hintText: 'Anything else about today', hintColor: c.mute),
                 onChanged: (v) => _extras(e.copyWith(note: v)),
               ),
             ),
@@ -800,7 +800,7 @@ class _SearchField extends StatelessWidget {
             cursorOpacityAnimates: false,
             textInputAction: TextInputAction.search,
             style: TextStyle(fontSize: 16, color: c.ink),
-            decoration: InputDecoration.collapsed(hintText: hint, hintStyle: TextStyle(color: c.mute)),
+            decoration: bareInput(hintText: hint, hintColor: c.mute),
           ),
         ),
         if (hasText && onClear != null)

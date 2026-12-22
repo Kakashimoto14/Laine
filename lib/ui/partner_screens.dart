@@ -484,7 +484,7 @@ class PartnerDashboard extends ConsumerWidget {
     if (state.ended || v == null) {
       children.add(LaineCard(
         key: const ValueKey('partner-ended'),
-        child: Text('She turned off partner sharing. Her data has been erased from the relay.',
+        child: Text("No updates right now. Either she turned off sharing, or she hasn't opened Laine in 30 days. Nothing of hers is stored on the relay.",
             style: TextStyle(fontSize: 15, height: 1.45, color: c.ink)),
       ));
     } else {
