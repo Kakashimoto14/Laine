@@ -240,12 +240,13 @@ class LaineDatabase extends _$LaineDatabase {
   LaineDatabase(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
+          await _createIndexes();
           await into(profiles).insert(ProfilesCompanion.insert());
         },
         onUpgrade: (m, from, to) async {
@@ -262,8 +263,25 @@ class LaineDatabase extends _$LaineDatabase {
             await m.addColumn(symptomEntries, symptomEntries.timeOfDay);
             await m.addColumn(symptomEntries, symptomEntries.note);
           }
+          // v7: indexes only. No table or row changes.
+          if (from < 7) await _createIndexes();
         },
       );
+
+  /// Indexes for the per-day lookups and deletes that every save does. `IF NOT EXISTS` keeps
+  /// this safe to run on any vault. day_logs.day and cycles.start_day are already unique.
+  Future<void> _createIndexes() async {
+    for (final sql in const [
+      'CREATE INDEX IF NOT EXISTS idx_symptom_entries_day ON symptom_entries (day)',
+      'CREATE INDEX IF NOT EXISTS idx_symptom_entries_code ON symptom_entries (symptom_code)',
+      'CREATE INDEX IF NOT EXISTS idx_sex_entries_day ON sex_entries (day)',
+      'CREATE INDEX IF NOT EXISTS idx_measurements_day_type ON measurements (day, type)',
+      'CREATE INDEX IF NOT EXISTS idx_measurements_type ON measurements (type)',
+      'CREATE INDEX IF NOT EXISTS idx_day_logs_flow ON day_logs (flow)',
+    ]) {
+      await customStatement(sql);
+    }
+  }
 }
 
 /// Thrown when the bundled SQLite does not provide SQLite3MultipleCiphers.

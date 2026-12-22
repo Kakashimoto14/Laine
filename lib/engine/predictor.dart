@@ -335,14 +335,29 @@ Prediction predict(PredictInput s) {
   );
 }
 
-/// Engine phase for pattern statistics (matches the prototype's `phaseOf`).
-/// Returns 'period', 'follicular', 'ovulation', 'premenstrual' or null.
+/// The one rule for the second half of a cycle, shared by Today, Partner Mode and the
+/// statistics, so they never name different phases for the same day. With a typical cycle of
+/// T days, counted from the period start as day 1:
+/// - the last 6 days (day > T − 7) are 'premenstrual';
+/// - the 5 days before those (T − 11 … T − 7) are 'luteal';
+/// - anything earlier returns null (period, follicular or around ovulation; callers decide
+///   those from logged bleeding, the predicted fertile window, or the estimate below).
+String? latePhase(int cycleDay, int typical) {
+  if (cycleDay > typical - 7) return 'premenstrual';
+  if (cycleDay > typical - 12) return 'luteal';
+  return null;
+}
+
+/// Engine phase for pattern statistics, from the cycle day alone (history has no stored
+/// fertile windows). Returns 'period', 'follicular', 'ovulation', 'luteal', 'premenstrual'
+/// or null. Ovulation is estimated as T − 16 … T − 12, which ends where [latePhase] begins.
 String? phaseOf(int day, List<int> starts, int typical) {
   final days = starts.where((d) => d <= day).toList()..sort();
   if (days.isEmpty) return null;
   final cd = day - days.last + 1;
   if (cd <= 5) return 'period';
-  if (cd > typical - 7) return 'premenstrual';
+  final late = latePhase(cd, typical);
+  if (late != null) return late;
   if ((cd - (typical - 14)).abs() <= 2) return 'ovulation';
   return 'follicular';
 }

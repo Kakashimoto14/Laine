@@ -284,8 +284,12 @@ UiPhase? partnerPhase(PartnerView v, int today) {
   final cd = v.cycleDay! + (today - v.day);
   if (v.bleedDay != null && cd <= 5) return UiPhase.period;
   if (v.fertile != null && v.fertile!.contains(today)) return UiPhase.fertile;
-  if (cd > v.typical! - 7) return UiPhase.premenstrual;
-  if (cd > v.typical! - 12) return UiPhase.luteal;
+  switch (latePhase(cd, v.typical!)) {
+    case 'premenstrual':
+      return UiPhase.premenstrual;
+    case 'luteal':
+      return UiPhase.luteal;
+  }
   return cd <= 5 ? UiPhase.period : UiPhase.follicular;
 }
 
