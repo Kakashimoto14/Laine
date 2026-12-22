@@ -59,7 +59,7 @@ void main() {
       expect((d.severity, d.timeOfDay, d.note), (3, 'morning', 'woke me up'));
       expect(snap.logs[20800]!.details.containsKey('Bloating'), isFalse);
       final user = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(user.read<int>('user_version'), 6);
+      expect(user.read<int>('user_version'), 7);
       await db.close();
     });
   });

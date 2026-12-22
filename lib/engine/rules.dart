@@ -361,7 +361,7 @@ class SymptomPattern {
 /// Rate of each symptom per engine phase versus its overall rate. A pattern needs a lift of
 /// at least 2× and at least 3 occurrences in that phase. Top 4, strongest first.
 List<SymptomPattern> patterns(List<DayLog> logs, List<int> starts, int typical) {
-  const phases = ['period', 'follicular', 'ovulation', 'premenstrual'];
+  const phases = ['period', 'follicular', 'ovulation', 'luteal', 'premenstrual'];
   final phaseDays = {for (final ph in phases) ph: 0};
   final hits = <String, Map<String, int>>{};
   for (final l in logs) {

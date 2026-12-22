@@ -438,6 +438,7 @@ class SessionNotifier extends Notifier<SessionState> {
     } on Object {
       await _prefs.setPartnerRoom(null);
     }
+    await _drainWrites(); // no earlier write may land on top of the restored data
     await r.clearPartnerLink();
     ref.invalidate(partnerOwnerProvider);
     try {
@@ -489,6 +490,7 @@ class SessionNotifier extends Notifier<SessionState> {
     if (state.phase != SessionPhase.unlocked) return;
     _repo = null;
     state = state.copyWith(phase: SessionPhase.locked, clearVault: true);
+    await _drainWrites(); // finish saving before the database closes
     await _vault.lock();
   }
 
@@ -501,6 +503,7 @@ class SessionNotifier extends Notifier<SessionState> {
   Future<void> deleteEverything() async {
     if (state.kind == VaultKind.decoy) {
       _repo = null;
+      await _drainWrites();
       await _vault.wipeDecoyOnly();
       state = state.copyWith(phase: SessionPhase.locked, clearVault: true);
       return;
@@ -517,6 +520,7 @@ class SessionNotifier extends Notifier<SessionState> {
       // Never block deletion on the network.
     }
     _repo = null;
+    await _drainWrites();
     await native.clearAllLocalArtifacts();
     await native.clearExports();
     await native.biometricClear();
@@ -595,15 +599,32 @@ class SessionNotifier extends Notifier<SessionState> {
 
   void showToast(String message) => state = state.copyWith(toast: message);
 
-  Future<void> _mutate(Future<void> Function(LaineRepository r) fn, {String? toast}) async {
+  /// The tail of the write queue. Writes run strictly one after another, so a slower earlier
+  /// write can never land its snapshot over a newer one, and lock/wipe can wait for them.
+  Future<void> _writes = Future<void>.value();
+
+  /// Runs [fn] against the open vault after every earlier write, then refreshes the snapshot.
+  /// The repository is captured when the write is asked for: if Laine locks while it waits,
+  /// the write still reaches the database (lock waits for the queue), but the hidden screen is
+  /// not refreshed.
+  Future<void> _mutate(Future<void> Function(LaineRepository r) fn, {String? toast}) {
     final r = _repo;
-    if (r == null) return;
-    await fn(r);
-    final snap = await r.load();
-    if (_repo != r) return; // locked meanwhile
-    state = state.copyWith(snapshot: snap, dusk: snap.dusk, periRatings: snap.periRatings, toast: toast);
-    await _syncReminders();
+    if (r == null) return Future<void>.value();
+    final run = _writes.then((_) async {
+      await fn(r);
+      if (_repo != r) return; // locked meanwhile: saved, nothing on screen to refresh
+      final snap = await r.load();
+      if (_repo != r) return;
+      state = state.copyWith(snapshot: snap, dusk: snap.dusk, periRatings: snap.periRatings, toast: toast);
+      await _syncReminders();
+    });
+    // Keep the queue moving after a failed write; the caller still sees the error.
+    _writes = run.then((_) {}, onError: (Object _) {});
+    return run;
   }
+
+  /// Waits for every queued write to finish (successfully or not).
+  Future<void> _drainWrites() => _writes;
 
   /// "Log period" / "Log bleed": medium flow on the selected day (never in the future).
   Future<void> logPeriod() {

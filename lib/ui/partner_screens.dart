@@ -577,7 +577,16 @@ class PartnerDashboard extends ConsumerWidget {
                     Text(g.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
                     const SizedBox(height: 6),
                     Expanded(
-                      child: Text(g.body, overflow: TextOverflow.fade, style: TextStyle(fontSize: 14, height: 1.4, color: c.ink)),
+                      // Show only whole lines that fit, ending in "…", so no line is cut in half
+                      // above "Read more" at any text size.
+                      child: LayoutBuilder(builder: (context, box) {
+                        final line = MediaQuery.textScalerOf(context).scale(14) * 1.4;
+                        final lines = (box.maxHeight / line).floor();
+                        return Text(g.body,
+                            maxLines: lines < 1 ? 1 : lines,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 14, height: 1.4, color: c.ink));
+                      }),
                     ),
                     const SizedBox(height: 4),
                     Text('Read more ›', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.roseInk)),

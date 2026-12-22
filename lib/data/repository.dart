@@ -130,6 +130,18 @@ class LaineRepository {
     return (db.select(db.profiles)..limit(1)).getSingle();
   }
 
+  /// Just what cycle-start bookkeeping needs: the saved starts and which days are bleeding.
+  /// Writes use this instead of a full [load], which reads every table.
+  Future<_CycleView> _cycleView() async {
+    final starts = await (db.select(db.cycles)..orderBy([(c) => OrderingTerm.asc(c.startDay)])).get();
+    final bleeding = await (db.selectOnly(db.dayLogs)
+          ..addColumns([db.dayLogs.day])
+          ..where(db.dayLogs.flow.isIn([FlowLevel.light.name, FlowLevel.medium.name, FlowLevel.heavy.name])))
+        .map((r) => r.read(db.dayLogs.day)!)
+        .get();
+    return _CycleView(starts.map((c) => c.startDay).toList(), bleeding.toSet());
+  }
+
   Future<VaultSnapshot> load() async {
     final prof = await _profile();
     final dayRows = await db.select(db.dayLogs).get();
@@ -275,7 +287,7 @@ class LaineRepository {
 
   /// Sets the flow for [day] and keeps cycle starts in step (same rules as the prototype).
   Future<void> setFlow(int day, FlowLevel flow) => db.transaction(() async {
-        final snap = await load();
+        final snap = await _cycleView();
         final existing = await (db.select(db.dayLogs)..where((t) => t.day.equals(day))).getSingleOrNull();
         if (existing == null) {
           await db.into(db.dayLogs).insert(DayLogsCompanion.insert(day: day, flow: Value(flow.name)));
@@ -295,7 +307,7 @@ class LaineRepository {
   /// Saves everything the logger recorded for one day, replacing what was there, and keeps
   /// cycle starts in step with the day's bleeding. One transaction.
   Future<void> saveDay(DayEntry entry) => db.transaction(() async {
-        final snap = await load();
+        final snap = await _cycleView();
         final l = entry.log;
         final day = l.day;
         final existing = await (db.select(db.dayLogs)..where((t) => t.day.equals(day))).getSingleOrNull();
@@ -366,7 +378,7 @@ class LaineRepository {
 
   /// Calendar "Edit period dates": marks a day as a period day (medium flow) or clears it.
   Future<void> togglePeriodDay(int day) => db.transaction(() async {
-        final snap = await load();
+        final snap = await _cycleView();
         final on = snap.isBleeding(day);
         final existing = await (db.select(db.dayLogs)..where((t) => t.day.equals(day))).getSingleOrNull();
         if (existing == null) {
@@ -669,7 +681,7 @@ class LaineRepository {
 
   /// "Yes, add it": records a missed period start inside a long gap.
   Future<void> addStart(int day) => db.transaction(() async {
-        final snap = await load();
+        final snap = await _cycleView();
         await _replaceStarts({...snap.starts, day}.toList()..sort());
       });
 
@@ -751,4 +763,12 @@ class LaineRepository {
         }
         await _replaceStarts(starts);
       });
+}
+
+/// Cycle starts plus the set of bleeding days, read cheaply for write bookkeeping.
+class _CycleView {
+  const _CycleView(this.starts, this.bleedingDays);
+  final List<int> starts;
+  final Set<int> bleedingDays;
+  bool isBleeding(int day) => bleedingDays.contains(day);
 }

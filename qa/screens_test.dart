@@ -11,14 +11,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:laine/data/repository.dart';
 import 'package:laine/engine/catalog.dart' show LogCategory;
+import 'package:laine/engine/models.dart';
+import 'package:laine/engine/partner.dart';
+import 'package:laine/state/partner_state.dart';
 import 'package:laine/state/session.dart';
 import 'package:laine/theme/laine_theme.dart';
 import 'package:laine/ui/ask_sheet.dart';
 import 'package:laine/ui/bot/laine_bot.dart';
+import 'package:laine/ui/flo_wizard.dart';
 import 'package:laine/ui/library_screen.dart';
+import 'package:laine/ui/lock_screen.dart';
 import 'package:laine/ui/logger_sheet.dart';
+import 'package:laine/ui/onboarding.dart';
+import 'package:laine/ui/partner_screens.dart';
+import 'package:laine/ui/pregnancy_tools.dart';
+import 'package:laine/ui/report_sheet.dart';
 import 'package:laine/ui/shell.dart';
 import 'package:laine/ui/symptom_history.dart';
+import 'package:laine/ui/you_tab.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support.dart';
@@ -88,6 +98,56 @@ Future<void> _library(WidgetTester tester) async {
     await tester.pump();
   }
 }
+
+/// The lock screen asks for the lockout state on open; the render has no keystore.
+class _LockedSession extends FakeSession {
+  _LockedSession(super.initial);
+  @override
+  Future<Duration> pinLockoutRemaining() async => Duration.zero;
+}
+
+class _Viewer extends PartnerViewerNotifier {
+  _Viewer(this.initial);
+  final PartnerViewerState initial;
+  @override
+  PartnerViewerState build() => initial;
+  @override
+  Future<void> refresh() async {}
+}
+
+PartnerViewerState _linkedViewer() {
+  final s = regularSnapshot(endOffset: 25);
+  final m = TodayModel.from(s, today);
+  final payload = buildPartnerPayload(
+    PartnerSource(
+      mode: LifeMode.cycling,
+      today: today,
+      prediction: m.prediction,
+      starts: s.starts,
+      isBleeding: s.isBleeding,
+      todayLog: DayLog(day: today, symptoms: const ['Cramps', 'Irritable']),
+      careSignal: CareSignal.comfortFood,
+    ),
+    const PartnerScopes(),
+  );
+  return PartnerViewerState(loaded: true, linked: true, view: PartnerView.fromPayload(payload), syncedAt: DateTime(2026, 12, 16, 9));
+}
+
+Widget _partnerApp({required bool dusk}) => ProviderScope(
+      overrides: [
+        todayProvider.overrideWithValue(today),
+        partnerViewerProvider.overrideWith(() => _Viewer(_linkedViewer())),
+      ],
+      child: RepaintBoundary(
+        key: const ValueKey('qa-root'),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: LaineTheme.of(dusk: dusk),
+          themeAnimationDuration: Duration.zero,
+          home: const PartnerHome(),
+        ),
+      ),
+    );
 
 void main() {
   setUpAll(_loadFonts);
@@ -217,6 +277,69 @@ void main() {
       await tester.tap(find.text('4').first);
       await tester.pumpAndSettle();
       await _shot(tester, '14_calendar_period_day_$t');
+    });
+
+    // v0.8.0: the screens that had no render before.
+    testWidgets('lock and PIN setup $t', (tester) async {
+      _size(tester);
+      final locked = _LockedSession(SessionState(phase: SessionPhase.locked, pinLength: 6, dusk: dusk));
+      await tester.pumpWidget(_app(regularSnapshot(), dusk: dusk, fake: locked, home: const LockScreen(setup: false)));
+      await tester.pumpAndSettle();
+      await _shot(tester, '16_lock_$t');
+      await tester.pumpWidget(const SizedBox());
+      final setup = _LockedSession(SessionState(phase: SessionPhase.setup, dusk: dusk));
+      await tester.pumpWidget(_app(regularSnapshot(), dusk: dusk, fake: setup, home: const LockScreen(setup: true)));
+      await tester.pumpAndSettle();
+      await _shot(tester, '17_pin_setup_$t');
+    });
+
+    testWidgets('onboarding $t', (tester) async {
+      _size(tester);
+      final setup = _LockedSession(SessionState(phase: SessionPhase.setup, dusk: dusk));
+      await tester.pumpWidget(_app(regularSnapshot(), dusk: dusk, fake: setup, home: const OnboardingScreen()));
+      await tester.pumpAndSettle();
+      await _shot(tester, '18_onboarding_$t');
+    });
+
+    testWidgets('partner view $t', (tester) async {
+      _size(tester, height: 1800);
+      await tester.pumpWidget(_partnerApp(dusk: dusk));
+      await tester.pumpAndSettle();
+      await _shot(tester, '19_partner_view_$t');
+    });
+
+    testWidgets('pregnancy $t', (tester) async {
+      _size(tester);
+      final snap = regularSnapshot(mode: LifeMode.pregnant, lmpDay: today - 70);
+      await tester.pumpWidget(_app(snap, dusk: dusk));
+      await tester.pumpAndSettle();
+      await _shot(tester, '20_pregnancy_today_$t');
+      showWeightSheet(tester.element(find.byType(HomeShell)));
+      await tester.pumpAndSettle();
+      await _shot(tester, '21_pregnancy_weight_$t');
+    });
+
+    testWidgets('report $t', (tester) async {
+      _size(tester);
+      await tester.pumpWidget(_app(regularSnapshot(), dusk: dusk));
+      await tester.pumpAndSettle();
+      showReportSheet(tester.element(find.byType(HomeShell)));
+      await tester.pumpAndSettle();
+      await _shot(tester, '22_report_$t');
+    });
+
+    testWidgets('backup and Flo switch $t', (tester) async {
+      _size(tester, height: 1400);
+      await tester.pumpWidget(_app(regularSnapshot(), dusk: dusk, home: const YouSectionScreen(section: YouSection.data)));
+      await tester.pumpAndSettle();
+      await _shot(tester, '23_backup_data_$t');
+      await tester.pumpWidget(const SizedBox());
+      _size(tester);
+      await tester.pumpWidget(_app(regularSnapshot(), dusk: dusk));
+      await tester.pumpAndSettle();
+      showSwitchFromFlo(tester.element(find.byType(HomeShell)));
+      await tester.pumpAndSettle();
+      await _shot(tester, '24_flo_switch_$t');
     });
 
     testWidgets('companion $t', (tester) async {

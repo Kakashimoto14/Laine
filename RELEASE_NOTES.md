@@ -2,6 +2,12 @@
 
 The in-app updater shows the section for the version being installed (one line per item).
 
+## v0.8.0
+- Saves now happen one at a time, in order, and finish even if Laine locks right away.
+- Faster saving with years of history.
+- Insights now recognise the luteal phase, so mood and symptom patterns are more accurate.
+- The doctor report prints the peso sign correctly.
+
 ## v0.7.4
 - Today now updates after midnight and when you return to Laine.
 - Your decoy PIN always has the same length as your PIN. If yours stopped working, set it again in You.

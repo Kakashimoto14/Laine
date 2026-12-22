@@ -23,6 +23,7 @@ const Map<String, Tone> _patternTone = {
   'period': Tone.rose,
   'follicular': Tone.sage,
   'ovulation': Tone.sage,
+  'luteal': Tone.peach,
   'premenstrual': Tone.peach,
 };
 

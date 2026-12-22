@@ -67,8 +67,12 @@ PhaseInfo uiPhase({
   final typ = p.typical;
   if (isLongGap(cd, typ)) return PhaseInfo(UiPhase.premenstrual, cd, longGap: true);
   if (p.fertile != null && p.fertile!.contains(day)) return PhaseInfo(UiPhase.fertile, cd);
-  if (cd != null && cd > typ - 7) return PhaseInfo(UiPhase.premenstrual, cd);
-  if (cd != null && cd > typ - 12) return PhaseInfo(UiPhase.luteal, cd);
+  switch (cd == null ? null : latePhase(cd, typ)) {
+    case 'premenstrual':
+      return PhaseInfo(UiPhase.premenstrual, cd);
+    case 'luteal':
+      return PhaseInfo(UiPhase.luteal, cd);
+  }
   if (cd != null && periodLikelyUnlogged(day, starts, isBleeding)) return PhaseInfo(UiPhase.period, cd, bleedDay: cd);
   return PhaseInfo(UiPhase.follicular, cd);
 }
@@ -407,6 +411,7 @@ const Map<String, String> _phaseWhy = {
   'period': 'Hormones are at their lowest during your period, which can bring this on.',
   'follicular': 'This tends to show up as estrogen rises in the week after your period.',
   'ovulation': 'This often appears around the hormone peak near ovulation.',
+  'luteal': 'Progesterone rises after ovulation, which can bring this on.',
   'premenstrual': 'Hormone levels shift in the days before a period, which commonly brings this on.',
 };
 
@@ -414,6 +419,7 @@ const Map<String, List<String>> _phaseLead = {
   'period': ['{show} up most during your period', '{tend} to show up during your period'],
   'follicular': ['{show} up most in the week after your period', '{tend} to appear as your period ends'],
   'ovulation': ['{show} up most around ovulation', '{tend} to appear mid-cycle'],
+  'luteal': ['{show} up most in the week after ovulation', '{tend} to appear in the second half of your cycle'],
   'premenstrual': ['{show} up most in the days before your period', '{tend} to arrive just before your period'],
 };
 
