@@ -478,11 +478,9 @@ class SessionNotifier extends Notifier<SessionState> {
     _refreshDay();
   }
 
-  /// Brings "today" up to date. A no-op when tests pin today with an override (the clock is
-  /// then never built, so no midnight timer is left pending).
-  void _refreshDay() {
-    if (ref.exists(dayClockProvider)) ref.read(dayClockProvider.notifier).refresh();
-  }
+  /// Brings "today" up to date. When a test pins today with an override this changes nothing;
+  /// the clock's midnight timer is cancelled when its container is disposed.
+  void _refreshDay() => ref.read(dayClockProvider.notifier).refresh();
 
   /// Locks immediately: the database is closed and nothing from it stays in app state.
   Future<void> lock() async {
