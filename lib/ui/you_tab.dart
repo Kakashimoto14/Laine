@@ -184,7 +184,7 @@ class _GroupRow extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
               const SizedBox(height: 2),
-              Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, color: c.mute)),
+              Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: c.mute)),
             ]),
           ),
           const SizedBox(width: 8),
@@ -683,7 +683,7 @@ class _PhraseViewState extends ConsumerState<_PhraseView> {
     return StickyActions(
       actions: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         if (_status != null) ...[
-          Semantics(liveRegion: true, child: Text(_status!, style: TextStyle(fontSize: 13.5, color: c.mute))),
+          Semantics(liveRegion: true, child: Text(_status!, style: TextStyle(fontSize: 14, color: c.mute))),
           const SizedBox(height: 8),
         ],
         PillButton(
@@ -843,7 +843,7 @@ class _UpdatesCard extends ConsumerWidget {
         if (u.message != null && !u.hasUpdate)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Semantics(liveRegion: true, child: Text(u.message!, style: TextStyle(fontSize: 13.5, color: c.mute))),
+            child: Semantics(liveRegion: true, child: Text(u.message!, style: TextStyle(fontSize: 14, color: c.mute))),
           ),
         if (u.hasUpdate) ...[const SizedBox(height: 12), const UpdateCard(dismissible: false)],
       ]),
@@ -865,6 +865,7 @@ class _StageRow extends StatelessWidget {
       selected: on,
       label: '${info.name}. ${info.note}',
       excludeSemantics: true,
+      onTap: onTap,
       child: LaineFocusable(
         borderRadius: BorderRadius.circular(16),
         onActivate: onTap,
@@ -1115,7 +1116,7 @@ class _DecoyPinViewState extends ConsumerState<_DecoyPinView> {
           ),
           child: Text(
             'Fingerprint or face unlock always opens your real vault — turn it off if you may be asked to unlock under pressure.',
-            style: TextStyle(fontSize: 13.5, height: 1.4, color: c.roseInk),
+            style: TextStyle(fontSize: 14, height: 1.4, color: c.roseInk),
           ),
         ),
       ],
@@ -1141,7 +1142,7 @@ class _DecoyPinViewState extends ConsumerState<_DecoyPinView> {
         child: Text(
           _error ?? 'The decoy space starts empty. Changing this PIN erases what was in it.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13.5, color: _error == null ? c.mute : c.roseInk),
+          style: TextStyle(fontSize: 14, color: _error == null ? c.mute : c.roseInk),
         ),
       ),
       if (session.hasDecoy) ...[
@@ -1283,7 +1284,7 @@ class _ChangePinViewState extends ConsumerState<_ChangePinView> {
         Text('Your decoy PIN uses $_newLen digits, so your new PIN does too.',
             key: const ValueKey('change-pin-len-locked'),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13.5, color: c.mute)),
+            style: TextStyle(fontSize: 14, color: c.mute)),
       ] else if (_step == _ChangeStep.newPin && !_busy) ...[
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -1324,7 +1325,7 @@ class _ChangePinViewState extends ConsumerState<_ChangePinView> {
         child: Text(
           _error ?? 'Your entries stay untouched. Only the PIN key wrapping changes.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13.5, color: _error == null ? c.mute : c.roseInk),
+          style: TextStyle(fontSize: 14, color: _error == null ? c.mute : c.roseInk),
         ),
       ),
     ]);

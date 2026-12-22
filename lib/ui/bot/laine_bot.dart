@@ -271,6 +271,13 @@ class LaineBotState extends State<LaineBot> with SingleTickerProviderStateMixin 
       label: widget.semanticLabel ?? 'Laine companion, ${_state.name}',
       button: widget.onTap != null,
       excludeSemantics: true,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        _react = _state == BotState.concerned || _state == BotState.caring ? BotReaction.nod : BotReaction.cheer;
+        _reactAt = _t;
+        _wake();
+        widget.onTap?.call();
+      },
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {

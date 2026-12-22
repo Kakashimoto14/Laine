@@ -72,17 +72,25 @@ class LaineCard extends StatelessWidget {
     if (onTap == null) {
       return Container(width: double.infinity, padding: padding, decoration: decoration, child: child);
     }
-    return PressScale(
-      scale: 0.985,
-      child: Ink(
-        decoration: decoration,
-        child: InkWell(
-          borderRadius: radius,
-          onTap: () {
-            tapFeedback();
-            onTap!();
-          },
-          child: Container(width: double.infinity, padding: padding, child: child),
+    return Semantics(
+      button: true,
+      child: LaineFocusable(
+        borderRadius: radius,
+        onActivate: onTap,
+        child: PressScale(
+          scale: 0.985,
+          child: Ink(
+            decoration: decoration,
+            child: InkWell(
+              borderRadius: radius,
+              canRequestFocus: false, // LaineFocusable is the one focus stop and draws the ring.
+              onTap: () {
+                tapFeedback();
+                onTap!();
+              },
+              child: Container(width: double.infinity, padding: padding, child: child),
+            ),
+          ),
         ),
       ),
     );
@@ -102,6 +110,11 @@ void showLaineToast(BuildContext context, String message, {String? actionLabel, 
     ));
 }
 
+/// A custom button is always `Semantics(button: true, label: …, excludeSemantics: true,
+/// onTap: …)` around this wrapper. `excludeSemantics` also hides the child's own tap action, so
+/// leaving out `onTap` there makes a button that TalkBack and Switch Access can see but not
+/// press. test/v090_a11y_test.dart fails the build if that happens on any screen.
+///
 /// Keyboard & Switch Access focus wrapper: renders a crisp 2 px Rosewood outline when focused
 /// via keyboard or switch navigation, and invokes [onActivate] on Enter / Space.
 class LaineFocusable extends StatefulWidget {
@@ -190,7 +203,7 @@ class CardTitle extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(text, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink, height: 1.25)),
-                if (sub != null) Text(sub!, style: TextStyle(fontSize: 13.5, color: c.mute)),
+                if (sub != null) Text(sub!, style: TextStyle(fontSize: 14, color: c.mute)),
               ],
             ),
           ),
@@ -249,6 +262,7 @@ class _PillButtonState extends State<PillButton> {
       enabled: enabled,
       label: widget.semanticsLabel ?? widget.label,
       excludeSemantics: true,
+      onTap: enabled ? widget.onPressed : null,
       child: LaineFocusable(
         enabled: enabled,
         onActivate: widget.onPressed,
@@ -323,12 +337,14 @@ class RoundIconButton extends StatelessWidget {
       enabled: enabled,
       label: label,
       excludeSemantics: true,
+      onTap: enabled ? onPressed : null,
       child: LaineFocusable(
         enabled: enabled,
         onActivate: onPressed,
         child: PressScale(
           enabled: enabled,
           child: InkResponse(
+            canRequestFocus: false,
             onTap: enabled
                 ? () {
                     tapFeedback();
@@ -357,6 +373,7 @@ class SheetCloseButton extends StatelessWidget {
       button: true,
       label: 'Close',
       excludeSemantics: true,
+      onTap: handler,
       child: LaineFocusable(
         onActivate: handler,
         child: PressScale(
@@ -415,7 +432,7 @@ class SheetHeader extends StatelessWidget {
                 child: Text(title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: c.ink)),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c.ink)),
               ),
             ),
           SheetCloseButton(onPressed: onClose),
@@ -567,6 +584,7 @@ class LaineChip extends StatelessWidget {
       selected: on,
       label: label,
       excludeSemantics: true,
+      onTap: onTap,
       child: LaineFocusable(
         onActivate: onTap,
         child: GestureDetector(
@@ -580,7 +598,7 @@ class LaineChip extends StatelessWidget {
               duration: context.motion(180),
               // Vertical padding (not alignment) keeps the label centred at the 48 dp minimum
               // without making the chip stretch inside a Wrap.
-              constraints: const BoxConstraints(minHeight: 48),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
                 color: on ? solid : c.card,
@@ -590,7 +608,8 @@ class LaineChip extends StatelessWidget {
               child: Text(label,
                   maxLines: 2,
                   softWrap: true,
-                  style: TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w600, color: on ? onColor : c.ink)),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 15, height: 1.3, fontWeight: FontWeight.w600, color: on ? onColor : c.ink)),
             ),
           ),
         ),

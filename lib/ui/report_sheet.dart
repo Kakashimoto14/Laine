@@ -67,26 +67,32 @@ class _ReportViewState extends ConsumerState<ReportView> {
     final r = m.report;
     return StickyActions(
       actions: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          PillButton(
-            key: const ValueKey('report-pdf'),
-            label: 'Share PDF',
-            icon: Icons.ios_share,
-            onPressed: _busy ? null : () => _pdf(r, save: false),
+        PillButton(
+          key: const ValueKey('report-pdf'),
+          label: 'Share PDF',
+          icon: Icons.ios_share,
+          onPressed: _busy ? null : () => _pdf(r, save: false),
+        ),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(
+            child: PillButton(
+              key: const ValueKey('report-save'),
+              label: 'Save PDF',
+              icon: Icons.save_alt_outlined,
+              kind: PillKind.line,
+              onPressed: _busy ? null : () => _pdf(r, save: true),
+            ),
           ),
-          PillButton(
-            key: const ValueKey('report-save'),
-            label: 'Save PDF',
-            icon: Icons.save_alt_outlined,
-            kind: PillKind.line,
-            onPressed: _busy ? null : () => _pdf(r, save: true),
-          ),
-          PillButton(
-            key: const ValueKey('report-copy'),
-            label: 'Copy text',
-            icon: Icons.content_copy,
-            kind: PillKind.line,
-            onPressed: () => _copy(r),
+          const SizedBox(width: 8),
+          Expanded(
+            child: PillButton(
+              key: const ValueKey('report-copy'),
+              label: 'Copy text',
+              icon: Icons.content_copy,
+              kind: PillKind.line,
+              onPressed: () => _copy(r),
+            ),
           ),
         ]),
         if (_status.isNotEmpty)
@@ -156,6 +162,7 @@ class _PlainText extends StatelessWidget {
           expanded: open,
           label: 'Plain text version',
           excludeSemantics: true,
+          onTap: onToggle,
           child: LaineFocusable(
             borderRadius: BorderRadius.circular(16),
             onActivate: onToggle,

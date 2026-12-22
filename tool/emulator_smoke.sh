@@ -58,6 +58,9 @@ for n in click:
         small.append(n.get('text') or n.get('content-desc') or '?')
 print(f'Accessibility tree (density {sys.argv[2]}): {len(nodes)} nodes, {len(click)} clickable, {len(unlabeled)} unlabeled, {len(small)} under 48 dp {small}')
 PY
+  if grep -q " 0 clickable" "$OUT/summary.txt"; then
+    echo "::error title=Accessibility::no button on the welcome screen can be pressed by assistive tech"; fail=1
+  fi
 fi
 
 # 3. No network at all (airplane mode): the app must start and work offline.

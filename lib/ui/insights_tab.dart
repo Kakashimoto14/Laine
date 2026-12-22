@@ -123,7 +123,7 @@ class InsightsTab extends ConsumerWidget {
                 inRange
                     ? 'Every logged cycle sits within the usual 24–38 day adult range.'
                     : 'Some cycles fall outside 24–38 days. That is common, and the doctor report notes it if it keeps happening.',
-                style: TextStyle(fontSize: 13.5, color: c.mute),
+                style: TextStyle(fontSize: 14, color: c.mute),
               ),
             ],
           ]),
@@ -170,7 +170,7 @@ class InsightsTab extends ConsumerWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text('Keep logging your symptoms. Patterns appear once Laine sees recurring rhythms across cycles.',
-                    style: TextStyle(fontSize: 14.5, height: 1.4, color: c.mute)),
+                    style: TextStyle(fontSize: 15, height: 1.4, color: c.mute)),
               ),
             ]),
           )
@@ -197,7 +197,7 @@ class InsightsTab extends ConsumerWidget {
               Text('Symptom history', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
               const SizedBox(height: 2),
               Text('Every symptom you logged: how often, how strong, and this cycle vs your usual',
-                  style: TextStyle(fontSize: 13.5, color: c.mute)),
+                  style: TextStyle(fontSize: 14, color: c.mute)),
             ]),
           ),
           Icon(Icons.chevron_right, color: c.mute),
@@ -221,7 +221,7 @@ class InsightsTab extends ConsumerWidget {
             Text('Check your symptom patterns', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
             const SizedBox(height: 2),
             Text('PMOS (PCOS), endometriosis, PMDD and heavy-bleeding checks, pre-filled from your logs',
-                style: TextStyle(fontSize: 13.5, color: c.mute)),
+                style: TextStyle(fontSize: 14, color: c.mute)),
           ]),
         ),
         Icon(Icons.chevron_right, color: c.mute),
@@ -255,7 +255,7 @@ class _Metric extends StatelessWidget {
       decoration: BoxDecoration(color: c.tintFor(tone), borderRadius: BorderRadius.circular(16)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
         Text(label, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.inkFor(tone))),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkFor(tone))),
         const SizedBox(height: 4),
         child ??
             FittedBox(
@@ -420,7 +420,7 @@ class _CycleCompare extends StatelessWidget {
                           style: TextStyle(
                               fontSize: 16, fontWeight: FontWeight.w700, color: c.ink, fontFeatures: const [FontFeature.tabularFigures()])),
                     ]),
-                    if (note.isNotEmpty) Text(note, style: TextStyle(fontSize: 13.5, color: c.mute)),
+                    if (note.isNotEmpty) Text(note, style: TextStyle(fontSize: 14, color: c.mute)),
                   ])
                 : Row(children: [
                     SizedBox(width: 96, child: Text(label, style: TextStyle(fontSize: 14, color: c.mute))),
@@ -428,12 +428,12 @@ class _CycleCompare extends StatelessWidget {
                         style: TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w700, color: c.ink, fontFeatures: const [FontFeature.tabularFigures()])),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(note, style: TextStyle(fontSize: 13.5, color: c.mute))),
+                    Expanded(child: Text(note, style: TextStyle(fontSize: 14, color: c.mute))),
                   ]),
           ),
         Text(
           sd == null ? 'Variation appears after 3 cycles.' : 'Based on ${lens.length} cycles you logged.',
-          style: TextStyle(fontSize: 12.5, color: c.mute),
+          style: TextStyle(fontSize: 13, color: c.mute),
         ),
       ]),
     );
@@ -469,7 +469,7 @@ class _PatternCard extends StatelessWidget {
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink),
             ),
             const SizedBox(height: 4),
-            Text(e.why, style: TextStyle(fontSize: 14.5, height: 1.45, color: c.ink)),
+            Text(e.why, style: TextStyle(fontSize: 15, height: 1.45, color: c.ink)),
             const SizedBox(height: 6),
             Text('${pattern.lift.toStringAsFixed(1)}× your usual rate · logged ${pattern.count} times',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkFor(tone))),
@@ -623,7 +623,7 @@ class _PeriScore extends ConsumerWidget {
             const SizedBox(height: 2),
             Text(
               rated == 0 ? 'Tap to rate 10 symptoms (0–4) · saved in your vault' : '$rated symptoms rated · tap to update',
-              style: TextStyle(fontSize: 13.5, color: c.mute),
+              style: TextStyle(fontSize: 14, color: c.mute),
             ),
           ]),
         ),
@@ -686,6 +686,7 @@ class _ReportLauncher extends StatelessWidget {
       button: true,
       label: 'One-page OB-GYN report. Cycles, symptoms and questions to ask, ready to copy or save as PDF',
       excludeSemantics: true,
+      onTap: onTap,
       child: LaineFocusable(
         borderRadius: BorderRadius.circular(24),
         onActivate: onTap,

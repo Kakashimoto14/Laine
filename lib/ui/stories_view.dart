@@ -32,6 +32,7 @@ class StoriesRow extends StatelessWidget {
             button: true,
             label: 'Story: ${d.title}, ${d.slides.length} slides',
             excludeSemantics: true,
+            onTap: () => showStoryViewer(context, decks, i, onAsk: onAsk),
             child: LaineFocusable(
               borderRadius: BorderRadius.circular(16),
               onActivate: () => showStoryViewer(context, decks, i, onAsk: onAsk),
@@ -61,7 +62,7 @@ class StoriesRow extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w600, color: c.ink)),
+                          style: TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w600, color: c.ink)),
                     ]),
                   ),
                 ),

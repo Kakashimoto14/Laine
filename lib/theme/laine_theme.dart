@@ -62,7 +62,7 @@ class LaineColors extends ThemeExtension<LaineColors> {
     sageInk: Color(0xFF246B62),
     sageTint: Color(0xFFEBF6F4),
     onSage: Color(0xFFFFFFFF),
-    peach: Color(0xFFD4844A),
+    peach: Color(0xFFC0703A),
     peachInk: Color(0xFF8F4F1E),
     peachTint: Color(0xFFFDF3EA),
     mauve: Color(0xFF8A5DA8),
@@ -122,8 +122,9 @@ class LaineColors extends ThemeExtension<LaineColors> {
   /// True when this palette is Dusk (dark theme).
   bool get isDusk => bg == dusk.bg;
 
-  /// Accessible (≥3:1) border color for text fields and interactive outlines.
-  Color get inputBorder => isDusk ? const Color(0xFF786984) : const Color(0xFF94848B);
+  /// Accessible border color for text fields and interactive outlines: at least 3:1 on every
+  /// Laine surface (see test/v090_design_test.dart).
+  Color get inputBorder => isDusk ? const Color(0xFF80718C) : const Color(0xFF8E7E85);
 
   /// High-contrast fill & ink for predicted period pills in Calendar & WeekStrip.
   Color get predictedFill => isDusk ? const Color(0xFF4A2A38) : roseTint;
@@ -176,6 +177,12 @@ extension LaineColorsX on BuildContext {
   /// 220 ms, or zero when the system asks for reduced motion.
   Duration motion([int ms = 220]) =>
       MediaQuery.disableAnimationsOf(this) ? Duration.zero : Duration(milliseconds: ms < 180 ? 180 : (ms > 260 ? 260 : ms));
+}
+
+/// The whole type scale: nothing under 13, and no half steps, so text stays readable and
+/// levels stay distinct. A test keeps every `fontSize` in lib/ui on this list.
+abstract final class LaineType {
+  static const List<double> steps = [13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 28, 30, 32, 40, 44];
 }
 
 class LaineTheme {

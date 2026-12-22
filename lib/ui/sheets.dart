@@ -127,7 +127,7 @@ class _WhyView extends ConsumerWidget {
             Icon(Icons.thermostat_outlined, size: 20, color: c.sageInk),
             const SizedBox(width: 10),
             Expanded(
-                child: Text(signalText, style: TextStyle(fontSize: 14.5, height: 1.45, color: c.ink))),
+                child: Text(signalText, style: TextStyle(fontSize: 15, height: 1.45, color: c.ink))),
           ]),
         ),
       ],
@@ -152,7 +152,7 @@ class _WhyView extends ConsumerWidget {
           key: const ValueKey('why-not-contraception'),
           tone: Tone.peach,
           child: Text('Fertile-window and ovulation estimates are not birth control. Ovulation can happen earlier or later than predicted.',
-              style: TextStyle(fontSize: 14.5, height: 1.45, fontWeight: FontWeight.w600, color: c.ink)),
+              style: TextStyle(fontSize: 15, height: 1.45, fontWeight: FontWeight.w600, color: c.ink)),
         ),
       ],
       const SizedBox(height: 12),
@@ -171,11 +171,11 @@ class _WhyView extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: 10),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink)),
-                Text(note, style: TextStyle(fontSize: 13.5, color: c.mute)),
+                Text(note, style: TextStyle(fontSize: 14, color: c.mute)),
               ]),
             ),
           Text('Laine is not a method of birth control and does not diagnose.',
-              style: TextStyle(fontSize: 12.5, color: c.mute)),
+              style: TextStyle(fontSize: 13, color: c.mute)),
         ]),
       ),
     ]);
@@ -261,15 +261,15 @@ class _RangeBar extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Flexible(child: Text(fmtDay(a), style: TextStyle(fontSize: 12.5, color: c.mute))),
+          Flexible(child: Text(fmtDay(a), style: TextStyle(fontSize: 13, color: c.mute))),
           const SizedBox(width: 8),
-          Flexible(child: Text(fmtDay(b), textAlign: TextAlign.right, style: TextStyle(fontSize: 12.5, color: c.mute))),
+          Flexible(child: Text(fmtDay(b), textAlign: TextAlign.right, style: TextStyle(fontSize: 13, color: c.mute))),
         ]),
         const SizedBox(height: 4),
         Text(
           '8 in 10 chance inside the window',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.roseInk),
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.roseInk),
         ),
       ]),
     );
@@ -430,6 +430,7 @@ class _Choice extends StatelessWidget {
       selected: on,
       label: label,
       excludeSemantics: true,
+      onTap: onTap,
       child: LaineFocusable(
         borderRadius: BorderRadius.circular(16),
         onActivate: onTap,
@@ -493,6 +494,7 @@ class LinkRow extends StatelessWidget {
       button: true,
       label: '$title. $sub',
       excludeSemantics: true,
+      onTap: onTap,
       child: LaineFocusable(
         borderRadius: BorderRadius.circular(14),
         onActivate: onTap,
@@ -608,6 +610,7 @@ class _PrenatalViewState extends ConsumerState<_PrenatalView> {
                   button: true,
                   label: it,
                   excludeSemantics: true,
+                  onTap: toggle,
                   child: LaineFocusable(
                     borderRadius: BorderRadius.circular(12),
                     onActivate: toggle,

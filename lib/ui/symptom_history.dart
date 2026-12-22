@@ -116,6 +116,10 @@ class _SymptomHistoryViewState extends ConsumerState<SymptomHistoryView> {
                     button: true,
                     label: '${symptomLabel(code)}, logged $n ${n == 1 ? 'day' : 'days'}',
                     excludeSemantics: true,
+                    onTap: () {
+                      tapFeedback();
+                      setState(() => _open = code);
+                    },
                     child: PressScale(
                       scale: 0.99,
                       child: InkWell(
@@ -266,7 +270,7 @@ class _SymptomDetailView extends StatelessWidget {
                               if (e.maxSeverity != null) severityLabels[e.maxSeverity! - 1],
                               if (e.ongoing) 'ongoing',
                             ].join(' · '),
-                            style: TextStyle(fontSize: 13.5, color: c.mute),
+                            style: TextStyle(fontSize: 14, color: c.mute),
                           ),
                         ])
                       : Row(children: [
@@ -283,7 +287,7 @@ class _SymptomDetailView extends StatelessWidget {
                                 if (e.ongoing) 'ongoing',
                               ].join(' · '),
                               textAlign: TextAlign.right,
-                              style: TextStyle(fontSize: 13.5, color: c.mute),
+                              style: TextStyle(fontSize: 14, color: c.mute),
                             ),
                           ),
                         ]),

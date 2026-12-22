@@ -244,7 +244,8 @@ void main() {
       // Clear search and test °F BBT helper.
       await tester.enterText(find.byKey(const ValueKey('logger-search')), '');
       await tester.pump();
-      final loggerScroll = find.descendant(of: find.byType(LoggerSheet), matching: find.byType(Scrollable)).last;
+      final loggerList = find.descendant(of: find.byType(LoggerSheet), matching: find.byType(ListView));
+      final loggerScroll = find.descendant(of: loggerList, matching: find.byType(Scrollable)).first;
       final bbtField = find.byKey(const ValueKey('logger-bbt'));
       await tester.scrollUntilVisible(bbtField, 200, scrollable: loggerScroll);
       await tester.enterText(bbtField, '98.6');

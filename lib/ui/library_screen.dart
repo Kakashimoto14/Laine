@@ -332,7 +332,7 @@ class _Meta extends StatelessWidget {
       Expanded(
         child: Text(sourceLine(article),
             maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: has ? c.sageInk : c.mute)),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: has ? c.sageInk : c.mute)),
       ),
     ]);
   }
@@ -352,6 +352,10 @@ class _TopicTile extends StatelessWidget {
       button: true,
       label: '$branch, $total articles, $read read',
       excludeSemantics: true,
+      onTap: () {
+        tapFeedback();
+        onTap();
+      },
       child: PressScale(
         scale: 0.98,
         child: Material(
@@ -376,9 +380,9 @@ class _TopicTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(branch, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14.5, height: 1.25, fontWeight: FontWeight.w700, color: c.ink)),
+                    style: TextStyle(fontSize: 15, height: 1.25, fontWeight: FontWeight.w700, color: c.ink)),
                 const SizedBox(height: 4),
-                Text(read == 0 ? '$total articles' : '$read of $total read', style: TextStyle(fontSize: 12.5, color: c.mute)),
+                Text(read == 0 ? '$total articles' : '$read of $total read', style: TextStyle(fontSize: 13, color: c.mute)),
               ]),
             ),
           ),
@@ -414,7 +418,7 @@ class _ArticleRow extends StatelessWidget {
                 if (showBranch)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 2),
-                    child: Text(a.branch, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.inkFor(branchTone(a.branch)))),
+                    child: Text(a.branch, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkFor(branchTone(a.branch)))),
                   ),
                 Text(a.title, style: TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w700, color: c.ink)),
                 const SizedBox(height: 6),
@@ -587,7 +591,7 @@ class _ArticleReaderState extends ConsumerState<ArticleReader> {
         ]),
         if (tl != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(top: 4, bottom: 16),
             child: Wrap(spacing: 8, runSpacing: 8, children: [
               LaineChip(key: const ValueKey('article-lang-en'), label: 'English', on: !fil, onTap: () => _setLang(false)),
               LaineChip(key: const ValueKey('article-lang-fil'), label: 'Filipino', on: fil, onTap: () => _setLang(true)),
@@ -610,7 +614,7 @@ class _ArticleReaderState extends ConsumerState<ArticleReader> {
                     tl.reviewed
                         ? 'Filipino'
                         : 'Draft na salin — hindi pa nasusuri ng doktor na nagsasalita ng Filipino. Ang Ingles ang pangunahing teksto.',
-                    style: TextStyle(fontSize: 12.5, height: 1.35, color: c.mute)),
+                    style: TextStyle(fontSize: 13, height: 1.35, color: c.mute)),
               ),
             ]),
           ),
@@ -671,7 +675,7 @@ class _ArticleReaderState extends ConsumerState<ArticleReader> {
                           style: TextStyle(fontSize: 14, height: 1.4, color: c.ink),
                         ),
                         if (s.url != null && Uri.tryParse(s.url!)?.host.isNotEmpty == true)
-                          Text(Uri.parse(s.url!).host, style: TextStyle(fontSize: 12, color: c.mute)),
+                          Text(Uri.parse(s.url!).host, style: TextStyle(fontSize: 13, color: c.mute)),
                       ]),
                     ),
                     if (s.url != null)

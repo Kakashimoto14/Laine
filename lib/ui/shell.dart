@@ -117,6 +117,7 @@ class _TopBar extends ConsumerWidget {
               button: true,
               label: 'Open You and settings',
               excludeSemantics: true,
+              onTap: () => ref.read(tabProvider.notifier).go(AppTab.you),
               child: LaineFocusable(
                 onActivate: () => ref.read(tabProvider.notifier).go(AppTab.you),
                 child: PressScale(
@@ -185,6 +186,7 @@ class _BarIcon extends StatelessWidget {
         button: true,
         label: label,
         excludeSemantics: true,
+        onTap: onTap,
         child: LaineFocusable(
           onActivate: onTap,
           child: PressScale(
@@ -216,10 +218,12 @@ class _ModeTag extends StatelessWidget {
           button: true,
           label: '$label. Change life stage',
           excludeSemantics: true,
+          onTap: () => openYouSection(context, YouSection.health),
           child: LaineFocusable(
             onActivate: () => openYouSection(context, YouSection.health),
             child: PressScale(
               child: InkWell(
+                canRequestFocus: false,
                 borderRadius: BorderRadius.circular(999),
                 onTap: () {
                   tapFeedback();
@@ -296,6 +300,7 @@ class _BottomBar extends ConsumerWidget {
                   button: true,
                   label: 'Log symptoms and intimacy',
                   excludeSemantics: true,
+                  onTap: openLog,
                   child: LaineFocusable(
                     onActivate: openLog,
                     child: PressScale(
@@ -349,6 +354,7 @@ class _NavItem extends StatelessWidget {
       selected: active,
       label: label,
       excludeSemantics: true,
+      onTap: onTap,
       child: LaineFocusable(
         borderRadius: BorderRadius.circular(14),
         onActivate: onTap,
@@ -370,7 +376,7 @@ class _NavItem extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(label,
                         maxLines: 1,
-                        style: TextStyle(fontSize: 12.5, fontWeight: active ? FontWeight.w700 : FontWeight.w500, color: color)),
+                        style: TextStyle(fontSize: 13, fontWeight: active ? FontWeight.w700 : FontWeight.w500, color: color)),
                   ),
                 ]),
               ),

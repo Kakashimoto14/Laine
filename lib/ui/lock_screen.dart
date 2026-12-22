@@ -521,7 +521,9 @@ class PinDots extends StatelessWidget {
           ),
       ],
     );
+    // Spoken as each digit goes in: the count only, never the digits.
     final body = Semantics(
+      liveRegion: filled > 0,
       label: '$filled of $total digits entered',
       child: Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: dots),
     );
@@ -606,6 +608,7 @@ class _KeyState extends State<_Key> {
       button: true,
       label: widget.label,
       excludeSemantics: true,
+      onTap: widget.onTap,
       child: LaineFocusable(
         onActivate: widget.onTap,
         child: GestureDetector(

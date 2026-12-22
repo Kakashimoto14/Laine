@@ -173,6 +173,7 @@ class _AnatomicalScrubberState extends State<AnatomicalScrubber> {
                       selected: selected,
                       label: p.label,
                       excludeSemantics: true,
+                      onTap: togglePin,
                       child: LaineFocusable(
                         onActivate: togglePin,
                         child: PressScale(
@@ -223,7 +224,7 @@ class _AnatomicalScrubberState extends State<AnatomicalScrubber> {
                 TextSpan(text: '${open.label}: ', style: TextStyle(fontWeight: FontWeight.w700, color: c.ink)),
                 TextSpan(text: open.text, style: TextStyle(color: c.ink)),
               ]),
-              style: const TextStyle(fontSize: 14.5, height: 1.45),
+              style: const TextStyle(fontSize: 15, height: 1.45),
             ),
           ),
         )
