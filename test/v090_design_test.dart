@@ -1,9 +1,9 @@
 // v0.9.0 design system rules: contrast of every colour pair Laine uses, and one type scale.
 import 'dart:io';
-import 'dart:ui' show Color;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:laine/theme/laine_theme.dart';
+import 'package:material_ui/material_ui.dart';
 
 double _contrast(Color a, Color b) {
   final x = a.computeLuminance(), y = b.computeLuminance();

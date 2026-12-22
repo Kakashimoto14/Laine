@@ -14,7 +14,7 @@ import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:laine/engine/catalog.dart' show LogCategory, SymptomDetail;
+import 'package:laine/engine/catalog.dart' show LogCategory;
 import 'package:laine/engine/models.dart';
 import 'package:laine/engine/partner.dart';
 import 'package:laine/state/partner_state.dart';
@@ -90,7 +90,7 @@ final _screens = <_Screen>[
   const _Screen('Partner view', home: PartnerHome()),
   for (final s in YouSection.values) _Screen('You: ${s.name}', home: YouSectionScreen(section: s)),
   _Screen('Logger', open: (c) => showLogger(c, day: today)),
-  _Screen('Logger, symptoms', open: (c) => showLogger(c, day: today, focus: LogCategory.symptoms)),
+  _Screen('Logger, symptoms', open: (c) => showLogger(c, day: today, focus: LogCategory.sym)),
   _Screen('Symptom detail', open: (c) => showSymptomDetail(c, 'Headache', const SymptomDetail())),
   _Screen('Why sheet', open: showWhySheet),
   _Screen('More sheet', open: showMoreSheet),
