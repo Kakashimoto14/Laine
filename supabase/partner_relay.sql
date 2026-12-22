@@ -138,3 +138,10 @@ grant execute on function public.claim_pairing(text)                         to 
 grant execute on function public.push_partner_blob(uuid, text, text, text)   to anon;
 grant execute on function public.pull_partner_blob(uuid)                     to anon;
 grant execute on function public.revoke_partner_room(uuid, text)             to anon;
+
+-- Laine has no signed-in users: only the anon key calls the relay (applied live 2026-12-22).
+revoke execute on function public.create_pairing(text, text)                from authenticated;
+revoke execute on function public.claim_pairing(text)                       from authenticated;
+revoke execute on function public.push_partner_blob(uuid, text, text, text) from authenticated;
+revoke execute on function public.pull_partner_blob(uuid)                   from authenticated;
+revoke execute on function public.revoke_partner_room(uuid, text)           from authenticated;

@@ -2,7 +2,7 @@
 
 Laine is a private, offline-first menstrual and reproductive health tracker for Android and iOS, built with Flutter. The Android build is CI-tested, signed and published as a GitHub Release; the iOS project is included but not yet built in CI. It is designed for the Philippines and Southeast Asia first.
 
-**Status:** v0.7.2 (Security, Data-Safety & Clinical-Safety Remediation; blueprint v2.8). The specification, audit, and reference docs live in [`docs/`](docs/):
+**Status:** v0.7.4 (stability hotfix on top of v0.7.3; not yet production-ready, see [`docs/RELEASE_READINESS_CHECKLIST.md`](docs/RELEASE_READINESS_CHECKLIST.md)). Blueprint v2.8. The specification, audit, and reference docs live in [`docs/`](docs/):
 
 - [`docs/Laine_blueprint_v2.md`](docs/Laine_blueprint_v2.md): technical, clinical and QA blueprint (prediction engine, clinical rules, privacy, design system, QA gate).
 - [`docs/Laine_prototype_screens_v2.4.pdf`](docs/Laine_prototype_screens_v2.4.pdf): all 38 locked prototype screens (Dawn and Dusk).
@@ -14,7 +14,7 @@ Laine is a private, offline-first menstrual and reproductive health tracker for 
 - **No ad, analytics, telemetry or HTTP packages.** Dart dependencies are limited to the Flutter SDK, `material_ui`, `flutter_riverpod`, `drift`, `sqlite3`, `path_provider`, `path`, `flutter_secure_storage`, `crypto`, `intl`, `pdf` and `pointycastle`.
 - **Encrypted backups you control.** Backups are `.laine` files saved wherever you choose through Android's file picker, encrypted with a 12-word phrase (PBKDF2-HMAC-SHA256 with 210,000 iterations, AES-256-GCM). Laine never uploads them.
 - **Encrypted at rest.** Data is stored in SQLite through `drift`, using SQLite3MultipleCiphers bundled by the `sqlite3` package's build hooks (`hooks: user_defines: sqlite3: source: sqlite3mc`). Every database is opened with `NativeDatabase.createInBackground` with `secure_delete=ON`, `temp_store=MEMORY`, and `journal_mode=DELETE`. The app checks `PRAGMA cipher;` before applying `PRAGMA key`, and refuses to open an unencrypted database.
-- **PIN-wrapped database keys & monotonic lockout.** Each vault has a random 256-bit database encryption key (DEK) wrapped with a key derived from the user's PIN (PBKDF2-HMAC-SHA256, 210,000 iterations, AES-256-GCM) and stored in Android Keystore / iOS Keychain (`resetOnError: false`, `unlocked_this_device`). New setups default to a 6-digit PIN (legacy 4-digit vaults upgrade transparently on next unlock), raw database keys are never stored at rest, and brute-force lockouts track monotonic device uptime and boot count rather than mutable wall-clock time. Screenshot blocking (`FLAG_SECURE`) is enabled by default and always enforced on lock, PIN, and recovery-phrase screens.
+- **PIN-wrapped database keys & monotonic lockout.** Each vault has a random 256-bit database encryption key (DEK) wrapped with a key derived from the user's PIN (PBKDF2-HMAC-SHA256, 310,000 iterations, AES-256-GCM) and stored in Android Keystore / iOS Keychain (`resetOnError: false`, `unlocked_this_device`). New setups default to a 6-digit PIN (legacy 4-digit vaults upgrade transparently on next unlock), raw database keys are never stored at rest, and brute-force lockouts track monotonic device uptime and boot count rather than mutable wall-clock time. Screenshot blocking (`FLAG_SECURE`) is enabled by default and always enforced on lock, PIN, and recovery-phrase screens.
 - **Physically isolated decoy vault.**
   - The real PIN opens `laine_vault.db`.
   - The optional decoy PIN opens a separate encrypted file, `laine_decoy.db`, with its own wrapped key. Real data is never decrypted or loaded during a decoy session, and decoy UI conceals decoy terminology.
@@ -119,7 +119,13 @@ Latest APK: https://github.com/Kakashimoto14/Laine/releases/latest/download/Lain
   - PIN-wrapped DEK hierarchy (6-digit default PIN, transparent legacy upgrade, Change PIN & Remove Decoy PIN), monotonic uptime lockout, `FLAG_SECURE` screenshot protection, hardened `Biometrics.kt` & `Reminders.kt`, and decoy-safe wipe/UI isolation.
   - Partner Mode v2: 128-bit Crockford Base32 invite codes, HKDF + header AAD handshake, room rotation on re-invite, monotonic sequence anti-rollback, hardened Supabase relay SQL and `PartnerRelay.kt`.
   - Clinical safety & library v7 (49 articles): pregnancy-bleeding urgent escalation (`preg_bleed`), PMB and 90-day bleed recency fixes, 5-1-1 contraction validation, expanded English/Filipino crisis routing, Taglish emergency routing, PMOS (PCOS) terminology, new `miscarriage` and `ectopic` articles, and verified-badge honesty.
-- **Next:** OB-GYN clinical sign-off on library v7, physical device QA, and iOS builds in CI (on a macOS runner).
+- **v0.7.3:** UI/UX polish, WCAG AA contrast, saved preferences and accessibility fixes.
+- **v0.7.4 (stability hotfix):**
+  - "Today" refreshes at midnight, on resume and on unlock.
+  - The real and decoy PINs always share one length (the lock screen accepts only one).
+  - No double borders on boxed text fields.
+  - The live Partner relay now runs the hardened SQL: 30-day room expiry, strict input checks, no shared attempt counter, RPCs callable by `anon` only.
+- **Next:** see [`docs/NEXT_MILESTONE_PLAN.md`](docs/NEXT_MILESTONE_PLAN.md): reliability (v0.8.0), a WCAG 2.2 AA design pass (v0.9.0), a smarter context-aware Ask Laine (v0.10.0), then a release candidate. OB-GYN sign-off on the library and physical-device QA are still required.
 
 ### Partner Mode relay (optional)
 

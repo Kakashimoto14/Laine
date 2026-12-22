@@ -254,3 +254,20 @@ class SilkSwitchColors {
       ? const SilkSwitchColors._(Color(0xFFE98AA0), Color(0xFF7E6875), Color(0xFF1A0E14), Color(0xFFF5EFF2))
       : const SilkSwitchColors._(Color(0xFFB9475F), Color(0xFFA1838F), Color(0xFFFFFFFF), Color(0xFFFFFFFF));
 }
+
+/// A text field decoration with no border and no fill, for fields that sit inside a container
+/// that already draws its own outline. `InputDecoration.collapsed` alone still picks up the
+/// theme's enabled and focused outlines, which drew a second border inside the box.
+InputDecoration bareInput({required String hintText, required Color hintColor}) => InputDecoration(
+      hintText: hintText,
+      hintStyle: TextStyle(color: hintColor),
+      isCollapsed: true,
+      filled: false,
+      contentPadding: EdgeInsets.zero,
+      border: InputBorder.none,
+      enabledBorder: InputBorder.none,
+      focusedBorder: InputBorder.none,
+      disabledBorder: InputBorder.none,
+      errorBorder: InputBorder.none,
+      focusedErrorBorder: InputBorder.none,
+    );
