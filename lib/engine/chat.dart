@@ -440,7 +440,7 @@ ChatNode _vaguePeriodNode(bool fil) => ChatNode(
       ],
     );
 
-final _urgentBleeding = RegExp(r'\b(bleed\w*|blood|heavy|soak\w*|period|clots?)\b');
+final _urgentBleeding = RegExp(r'\b(bleed\w*|blood|heavy|soak\w*|clots?)\b');
 final _urgentFaint = RegExp(r"\b(faint\w*|pass(ed|ing) out|short of breath|can'?t breathe|hard to breathe|hinihimatay|himatay\w*|nahimatay|nahihimatay|hirap huminga)\b");
 
 /// Heavy bleeding with fainting or trouble breathing goes straight to "get urgent care now".

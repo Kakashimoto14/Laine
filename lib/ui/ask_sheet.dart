@@ -238,7 +238,7 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
   /// Two questions about her own data first, then the topics that fit today.
   List<ChatOption> _starters(ChatContext ctx) {
     final mine = personalPrompts(ctx);
-    return [...mine, ...starterTopics(ctx).take(5 - mine.length + (mine.isEmpty ? 0 : 1))];
+    return [...mine, ...starterTopics(ctx).take(5 - mine.length)];
   }
 
   /// The articles in Laine's last reply, so "tell me more" knows what "that" is.

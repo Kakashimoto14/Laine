@@ -187,7 +187,8 @@ class CardTitle extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        // A single-line title lines up with the middle of its icon.
+        crossAxisAlignment: sub == null ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         children: [
           if (icon != null) ...[
             Container(

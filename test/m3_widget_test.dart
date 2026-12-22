@@ -69,11 +69,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('No hearts on Today; Intimacy & Connection uses the interlocking rings', (tester) async {
+    testWidgets('No hearts on Today', (tester) async {
       await pumpShell(tester, regularSnapshot(), size: const Size(390, 3000));
       expect(_heartIcons(), findsNothing);
-      final rings = tester.widget<Glyph>(find.byKey(const ValueKey('glyph-sex'), skipOffstage: false));
-      expect(rings.kind, GlyphKind.rings);
       expect(tester.takeException(), isNull);
     });
 

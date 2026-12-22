@@ -85,6 +85,7 @@ void main() {
       expect(replyTo(q, _lib, _ctx()).node.urgent, isTrue, reason: q);
     }
     expect(isUrgentBleeding('my period is heavy'), isFalse);
+    expect(isUrgentBleeding('I fainted from period pain'), isFalse);
   });
 
   group('Personal answers come from the log', () {
@@ -152,7 +153,8 @@ void main() {
   });
 
   test('An answer that is not a clear win offers the next best ones', () {
-    final r = replyTo('syphilis test', _lib, _ctx());
-    expect([for (final o in r.node.options) o.article], contains('sti'));
+    // "Heavy" may be the best reading, but she may mean how often to change pads.
+    final r = replyTo('need to change pads every hour', _lib, _ctx());
+    expect([for (final o in r.node.options) if (o.label.startsWith('Or: ')) o.article], isNotEmpty);
   });
 }
