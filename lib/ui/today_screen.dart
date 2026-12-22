@@ -401,19 +401,17 @@ class _DayCell extends StatelessWidget {
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Padding(
-                  // Keeps "Mo Tu We" apart at 200% text.
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      weekdayShort(day).substring(0, 2),
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: selected ? c.onRose : (isToday ? c.roseInk : c.mute),
-                      ),
+                // Two letters in a 40 dp column: capped at 130% so all seven stay the same size, on one
+                // line, with space between them. The full date is spoken and shown in the title.
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.3,
+                  child: Text(
+                    weekdayShort(day).substring(0, 2),
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? c.onRose : (isToday ? c.roseInk : c.mute),
                     ),
                   ),
                 ),

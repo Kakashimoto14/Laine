@@ -10,6 +10,7 @@
 import 'dart:io';
 import 'dart:ui' show SemanticsAction, Tristate;
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
