@@ -1,7 +1,11 @@
 package com.laine.app
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.content.pm.Signature
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -12,6 +16,7 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -25,6 +30,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Downloads updates from GitHub Releases and nothing else: no health data, no identifiers, no
  * analytics. Every request, including each redirect hop, must be HTTPS to an allowlisted GitHub
  * host on port 443 with no userInfo, or it is refused.
+ *
+ * A download that is interrupted keeps what it has (`laine-<versionCode>-<sha256>.apk.part`) and
+ * continues from there. The finished file must match the manifest's SHA-256, then be a newer Laine
+ * signed with the same key, before it is renamed to `.apk` and offered to Android's installer,
+ * which checks the signature again.
  */
 class AppUpdater(private val activity: Activity) : EventChannel.StreamHandler {
     companion object {
@@ -45,11 +55,38 @@ class AppUpdater(private val activity: Activity) : EventChannel.StreamHandler {
             return true
         }
 
-        fun updatesDir(activity: Activity) = File(activity.cacheDir, "updates")
+        /** Room Android needs to unpack and install, on top of the download itself. */
+        private const val INSTALL_HEADROOM_BYTES = 60L * 1024 * 1024
+        private const val MAX_RETRIES = 4
+        private const val MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000L
+        private val SHA = Regex("^[0-9a-f]{64}$")
+        private val FILE_NAME = Regex("^laine-(\\d+)-[0-9a-f]{64}\\.apk(\\.part)?$")
 
-        /** Removes leftover downloads from earlier runs. */
-        fun cleanStaleFiles(activity: Activity) {
-            updatesDir(activity).listFiles()?.forEach { it.delete() }
+        fun updatesDir(context: Context) = File(context.cacheDir, "updates")
+
+        fun codeOf(info: PackageInfo): Long =
+            if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else {
+                @Suppress("DEPRECATION")
+                info.versionCode.toLong()
+            }
+
+        /** Removes downloads that are already installed, older than a week, or not ours. */
+        fun cleanStaleFiles(context: Context) {
+            val installed = try {
+                codeOf(context.packageManager.getPackageInfo(context.packageName, 0))
+            } catch (_: Exception) {
+                Long.MAX_VALUE
+            }
+            val oldest = System.currentTimeMillis() - MAX_AGE_MS
+            updatesDir(context).listFiles()?.forEach { f ->
+                val code = FILE_NAME.find(f.name)?.groupValues?.get(1)?.toLongOrNull()
+                if (code == null || code <= installed || f.lastModified() < oldest) f.delete()
+            }
+        }
+
+        /** Removes every download ("Delete everything"). */
+        fun deleteAll(context: Context) {
+            updatesDir(context).listFiles()?.forEach { it.delete() }
         }
     }
 
@@ -59,8 +96,6 @@ class AppUpdater(private val activity: Activity) : EventChannel.StreamHandler {
     private var events: EventChannel.EventSink? = null
     private var pendingInstall: File? = null
     private var pendingInstallResult: MethodChannel.Result? = null
-    @Volatile
-    private var lastVerifiedSha: String? = null
 
     fun shutdown() {
         cancelled.set(true)
@@ -78,26 +113,51 @@ class AppUpdater(private val activity: Activity) : EventChannel.StreamHandler {
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "check" -> io.execute { check(result) }
+            "prepared" -> {
+                val a = target(call) ?: return result.error("bad_args", "target", null)
+                io.execute { prepared(a, result) }
+            }
             "download" -> {
-                cancelled.set(false)
+                val a = target(call) ?: return result.error("bad_args", "target", null)
                 val url = call.argument<String>("url") ?: return result.error("bad_args", "url", null)
-                val sha = call.argument<String>("sha256") ?: return result.error("bad_args", "sha256", null)
-                val size = (call.argument<Number>("sizeBytes") ?: 0).toLong()
-                io.execute { download(url, sha.lowercase(), size, result) }
+                cancelled.set(false)
+                io.execute { download(url, a, result) }
             }
             "cancel" -> {
                 cancelled.set(true)
                 result.success(null)
             }
-            "install" -> install(result)
+            "install" -> {
+                val a = target(call) ?: return result.error("bad_args", "target", null)
+                install(a, result)
+            }
             else -> result.notImplemented()
         }
     }
 
+    /** One exact build: the version, digest and size its manifest promised. */
+    private class Target(val code: Long, val sha: String, val size: Long)
+
+    private fun target(call: MethodCall): Target? {
+        val sha = call.argument<String>("sha256")?.lowercase() ?: return null
+        val code = call.argument<Number>("versionCode")?.toLong() ?: return null
+        val size = call.argument<Number>("sizeBytes")?.toLong() ?: return null
+        if (!SHA.matches(sha) || code <= 0 || size <= 0 || size > MAX_APK_BYTES) return null
+        return Target(code, sha, size)
+    }
+
+    private fun readyFile(a: Target) = File(updatesDir(activity), "laine-${a.code}-${a.sha}.apk")
+    private fun partFile(a: Target) = File(updatesDir(activity), "laine-${a.code}-${a.sha}.apk.part")
+
     private fun post(block: () -> Unit) = main.post(block)
 
-    /** Opens [start], following up to 5 redirects, each of which must stay on the allowlist. */
-    private fun open(start: String, requireRepoOnFirstHop: Boolean = false): HttpURLConnection {
+    private class HttpError(val code: Int) : IOException("HTTP $code")
+
+    /** The release was replaced after its manifest was read, so the file is a different one. */
+    private class StaleError : Exception("The release changed")
+
+    /** Opens [start] (from byte [from] on), following up to 5 redirects, each of which must stay on the allowlist. */
+    private fun open(start: String, requireRepoOnFirstHop: Boolean = false, from: Long = 0): HttpURLConnection {
         var url = URL(start)
         repeat(MAX_REDIRECTS + 1) { hop ->
             if (!isAllowed(url, requireRepoPath = requireRepoOnFirstHop && hop == 0)) {
@@ -109,6 +169,9 @@ class AppUpdater(private val activity: Activity) : EventChannel.StreamHandler {
             c.readTimeout = 20_000
             c.setRequestProperty("User-Agent", "Laine-Updater")
             c.setRequestProperty("Accept", "application/octet-stream, application/json")
+            if (from > 0) c.setRequestProperty("Range", "bytes=$from-")
+            // Compressed transfer would make the byte offsets meaningless.
+            c.setRequestProperty("Accept-Encoding", "identity")
             val code = c.responseCode
             if (code in 300..399) {
                 val location = c.getHeaderField("Location") ?: throw IOException("Redirect without location")
@@ -116,9 +179,9 @@ class AppUpdater(private val activity: Activity) : EventChannel.StreamHandler {
                 url = URL(url, location)
                 return@repeat
             }
-            if (code != 200) {
+            if (code != 200 && !(code == 206 && from > 0)) {
                 c.disconnect()
-                throw IOException("HTTP $code")
+                throw HttpError(code)
             }
             return c
         }
@@ -173,99 +236,206 @@ class AppUpdater(private val activity: Activity) : EventChannel.StreamHandler {
         }
     }
 
-    private fun download(url: String, expectedSha: String, expectedSize: Long, result: MethodChannel.Result) {
-        val dir = updatesDir(activity).apply { mkdirs() }
-        dir.listFiles()?.forEach { it.delete() }
-        lastVerifiedSha = null
-        val file = File(dir, "laine-update.apk")
+    /** What is already on this phone for [a]: a verified file, part of one, or nothing. */
+    private fun prepared(a: Target, result: MethodChannel.Result) {
+        val ready = readyFile(a)
+        val ok = try {
+            ready.length() == a.size && sha256Of(ready) == a.sha
+        } catch (_: Exception) {
+            false
+        }
+        if (!ok) ready.delete()
+        val part = partFile(a).length().coerceAtMost(a.size)
+        post { result.success(mapOf("ready" to ok, "received" to (if (ok) a.size else part))) }
+    }
+
+    private fun report(received: Long, total: Long, retrying: Boolean = false) =
+        post { events?.success(mapOf("received" to received, "total" to total, "retrying" to retrying)) }
+
+    private fun checkCancelled() {
+        if (cancelled.get()) throw InterruptedException("Cancelled")
+    }
+
+    /** Appends to [part] from where it stopped. Throws IOException when the connection drops. */
+    private fun transfer(url: String, part: File, a: Target) {
+        var have = part.length()
+        if (have > a.size) {
+            part.delete()
+            have = 0
+        }
+        if (have == a.size) return
+        val c = open(url, requireRepoOnFirstHop = true, from = have)
         try {
-            if (!Regex("^[0-9a-f]{64}$").matches(expectedSha)) throw SecurityException("Bad checksum format")
-            val c = open(url, requireRepoOnFirstHop = true)
-            val total = if (c.contentLengthLong > 0) c.contentLengthLong else expectedSize
-            if (total > MAX_APK_BYTES) throw IOException("Update too large")
-            val digest = MessageDigest.getInstance("SHA-256")
-            var received = 0L
-            var lastSent = 0L
+            val resumes = c.responseCode == 206 &&
+                c.getHeaderField("Content-Range")?.trim()?.startsWith("bytes $have-") == true
+            if (c.responseCode == 206 && !resumes) {
+                part.delete()
+                throw IOException("Unexpected range")
+            }
+            // A plain 200 means the server sent the whole file, so start the file again too.
+            if (!resumes) have = 0
+            if (c.contentLengthLong > 0 && have + c.contentLengthLong != a.size) {
+                part.delete()
+                throw StaleError()
+            }
+            var lastSent = have
+            report(have, a.size)
             c.inputStream.use { input ->
-                file.outputStream().use { out ->
+                FileOutputStream(part, resumes).use { out ->
                     val buf = ByteArray(64 * 1024)
                     while (true) {
-                        if (cancelled.get()) throw InterruptedException("Cancelled")
+                        checkCancelled()
                         val n = input.read(buf)
                         if (n < 0) break
-                        received += n
-                        if (received > MAX_APK_BYTES) throw IOException("Update too large")
-                        digest.update(buf, 0, n)
+                        have += n
+                        if (have > a.size) throw SecurityException("Larger than the manifest says")
                         out.write(buf, 0, n)
-                        if (received - lastSent > 256 * 1024) {
-                            lastSent = received
-                            val r = received
-                            post { events?.success(mapOf("received" to r, "total" to total)) }
+                        if (have - lastSent > 256 * 1024) {
+                            lastSent = have
+                            report(have, a.size)
                         }
                     }
                 }
             }
+            if (have < a.size) throw IOException("Connection closed early")
+        } finally {
             c.disconnect()
-            val actual = digest.digest().joinToString("") { "%02x".format(it) }
-            if (actual != expectedSha || (expectedSize > 0 && received != expectedSize)) {
-                file.delete()
-                post { result.error("checksum", "SHA-256 mismatch", null) }
+        }
+    }
+
+    private fun download(url: String, a: Target, result: MethodChannel.Result) {
+        val dir = updatesDir(activity).apply { mkdirs() }
+        val part = partFile(a)
+        val ready = readyFile(a)
+        dir.listFiles()?.forEach { if (it != part && it != ready) it.delete() }
+        try {
+            if (!(ready.length() == a.size && sha256Of(ready) == a.sha)) {
+                ready.delete()
+                val missing = a.size - part.length().coerceAtMost(a.size)
+                if (dir.usableSpace < missing + a.size + INSTALL_HEADROOM_BYTES) {
+                    post { result.error("storage", "Not enough space", null) }
+                    return
+                }
+                var failures = 0
+                while (true) {
+                    checkCancelled()
+                    val before = part.length()
+                    try {
+                        transfer(url, part, a)
+                        break
+                    } catch (e: IOException) {
+                        // Refused outright (gone, forbidden): asking again will not help. 416 means
+                        // the partial file no longer fits, so drop it and start over.
+                        if (e is HttpError && e.code == 416) part.delete()
+                        else if (e is HttpError && e.code in 400..499 && e.code != 408 && e.code != 429) throw e
+                        // Only failures in a row count; a slow connection that keeps moving may finish.
+                        failures = if (part.length() > before) 1 else failures + 1
+                        if (failures > (if (e is UnknownHostException) 1 else MAX_RETRIES)) throw e
+                        if (e.message?.contains("ENOSPC") == true) throw e
+                        report(part.length(), a.size, retrying = true)
+                        repeat((1 shl (failures - 1)) * 10) {
+                            checkCancelled()
+                            Thread.sleep(100)
+                        }
+                    }
+                }
+                if (sha256Of(part) != a.sha) {
+                    part.delete()
+                    post { result.error("checksum", "SHA-256 mismatch", null) }
+                    return
+                }
+                if (!part.renameTo(ready)) throw IOException("Could not keep the download")
+            }
+            if (!isNewerLaine(ready)) {
+                ready.delete()
+                post { result.error("not_laine", "Not a newer Laine signed with the same key", null) }
                 return
             }
-            lastVerifiedSha = actual
-            val r = received
-            post {
-                events?.success(mapOf("received" to r, "total" to r))
-                result.success(file.absolutePath)
-            }
+            report(a.size, a.size)
+            post { result.success("ready") }
         } catch (e: InterruptedException) {
-            file.delete()
+            // Pausing keeps the part that arrived; the next try continues from it.
             post { result.error("cancelled", "Cancelled", null) }
-        } catch (e: UnknownHostException) {
-            file.delete()
-            post { result.error("offline", "No connection", null) }
         } catch (e: SecurityException) {
-            file.delete()
+            part.delete()
             post { result.error("blocked", e.message, null) }
+        } catch (e: StaleError) {
+            post { result.error("stale", e.message, null) }
+        } catch (e: HttpError) {
+            post { result.error("failed", e.message, null) }
+        } catch (e: IOException) {
+            val full = e.message?.contains("ENOSPC") == true
+            post { result.error(if (full) "storage" else "offline", e.message, null) }
         } catch (e: Exception) {
-            file.delete()
             post { result.error("failed", e.message, null) }
         }
+    }
+
+    private fun signers(info: PackageInfo?): Set<Signature> {
+        if (info == null) return emptySet()
+        if (Build.VERSION.SDK_INT >= 28) {
+            val s = info.signingInfo
+            if (s != null) {
+                val certs = if (s.hasMultipleSigners()) s.apkContentsSigners else s.signingCertificateHistory
+                if (!certs.isNullOrEmpty()) return certs.toSet()
+            }
+        }
+        @Suppress("DEPRECATION")
+        return info.signatures?.filterNotNull()?.toSet() ?: emptySet()
+    }
+
+    /**
+     * The file must be this app, a higher version, and share a signing certificate with the
+     * installed copy. Some Android versions cannot report a file's certificates; then only the name
+     * and version are checked here, and Android's installer still refuses a different key.
+     */
+    @Suppress("DEPRECATION")
+    private fun isNewerLaine(file: File): Boolean {
+        val pm = activity.packageManager
+        val flags = PackageManager.GET_SIGNATURES or
+            (if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else 0)
+        val mine = pm.getPackageInfo(activity.packageName, flags)
+        val theirs = pm.getPackageArchiveInfo(file.absolutePath, flags)
+            ?: pm.getPackageArchiveInfo(file.absolutePath, 0)
+            ?: return false
+        if (theirs.packageName != activity.packageName) return false
+        if (codeOf(theirs) <= codeOf(mine)) return false
+        val a = signers(mine)
+        val b = signers(theirs)
+        return a.isEmpty() || b.isEmpty() || a.any { it in b }
     }
 
     private fun canInstall(): Boolean =
         Build.VERSION.SDK_INT < 26 || activity.packageManager.canRequestPackageInstalls()
 
-    private fun install(result: MethodChannel.Result) {
-        val file = File(updatesDir(activity), "laine-update.apk")
-        val expected = lastVerifiedSha
-        if (!file.exists() || expected == null) {
-            result.error("missing", "No verified update", null)
-            return
-        }
+    private fun install(a: Target, result: MethodChannel.Result) {
         io.execute {
+            val file = readyFile(a)
             val ok = try {
-                sha256Of(file) == expected
+                file.length() == a.size && sha256Of(file) == a.sha
             } catch (_: Exception) {
                 false
             }
             if (!ok) {
                 file.delete()
-                lastVerifiedSha = null
-                post { result.error("checksum", "Update checksum check failed", null) }
+                post { result.error("missing", "No verified update", null) }
                 return@execute
             }
             post {
-                if (!canInstall()) {
-                    pendingInstall = file
-                    pendingInstallResult = result
-                    activity.startActivity(
-                        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}")),
-                    )
-                    return@post
+                try {
+                    if (!canInstall()) {
+                        activity.startActivity(
+                            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}")),
+                        )
+                        pendingInstall = file
+                        pendingInstallResult = result
+                        return@post
+                    }
+                    launchInstaller(file)
+                    result.success("started")
+                } catch (e: Exception) {
+                    result.error("failed", e.message, null)
                 }
-                launchInstaller(file)
-                result.success("started")
             }
         }
     }
@@ -277,8 +447,12 @@ class AppUpdater(private val activity: Activity) : EventChannel.StreamHandler {
         pendingInstall = null
         pendingInstallResult = null
         if (canInstall()) {
-            launchInstaller(file)
-            result?.success("started")
+            try {
+                launchInstaller(file)
+                result?.success("started")
+            } catch (e: Exception) {
+                result?.error("failed", e.message, null)
+            }
         } else {
             result?.success("needs_permission")
         }

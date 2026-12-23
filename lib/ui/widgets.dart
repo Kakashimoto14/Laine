@@ -44,7 +44,7 @@ class _PressScaleState extends State<PressScale> {
 /// A light selection tick for taps on tiles, chips, cards and dates.
 void tapFeedback() => HapticFeedback.selectionClick();
 
-/// Flat rounded card. Optional tone tint and ring.
+/// A flat, borderless panel. White on the canvas by default; a tone tint marks something special.
 class LaineCard extends StatelessWidget {
   const LaineCard(
       {super.key, required this.child, this.tone, this.ring = false, this.padding = const EdgeInsets.all(16), this.onTap, this.ringColor});
@@ -63,11 +63,11 @@ class LaineCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.laine;
     final t = tone;
-    final radius = BorderRadius.circular(24);
+    final radius = BorderRadius.circular(LaineRadius.panel);
     final decoration = BoxDecoration(
       color: t == null ? c.card : c.tintFor(t),
       borderRadius: radius,
-      border: Border.all(color: ring ? (ringColor ?? c.rose) : c.line, width: ring ? 2 : 1),
+      border: ring ? Border.all(color: ringColor ?? c.rose, width: 2) : null,
     );
     if (onTap == null) {
       return Container(width: double.infinity, padding: padding, decoration: decoration, child: child);
@@ -171,53 +171,90 @@ class _LaineFocusableState extends State<LaineFocusable> {
   }
 }
 
+/// The title of a panel: a plain icon in the tone's ink, the title and an optional line below.
 class CardTitle extends StatelessWidget {
-  const CardTitle(this.text, {super.key, this.icon, this.tone = Tone.rose, this.sub, this.tinted = false});
+  const CardTitle(this.text, {super.key, this.icon, this.tone = Tone.rose, this.sub});
   final String text;
   final IconData? icon;
   final Tone tone;
   final String? sub;
 
-  /// Set true when placed inside a tinted [LaineCard] so the icon medallion uses [LaineColors.card].
-  final bool tinted;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (icon != null) ...[Icon(icon, size: 22, color: c.inkFor(tone)), const SizedBox(width: 10)],
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Semantics(
+              header: true,
+              child: Text(text, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -0.1, color: c.ink, height: 1.3)),
+            ),
+            if (sub != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(sub!, style: TextStyle(fontSize: 14, height: 1.35, color: c.mute)),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// The heading of a group of panels on a page.
+class PageHeading extends StatelessWidget {
+  const PageHeading(this.text, {super.key, this.sub, this.subKey});
+  final String text;
+  final String? sub;
+  final Key? subKey;
 
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        // A single-line title lines up with the middle of its icon.
-        crossAxisAlignment: sub == null ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-        children: [
-          if (icon != null) ...[
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(color: tinted ? c.card : c.tintFor(tone), shape: BoxShape.circle),
-              child: Icon(icon, size: 18, color: c.inkFor(tone)),
-            ),
-            const SizedBox(width: 10),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(text, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink, height: 1.25)),
-                if (sub != null) Text(sub!, style: TextStyle(fontSize: 14, color: c.mute)),
-              ],
-            ),
+      padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Semantics(
+          header: true,
+          child: Text(text, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.2, color: c.ink)),
+        ),
+        if (sub != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(sub!, key: subKey, style: TextStyle(fontSize: 14, height: 1.4, color: c.mute)),
           ),
-        ],
-      ),
+      ]),
     );
   }
 }
 
+/// One panel holding several [LinkRow]s or other rows, separated by inset hairlines.
+class ListPanel extends StatelessWidget {
+  const ListPanel({super.key, required this.children, this.inset = 34});
+  final List<Widget> children;
+
+  /// Where the hairline starts, so it lines up with the text and not the icon.
+  final double inset;
+
+  @override
+  Widget build(BuildContext context) => LaineCard(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final (i, w) in children.indexed) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, indent: inset, color: context.laine.line),
+            w,
+          ],
+        ]),
+      );
+}
+
 enum PillKind { solid, line, sage }
 
-/// Pill-shaped button with a 48 px minimum height, disabled state, keyboard focus ring,
-/// and a short press-scale (Transform only).
+/// The app's button: solid for the one main action, tonal (`line`) for everything else.
+/// 48 px minimum height, disabled state, keyboard focus ring and a short press-scale.
 class PillButton extends StatefulWidget {
   const PillButton({
     super.key,
@@ -255,9 +292,9 @@ class _PillButtonState extends State<PillButton> {
         ? switch (widget.kind) {
             PillKind.solid => (c.roseSolid, c.onRose, c.roseSolid),
             PillKind.sage => (c.sageSolid, c.onSage, c.sageSolid),
-            PillKind.line => (c.card, c.ink, c.line),
+            PillKind.line => (c.track, c.ink, c.track),
           }
-        : (c.track, c.mute, c.line);
+        : (c.surface, c.mute, c.line);
     return Semantics(
       button: true,
       enabled: enabled,
@@ -265,6 +302,7 @@ class _PillButtonState extends State<PillButton> {
       excludeSemantics: true,
       onTap: enabled ? widget.onPressed : null,
       child: LaineFocusable(
+        borderRadius: BorderRadius.circular(LaineRadius.control),
         enabled: enabled,
         onActivate: widget.onPressed,
         child: GestureDetector(
@@ -284,21 +322,18 @@ class _PillButtonState extends State<PillButton> {
             curve: Curves.easeOut,
             child: Container(
               constraints: BoxConstraints(minHeight: widget.big ? 52 : 48),
-              padding: EdgeInsets.symmetric(horizontal: widget.big ? 36 : 20, vertical: 10),
+              padding: EdgeInsets.symmetric(horizontal: widget.big ? 24 : 18, vertical: 10),
               decoration: BoxDecoration(
                 color: bg,
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(LaineRadius.control),
                 border: Border.all(color: border),
-                boxShadow: enabled && widget.big && widget.kind == PillKind.solid
-                    ? [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 4))]
-                    : null,
               ),
               // Works both in bounded parents (the label wraps) and in a Row's unbounded slot.
               child: LayoutBuilder(builder: (context, box) {
                 final text = Text(
                   widget.label,
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: fg, fontSize: widget.big ? 17 : 15, fontWeight: FontWeight.w700),
+                  style: TextStyle(color: fg, fontSize: widget.big ? 16 : 15, fontWeight: FontWeight.w700),
                 );
                 return Row(
                   mainAxisSize: MainAxisSize.min,
@@ -392,7 +427,7 @@ class SheetCloseButton extends StatelessWidget {
                 child: Container(
                   width: 36,
                   height: 36,
-                  decoration: BoxDecoration(color: c.card, shape: BoxShape.circle, border: Border.all(color: c.line)),
+                  decoration: BoxDecoration(color: c.track, shape: BoxShape.circle),
                   child: Icon(Icons.close, size: 20, color: c.ink),
                 ),
               ),
@@ -433,7 +468,7 @@ class SheetHeader extends StatelessWidget {
                 child: Text(title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c.ink)),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: c.ink)),
               ),
             ),
           SheetCloseButton(onPressed: onClose),
@@ -464,12 +499,11 @@ Future<T?> showLaineSheet<T>(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SheetHeader(title: title),
-          Divider(height: 1, thickness: 1, color: ctx.laine.line),
           Flexible(
             fit: full ? FlexFit.tight : FlexFit.loose,
             child: scroll
                 ? SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + MediaQuery.viewPaddingOf(ctx).bottom),
+                    padding: EdgeInsets.fromLTRB(20, 8, 20, 24 + MediaQuery.viewPaddingOf(ctx).bottom),
                     child: builder(ctx),
                   )
                 : builder(ctx),
@@ -482,7 +516,7 @@ Future<T?> showLaineSheet<T>(
 /// hairline), so Save, Done or Continue is never hidden below a long scroll. When the
 /// height is unbounded (embedded in another scroll view) it lays out as a plain column.
 class StickyActions extends StatelessWidget {
-  const StickyActions({super.key, required this.body, this.actions, this.padding = const EdgeInsets.fromLTRB(20, 16, 20, 20)});
+  const StickyActions({super.key, required this.body, this.actions, this.padding = const EdgeInsets.fromLTRB(20, 8, 20, 20)});
   final Widget body;
   final Widget? actions;
   final EdgeInsets padding;
@@ -557,7 +591,7 @@ Future<T?> showLaineRawSheet<T>(BuildContext context, {required WidgetBuilder bu
   );
 }
 
-/// Pill-shaped toggle chip (48 px minimum height) with keyboard focus ring.
+/// A toggle chip (48 px minimum height) with keyboard focus ring.
 class LaineChip extends StatelessWidget {
   const LaineChip({super.key, required this.label, required this.on, required this.onTap, this.tone});
   final String label;
@@ -587,6 +621,7 @@ class LaineChip extends StatelessWidget {
       excludeSemantics: true,
       onTap: onTap,
       child: LaineFocusable(
+        borderRadius: BorderRadius.circular(LaineRadius.control),
         onActivate: onTap,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -603,7 +638,7 @@ class LaineChip extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
                 color: on ? solid : c.card,
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(LaineRadius.control),
                 border: Border.all(color: on ? solid : c.line),
               ),
               child: Text(label,
@@ -636,8 +671,8 @@ class LaineSwitchRow extends StatelessWidget {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.ink)),
-              if (hint != null) Text(hint!, style: TextStyle(fontSize: 13, color: c.mute, height: 1.35)),
+              Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.ink)),
+              if (hint != null) Text(hint!, style: TextStyle(fontSize: 14, color: c.mute, height: 1.35)),
             ]),
           ),
           const SizedBox(width: 12),

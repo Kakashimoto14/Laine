@@ -16,6 +16,7 @@ import 'flo_wizard.dart';
 import 'glyphs.dart';
 import 'pattern_check_sheet.dart';
 import 'report_sheet.dart';
+import 'sheets.dart' show LinkRow;
 import 'symptom_history.dart';
 import 'widgets.dart';
 
@@ -75,49 +76,30 @@ class InsightsTab extends ConsumerWidget {
       children.addAll([
         LaineCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            CardTitle('Cycle health summary',
-                icon: Icons.insights_outlined, sub: 'From ${lens.length} ${lens.length == 1 ? 'cycle' : 'cycles'} on this phone'),
+            CardTitle('Your cycle at a glance',
+                sub: 'From ${lens.length} ${lens.length == 1 ? 'cycle' : 'cycles'} on this phone'),
             LayoutBuilder(builder: (context, box) {
               final large = MediaQuery.textScalerOf(context).scale(1) >= 1.35 || box.maxWidth < 300;
-              final m1 = _Metric(
-                  key: const ValueKey('avg-cycle'), label: 'Avg cycle', value: avgC == null ? '—' : '${avgC}d', tone: Tone.rose);
-              final m2 = _Metric(label: 'Avg period', value: avgP == null ? '—' : '${avgP}d', tone: Tone.rose);
+              final m1 = _Metric(key: const ValueKey('avg-cycle'), label: 'Average cycle', value: avgC == null ? '—' : '$avgC', unit: avgC == null ? null : 'days');
+              final m2 = _Metric(label: 'Average period', value: avgP == null ? '—' : '$avgP', unit: avgP == null ? null : 'days');
               final m3 = _Metric(
                 label: 'Regularity',
-                tone: Tone.sage,
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (inRange) ...[Icon(Icons.check, size: 18, color: c.sageInk), const SizedBox(width: 2)],
-                  Flexible(
-                    child: Text(inRange ? 'In range' : (lens.length < 2 ? 'Learning' : 'Varies'),
-                        key: const ValueKey('regularity'),
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.ink)),
-                  ),
-                ]),
+                value: inRange ? 'In range' : (lens.length < 2 ? 'Learning' : 'Varies'),
+                valueKey: const ValueKey('regularity'),
+                small: true,
               );
               if (large) {
                 return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  IntrinsicHeight(
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Expanded(child: m1),
-                      const SizedBox(width: 8),
-                      Expanded(child: m2),
-                    ]),
-                  ),
-                  const SizedBox(height: 8),
-                  m3,
+                  for (final (i, m) in [m1, m2, m3].indexed) ...[if (i > 0) const SizedBox(height: 12), m],
                 ]);
               }
-              return IntrinsicHeight(
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Expanded(child: m1),
-                  const SizedBox(width: 8),
-                  Expanded(child: m2),
-                  const SizedBox(width: 8),
-                  Expanded(child: m3),
-                ]),
-              );
+              return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (final (i, m) in [m1, m2, m3].indexed) ...[if (i > 0) const SizedBox(width: 12), Expanded(child: m)],
+              ]);
             }),
             if (!learning) ...[
+              const SizedBox(height: 14),
+              Divider(height: 1, thickness: 1, color: c.line),
               const SizedBox(height: 14),
               _CycleCompare(lens: lens, plens: plens),
             ],
@@ -132,11 +114,11 @@ class InsightsTab extends ConsumerWidget {
         if (learning) _RhythmProgress(cycles: lens.length),
         if (!learning) LaineCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const CardTitle('Cycle history', icon: Icons.calendar_month_outlined, sub: 'Shaded zone: usual adult range, 24–38 days'),
+            const CardTitle('Cycle history', sub: 'Darker part: your period. Marked zone: the usual adult range, 24–38 days.'),
             if (gaps.isEmpty)
               Text('Log two periods to see your first cycle.', style: TextStyle(fontSize: 15, color: c.mute))
             else
-              _CycleBars(gaps: gaps.length > 8 ? gaps.sublist(gaps.length - 8) : gaps, skipped: skipped),
+              _CycleBars(gaps: gaps.length > 8 ? gaps.sublist(gaps.length - 8) : gaps, skipped: skipped, isBleeding: s.isBleeding),
             if (skipped.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -146,92 +128,55 @@ class InsightsTab extends ConsumerWidget {
           ]),
         ),
         if (!learning || pats.isNotEmpty)
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Semantics(
-              header: true,
-              child: Text('Patterns found on this phone', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink)),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'From ${s.logs.length} logged days across ${lens.length} cycles. A pattern shows what tends to happen together, not what causes it.',
-              key: const ValueKey('patterns-evidence'),
-              style: TextStyle(fontSize: 13, height: 1.4, color: c.mute),
-            ),
-          ]),
+          PageHeading(
+            'Patterns on this phone',
+            sub: 'From ${s.logs.length} logged days across ${lens.length} cycles. A pattern shows what tends to happen together, not what causes it.',
+            subKey: const ValueKey('patterns-evidence'),
+          ),
         if (pats.isEmpty && !learning)
           LaineCard(
-            child: Row(children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(color: c.sageTint, shape: BoxShape.circle),
-                child: Icon(Icons.spa_outlined, size: 19, color: c.sageInk),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text('Keep logging your symptoms. Patterns appear once Laine sees recurring rhythms across cycles.',
-                    style: TextStyle(fontSize: 15, height: 1.4, color: c.mute)),
-              ),
-            ]),
+            child: Text('Keep logging your symptoms. Patterns appear once Laine sees recurring rhythms across cycles.',
+                style: TextStyle(fontSize: 15, height: 1.4, color: c.mute)),
           )
-        else
-          for (final (i, x) in pats.indexed) _PatternCard(pattern: x, index: i),
+        else if (pats.isNotEmpty)
+          ListPanel(inset: 38, children: [for (final (i, x) in pats.indexed) _PatternRow(pattern: x, index: i)]),
         if (!learning || pm.ready) _MoodDiary(pm: pm),
         if (s.mode == LifeMode.peri) const _PeriScore(),
       ]);
     }
-    if (s.logs.values.any((l) => l.symptoms.isNotEmpty)) {
-      children.add(LaineCard(
-        key: const ValueKey('insights-history'),
-        onTap: () => showSymptomHistory(context),
-        child: Row(children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(color: c.roseTint, shape: BoxShape.circle),
-            child: Icon(Icons.timeline, size: 19, color: c.inkFor(Tone.rose)),
+    children.addAll([
+      const PageHeading('Look closer'),
+      ListPanel(children: [
+        if (s.logs.values.any((l) => l.symptoms.isNotEmpty))
+          LinkRow(
+            key: const ValueKey('insights-history'),
+            icon: Icons.timeline,
+            title: 'Symptom history',
+            sub: 'How often, how strong, and this cycle against your usual',
+            onTap: () => showSymptomHistory(context),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Symptom history', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
-              const SizedBox(height: 2),
-              Text('Every symptom you logged: how often, how strong, and this cycle vs your usual',
-                  style: TextStyle(fontSize: 14, color: c.mute)),
-            ]),
-          ),
-          Icon(Icons.chevron_right, color: c.mute),
-        ]),
-      ));
-    }
-    children.add(LaineCard(
-      key: const ValueKey('insights-pattern-check'),
-      tone: Tone.sage,
-      onTap: () => showPatternCheck(context),
-      child: Row(children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(color: c.card, shape: BoxShape.circle),
-          child: Icon(Icons.fact_check_outlined, size: 19, color: c.inkFor(Tone.sage)),
+        LinkRow(
+          key: const ValueKey('insights-pattern-check'),
+          icon: Icons.fact_check_outlined,
+          tone: Tone.sage,
+          title: 'Check your symptom patterns',
+          sub: 'PMOS (PCOS), endometriosis, PMDD and heavy bleeding, filled in from your logs',
+          onTap: () => showPatternCheck(context),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Check your symptom patterns', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
-            const SizedBox(height: 2),
-            Text('PMOS (PCOS), endometriosis, PMDD and heavy-bleeding checks, pre-filled from your logs',
-                style: TextStyle(fontSize: 14, color: c.mute)),
-          ]),
+        LinkRow(
+          key: const ValueKey('report-launcher'),
+          icon: Icons.description_outlined,
+          tone: Tone.mauve,
+          title: 'One-page OB-GYN report',
+          sub: 'Cycles, symptoms and questions to ask. Copy it or save a PDF.',
+          onTap: () => showReportSheet(context),
         ),
-        Icon(Icons.chevron_right, color: c.mute),
       ]),
-    ));
-    children.add(_ReportLauncher(onTap: () => showReportSheet(context)));
+    ]);
 
     return ListView(
       key: const PageStorageKey('insights-scroll'),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
       children: [
         for (final w in children) ...[w, const SizedBox(height: 12)],
       ],
@@ -239,45 +184,52 @@ class InsightsTab extends ConsumerWidget {
   }
 }
 
+/// One number and what it is. No box of its own: the panel around it is enough.
 class _Metric extends StatelessWidget {
-  const _Metric({super.key, required this.label, required this.tone, this.value, this.child});
-  final String label;
-  final Tone tone;
-  final String? value;
-  final Widget? child;
+  const _Metric({super.key, required this.label, required this.value, this.unit, this.valueKey, this.small = false});
+  final String label, value;
+  final String? unit;
+  final Key? valueKey;
+  final bool small;
 
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
-    return Container(
-      constraints: const BoxConstraints(minHeight: 76),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: c.tintFor(tone), borderRadius: BorderRadius.circular(16)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-        Text(label, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkFor(tone))),
-        const SizedBox(height: 4),
-        child ??
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(value ?? '',
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: c.ink,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  )),
+    return MergeSemantics(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(
+          height: MediaQuery.textScalerOf(context).scale(38),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.bottomLeft,
+            child: Text.rich(
+              TextSpan(text: value, children: [
+                if (unit != null) TextSpan(text: ' $unit', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0, color: c.mute)),
+              ]),
+              key: valueKey,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: small ? 18 : 30,
+                height: 1.2,
+                fontWeight: FontWeight.w800,
+                letterSpacing: small ? -0.2 : -0.8,
+                color: c.ink,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(label, style: TextStyle(fontSize: 13, color: c.mute)),
       ]),
     );
   }
 }
 
 class _CycleBars extends StatelessWidget {
-  const _CycleBars({required this.gaps, required this.skipped});
+  const _CycleBars({required this.gaps, required this.skipped, required this.isBleeding});
   final List<Gap> gaps;
+  final bool Function(int day) isBleeding;
   final Set<String> skipped;
 
   @override
@@ -332,6 +284,11 @@ class _CycleBars extends StatelessWidget {
   Widget _bar(LaineColors c, Gap g, double max) => LayoutBuilder(builder: (context, box) {
         final w = box.maxWidth;
         final skip = skipped.contains(g.key);
+        var bled = 0;
+        while (bled < g.len && isBleeding(g.from + bled)) {
+          bled++;
+        }
+        final barW = math.max(10.0, (g.len / max * w).clamp(10.0, w));
         return ClipRRect(
           borderRadius: BorderRadius.circular(999),
           child: SizedBox(
@@ -349,10 +306,16 @@ class _CycleBars extends StatelessWidget {
                 left: 0,
                 top: 4,
                 bottom: 4,
-                width: math.max(10.0, (g.len / max * w).clamp(10.0, w)),
+                width: barW,
                 child: skip
                     ? CustomPaint(painter: _DashedBar(c.peachInk))
-                    : DecoratedBox(decoration: BoxDecoration(color: c.rose, borderRadius: BorderRadius.circular(999))),
+                    : ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          SizedBox(width: math.min(barW, bled / max * w), child: ColoredBox(color: c.roseSolid)),
+                          Expanded(child: ColoredBox(color: Color.alphaBlend(c.rose.withValues(alpha: 0.42), c.card))),
+                        ]),
+                      ),
               ),
             ]),
           ),
@@ -437,8 +400,8 @@ class _CycleCompare extends StatelessWidget {
   }
 }
 
-class _PatternCard extends StatelessWidget {
-  const _PatternCard({required this.pattern, required this.index});
+class _PatternRow extends StatelessWidget {
+  const _PatternRow({required this.pattern, required this.index});
   final SymptomPattern pattern;
   final int index;
 
@@ -447,16 +410,12 @@ class _PatternCard extends StatelessWidget {
     final c = context.laine;
     final tone = _patternTone[pattern.phase] ?? Tone.sage;
     final e = explainPattern(pattern.symptom, pattern.phase, index);
-    return LaineCard(
+    return Padding(
       key: ValueKey('pattern-${pattern.symptom}'),
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(color: c.tintFor(tone), borderRadius: BorderRadius.circular(16)),
-          child: Center(child: CatalogIcon(iconForSymptom(pattern.symptom), size: 24, color: c.inkFor(tone))),
-        ),
-        const SizedBox(width: 12),
+        CatalogIcon(iconForSymptom(pattern.symptom), size: 24, color: c.inkFor(tone)),
+        const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text.rich(
@@ -488,7 +447,7 @@ class _RhythmProgress extends StatelessWidget {
     return LaineCard(
       key: const ValueKey('rhythm-progress'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        CardTitle('Getting to know your rhythm', icon: Icons.spa_outlined, sub: '$cycles of 2 cycles logged'),
+        CardTitle('Getting to know your rhythm', sub: '$cycles of 2 cycles logged'),
         Semantics(
           label: '$cycles of 2 cycles logged',
           child: ClipRRect(
@@ -529,8 +488,6 @@ class _MoodDiary extends StatelessWidget {
     return LaineCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const CardTitle('Mood before and after your period',
-            icon: Icons.cloud_outlined,
-            tone: Tone.peach,
             sub: 'Doctors often ask for a daily mood diary over 2 cycles before talking about PMDD'),
         if (!pm.ready)
           Text('Rate your mood daily for $more more ${more == 1 ? 'cycle' : 'cycles'} to see a comparison.',
@@ -606,12 +563,7 @@ class _PeriScore extends ConsumerWidget {
       key: const ValueKey('peri-score-card'),
       onTap: () => _showPeriScoreSheet(context),
       child: Row(children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(color: c.peachTint, shape: BoxShape.circle),
-          child: Icon(Icons.whatshot, size: 20, color: c.peachInk),
-        ),
+        Icon(Icons.whatshot, size: 22, color: c.peachInk),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -668,57 +620,6 @@ class _PeriScoreSheet extends ConsumerWidget {
         ],
       ]),
       actions: PillButton(label: 'Done', big: true, onPressed: () => Navigator.of(context).pop()),
-    );
-  }
-}
-
-class _ReportLauncher extends StatelessWidget {
-  const _ReportLauncher({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.laine;
-    return Semantics(
-      button: true,
-      label: 'One-page OB-GYN report. Cycles, symptoms and questions to ask, ready to copy or save as PDF',
-      excludeSemantics: true,
-      onTap: onTap,
-      child: LaineFocusable(
-        borderRadius: BorderRadius.circular(24),
-        onActivate: onTap,
-        child: PressScale(
-          scale: 0.985,
-          child: GestureDetector(
-            key: const ValueKey('report-launcher'),
-            onTap: () {
-              tapFeedback();
-              onTap();
-            },
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(color: c.roseSolid, borderRadius: BorderRadius.circular(24)),
-              child: Row(children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(color: c.onRose.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(16)),
-                  child: Icon(Icons.description_outlined, size: 24, color: c.onRose),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('One-page OB-GYN report', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.onRose)),
-                    Text('Cycles, symptoms and questions to ask, ready to copy or save as PDF',
-                        style: TextStyle(fontSize: 14, color: c.onRose)),
-                  ]),
-                ),
-                Icon(Icons.chevron_right, size: 20, color: c.onRose),
-              ]),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

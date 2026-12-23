@@ -117,7 +117,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.descendant(of: find.byKey(const ValueKey('avg-cycle')), matching: find.text('—')), findsOneWidget);
       expect(find.descendant(of: find.byKey(const ValueKey('avg-cycle')), matching: find.textContaining('29d')), findsNothing);
-      expect(tester.widget<Text>(find.byKey(const ValueKey('regularity'))).data, 'Learning');
+      expect(tester.widget<Text>(find.byKey(const ValueKey('regularity'))).textSpan!.toPlainText(), 'Learning');
       expect(find.byKey(const ValueKey('rhythm-progress')), findsOneWidget);
       expect(find.text('0 of 2 cycles logged'), findsOneWidget);
       expect(find.text('Log two periods to see your first cycle.'), findsNothing);

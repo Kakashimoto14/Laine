@@ -111,7 +111,7 @@ void main() {
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('hero-arc')), findsOneWidget);
+      expect(find.byKey(const ValueKey('cycle-ribbon')), findsOneWidget);
     });
   });
 

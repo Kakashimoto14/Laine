@@ -444,7 +444,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
             Container(
               margin: const EdgeInsets.only(top: 14),
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: c.mauveTint, borderRadius: BorderRadius.circular(24)),
+              decoration: BoxDecoration(color: c.mauveTint, borderRadius: BorderRadius.circular(LaineRadius.panel)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 label('Contraception used'),
                 chips(contraceptionMethods, e.methods.contains, (m) => _extras(e.copyWith(methods: toggled(e.methods, m))), Tone.mauve,
@@ -664,7 +664,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
                 color: c.card,
                 borderRadius: BorderRadius.circular(20),
                 // Neutral hairline at 0; Rosewood only once pain is logged.
-                border: e.pain > 0 ? Border.all(color: c.roseSolid, width: 1.5) : Border.all(color: c.line),
+                border: e.pain > 0 ? Border.all(color: c.roseSolid, width: 1.5) : null,
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text.rich(
@@ -773,7 +773,7 @@ class _InputBox extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 48),
       alignment: Alignment.centerLeft,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.inputBorder)),
+      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(LaineRadius.control), border: Border.all(color: c.inputBorder)),
       child: child,
     );
   }
@@ -799,7 +799,7 @@ class _SearchField extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: 48),
       padding: EdgeInsets.fromLTRB(16, 4, hasText ? 4 : 16, 4),
-      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(999), border: Border.all(color: c.inputBorder)),
+      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(LaineRadius.control), border: Border.all(color: c.inputBorder)),
       child: Row(children: [
         Icon(Icons.search, size: 18, color: c.mute),
         const SizedBox(width: 8),
@@ -828,7 +828,7 @@ class _SearchField extends StatelessWidget {
   }
 }
 
-/// Responsive grid of circular, color-coded tiles (4 cols normally; 3/2 cols at large text scale).
+/// Responsive grid of soft-cornered, color-coded tiles (4 cols normally; 3/2 cols at large text scale).
 class _TileGrid extends StatelessWidget {
   const _TileGrid({required this.tiles, required this.picked, required this.onToggle, this.onDetail, this.tone});
   final List<LogTile> tiles;
@@ -932,7 +932,7 @@ class _TileState extends State<_Tile> {
                       duration: context.motion(200),
                       width: 54,
                       height: 54,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: widget.on ? fill : c.tintFor(t)),
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(LaineRadius.tile), color: widget.on ? fill : c.tintFor(t)),
                       child: Center(
                         child: CatalogIcon(widget.tile.icon, key: ValueKey('icon-${widget.tile.id}'), size: 24, color: widget.on ? onColor : c.inkFor(t)),
                       ),

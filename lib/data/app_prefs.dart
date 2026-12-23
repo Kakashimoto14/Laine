@@ -17,6 +17,9 @@ class AppPrefs {
   static const _blockScreenshots = 'laine.app.block_screenshots';
   static const _autoUpdate = 'laine.app.autoupdate';
   static const _lastCheck = 'laine.app.lastcheck';
+  static const _manifest = 'laine.app.update.manifest';
+  static const _snooze = 'laine.app.update.snooze';
+  static const _seenVersion = 'laine.app.seen_version';
 
   Future<String?> _read(String k) async {
     try {
@@ -65,6 +68,18 @@ class AppPrefs {
   }
 
   Future<void> setLastUpdateCheck(DateTime t) => _write(_lastCheck, '${t.millisecondsSinceEpoch}');
+
+  /// The last update manifest, so a found update is still offered after Laine restarts.
+  Future<String?> updateManifest() => _read(_manifest);
+  Future<void> setUpdateManifest(String json) => _write(_manifest, json);
+
+  /// "Not now": which version, and until when ("code:millis").
+  Future<String?> updateSnoozed() => _read(_snooze);
+  Future<void> setUpdateSnoozed(int versionCode, DateTime until) => _write(_snooze, '$versionCode:${until.millisecondsSinceEpoch}');
+
+  /// The version whose "What's new" was last shown or skipped.
+  Future<String?> seenVersion() => _read(_seenVersion);
+  Future<void> setSeenVersion(String name) => _write(_seenVersion, name);
 
   // ---- Partner Mode --------------------------------------------------------------------
   // Her room secrets (room id, 256-bit room key, write token) and the partner view's state live

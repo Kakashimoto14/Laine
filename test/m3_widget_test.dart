@@ -104,7 +104,7 @@ void main() {
       showAskSheet(tester.element(find.byType(HomeShell)));
       await tester.pumpAndSettle();
       await _waitForLibrary(tester);
-      expect(find.text("Hi — you're on Cycle Day 13. What would you like help with?"), findsOneWidget);
+      expect(find.text("Hi, you're on cycle day 13. What would you like help with?"), findsOneWidget);
       expect(find.byKey(const ValueKey('chat-more-topics')), findsOneWidget, reason: 'compact "More topics" strip');
       expect(find.text('Private · Stays on this phone'), findsOneWidget);
 

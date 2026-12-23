@@ -12,12 +12,11 @@ import '../theme/laine_theme.dart';
 import 'calendar_tab.dart';
 import 'insights_tab.dart';
 import 'logger_sheet.dart';
-import 'painters.dart';
 import 'today_screen.dart';
 import 'widgets.dart';
 import 'you_tab.dart';
 
-/// The unlocked app: 3-slot top bar, life-stage tag, four tabs kept alive in an IndexedStack,
+/// The unlocked app: a large page title with the life stage and lock beside it, four tabs kept alive in an IndexedStack,
 /// and the Flo-familiar 5-slot bottom bar with the raised Rosewood "+" button.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
@@ -47,13 +46,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ref.watch(partnerOwnerProvider.select((s) => s.linked));
     }
     final tab = ref.watch(tabProvider);
-    final mode = ref.watch(sessionProvider.select((s) => s.snapshot?.mode));
     ref.listen(sessionProvider.select((s) => s.toastSeq), (_, _) {
       final msg = ref.read(sessionProvider).toast;
       if (msg == null) return;
       showLaineToast(context, msg);
     });
-    final tag = mode == null ? null : modeTag[mode];
 
     return PopScope(
       canPop: tab == AppTab.today,
@@ -68,7 +65,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           bottom: false,
           child: Column(children: [
             const _TopBar(),
-            if (tag != null) _ModeTag(label: tag),
             Expanded(
               child: IndexedStack(
                 index: tab.index,
@@ -97,53 +93,46 @@ class _TopBar extends ConsumerWidget {
     final tab = ref.watch(tabProvider);
     final today = ref.watch(todayProvider);
     final sel = ref.watch(sessionProvider.select((s) => s.selected)) ?? today;
-    final String title = switch (tab) {
-      AppTab.today => sel == today ? 'Today · ${fmtDay(today)}' : '${weekdayShort(sel)} · ${fmtDay(sel)}',
+    final mode = ref.watch(sessionProvider.select((s) => s.snapshot?.mode));
+    final tag = mode == null ? null : modeTag[mode];
+    final title = switch (tab) {
+      AppTab.today => sel == today ? 'Today' : (sel == today - 1 ? 'Yesterday' : weekdayShort(sel)),
       AppTab.calendar => 'Calendar',
       AppTab.insights => 'Insights',
       AppTab.you => 'You',
     };
-    return Container(
-      decoration: BoxDecoration(color: c.bg, border: Border(bottom: BorderSide(color: c.line))),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+    final date = tab == AppTab.today ? (sel == today ? '${weekdayShort(today)}, ${fmtDay(today)}' : fmtDay(sel)) : null;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 6, 8, 6),
       child: Row(children: [
-        // A mark, not a button: You has its own tab.
-        ExcludeSemantics(
-          child: SizedBox(
-            width: 52,
-            height: 48,
-            child: Center(
-              child: Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: c.roseTint, shape: BoxShape.circle),
-                child: ref.watch(sessionProvider.select((s) => s.disguised))
-                    ? Icon(Icons.sticky_note_2_outlined, size: 20, color: c.roseInk)
-                    : LaineMark(color: c.rose, size: 24),
-              ),
-            ),
-          ),
-        ),
         Expanded(
           child: Semantics(
             header: true,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(
-                title,
-                key: const ValueKey('top-title'),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink),
-              ),
+              alignment: Alignment.centerLeft,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                Text(
+                  title,
+                  key: const ValueKey('top-title'),
+                  maxLines: 1,
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: c.ink),
+                ),
+                if (date != null) ...[
+                  const SizedBox(width: 10),
+                  Text(date, maxLines: 1, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: c.mute)),
+                ],
+              ]),
             ),
           ),
         ),
-        SizedBox(
-          width: 52,
-          child: _BarIcon(icon: Icons.lock_outline, label: 'Hide and lock the app', onTap: () => ref.read(sessionProvider.notifier).lock()),
-        ),
+        const SizedBox(width: 8),
+        if (tag != null)
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.42),
+            child: _ModeTag(label: tag),
+          ),
+        _BarIcon(icon: Icons.lock_outline, label: 'Hide and lock the app', onTap: () => ref.read(sessionProvider.notifier).lock()),
       ]),
     );
   }
@@ -177,7 +166,7 @@ class _BarIcon extends StatelessWidget {
       );
 }
 
-/// Centered, non-truncating life-stage pill with a full 48 dp tap target.
+/// The life stage, as a small tag that opens its setting. Full 48 dp tap target.
 class _ModeTag extends StatelessWidget {
   const _ModeTag({required this.label});
   final String label;
@@ -185,10 +174,7 @@ class _ModeTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Center(
-        child: Semantics(
+    return Semantics(
           button: true,
           label: '$label. Change life stage',
           excludeSemantics: true,
@@ -207,31 +193,22 @@ class _ModeTag extends StatelessWidget {
                   constraints: const BoxConstraints(minHeight: 48),
                   child: Center(
                     widthFactor: 1,
+                    heightFactor: 1,
                     child: Container(
                       key: const ValueKey('mode-tag'),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                      decoration: BoxDecoration(color: c.roseTint, borderRadius: BorderRadius.circular(999)),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.layers_outlined, size: 15, color: c.roseInk),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.roseInk)),
-                        ),
-                        const SizedBox(width: 2),
-                        Icon(Icons.expand_more, size: 16, color: c.roseInk),
-                      ]),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(color: c.roseTint, borderRadius: BorderRadius.circular(10)),
+                      child: Text(label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.roseInk)),
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
-    );
+        );
   }
 }
 
@@ -258,7 +235,7 @@ class _BottomBar extends ConsumerWidget {
     }
 
     return Container(
-      decoration: BoxDecoration(color: c.bg, border: Border(top: BorderSide(color: c.line))),
+      decoration: BoxDecoration(color: c.card, border: Border(top: BorderSide(color: c.line))),
       padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 64),
@@ -276,6 +253,7 @@ class _BottomBar extends ConsumerWidget {
                   excludeSemantics: true,
                   onTap: openLog,
                   child: LaineFocusable(
+                    borderRadius: BorderRadius.circular(LaineRadius.tile),
                     onActivate: openLog,
                     child: PressScale(
                       scale: 0.94,
@@ -288,13 +266,8 @@ class _BottomBar extends ConsumerWidget {
                         },
                         child: Container(
                           width: 56,
-                          height: 56,
-                          decoration: BoxDecoration(
-                            color: c.roseSolid,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: c.bg, width: 3),
-                            boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 4))],
-                          ),
+                          height: 52,
+                          decoration: BoxDecoration(color: c.roseSolid, borderRadius: BorderRadius.circular(LaineRadius.tile)),
                           child: Icon(Icons.add, size: 30, color: c.onRose),
                         ),
                       ),
@@ -304,7 +277,17 @@ class _BottomBar extends ConsumerWidget {
               ),
             ),
             item(AppTab.insights, Icons.insights_outlined, Icons.insights, 'Insights'),
-            item(AppTab.you, Icons.person_outline, Icons.person, 'You'),
+            Expanded(
+              child: _NavItem(
+                key: const ValueKey('nav-you'),
+                icon: tab == AppTab.you ? Icons.person : Icons.person_outline,
+                label: 'You',
+                // A quiet dot, never a number or a pop-up: an app update waits under You.
+                note: ref.watch(updateProvider.select((u) => u.hasUpdate && !u.dismissed)) ? 'App update available' : null,
+                active: tab == AppTab.you,
+                onTap: () => ref.read(tabProvider.notifier).go(AppTab.you),
+              ),
+            ),
           ]),
         ),
       ),
@@ -313,10 +296,13 @@ class _BottomBar extends ConsumerWidget {
 }
 
 class _NavItem extends StatelessWidget {
-  const _NavItem({super.key, required this.icon, required this.label, required this.active, required this.onTap});
+  const _NavItem({super.key, required this.icon, required this.label, required this.active, required this.onTap, this.note});
   final IconData icon;
   final String label;
   final bool active;
+
+  /// Something waiting on this tab: a dot for the eye, these words for a screen reader.
+  final String? note;
   final VoidCallback onTap;
 
   @override
@@ -326,7 +312,7 @@ class _NavItem extends StatelessWidget {
     return Semantics(
       button: true,
       selected: active,
-      label: label,
+      label: note == null ? label : '$label. $note',
       excludeSemantics: true,
       onTap: onTap,
       child: LaineFocusable(
@@ -344,7 +330,33 @@ class _NavItem extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
                 child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(icon, size: 23, color: color),
+                  AnimatedContainer(
+                    duration: context.motion(200),
+                    width: 52,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: active ? c.roseTint : c.roseTint.withValues(alpha: 0),
+                      borderRadius: BorderRadius.circular(LaineRadius.control),
+                    ),
+                    child: Stack(alignment: Alignment.center, children: [
+                      Icon(icon, size: 22, color: color),
+                      if (note != null)
+                        Positioned(
+                          top: 3,
+                          right: 11,
+                          child: Container(
+                            key: const ValueKey('nav-dot'),
+                            width: 9,
+                            height: 9,
+                            decoration: BoxDecoration(
+                              color: c.roseSolid,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: c.card, width: 1.5),
+                            ),
+                          ),
+                        ),
+                    ]),
+                  ),
                   const SizedBox(height: 2),
                   FittedBox(
                     fit: BoxFit.scaleDown,

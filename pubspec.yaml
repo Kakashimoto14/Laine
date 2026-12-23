@@ -1,7 +1,7 @@
 name: laine
 description: "Laine: a private, offline-first cycle tracker."
 publish_to: 'none'
-version: 0.10.0+1
+version: 0.11.0+1
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
@@ -43,6 +43,21 @@ flutter:
     - assets/backup/bip39_english.txt
     - assets/visuals/cycle/
     - assets/visuals/pregnancy/
+    - RELEASE_NOTES.md
+    - assets/fonts/Figtree-OFL.txt
+  fonts:
+    # Figtree (SIL Open Font License, assets/fonts/Figtree-OFL.txt). Bundled, so text looks the same offline.
+    - family: Figtree
+      fonts:
+        - asset: assets/fonts/Figtree-Regular.ttf
+        - asset: assets/fonts/Figtree-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Figtree-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Figtree-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Figtree-ExtraBold.ttf
+          weight: 800
 
 # Bundle SQLite3MultipleCiphers (encryption) through the sqlite3 package's build hooks.
 # Replaces the deprecated sqlcipher_flutter_libs / android-database-sqlcipher route and is 16 KB page-size safe.

@@ -503,9 +503,9 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
                 filled: true,
                 fillColor: c.card,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide(color: c.inputBorder)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide(color: c.inputBorder)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide(color: c.roseSolid, width: 1.8)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(LaineRadius.panel), borderSide: BorderSide(color: c.inputBorder)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(LaineRadius.panel), borderSide: BorderSide(color: c.inputBorder)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(LaineRadius.panel), borderSide: BorderSide(color: c.roseSolid, width: 1.8)),
               ),
             ),
           ),
@@ -724,7 +724,7 @@ class _ArticleCard extends StatelessWidget {
       key: ValueKey('chat-article-${a.id}'),
       margin: const EdgeInsets.only(bottom: 8, right: 32),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: c.line)),
+      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(LaineRadius.tile)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(tl?.title ?? a.title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
         if (tl != null)

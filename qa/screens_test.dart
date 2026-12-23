@@ -15,6 +15,7 @@ import 'package:laine/engine/models.dart';
 import 'package:laine/engine/partner.dart';
 import 'package:laine/state/partner_state.dart';
 import 'package:laine/state/session.dart';
+import 'package:laine/state/update_state.dart';
 import 'package:laine/theme/laine_theme.dart';
 import 'package:laine/ui/ask_sheet.dart';
 import 'package:laine/ui/bot/laine_bot.dart';
@@ -22,13 +23,16 @@ import 'package:laine/ui/flo_wizard.dart';
 import 'package:laine/ui/library_screen.dart';
 import 'package:laine/ui/lock_screen.dart';
 import 'package:laine/ui/logger_sheet.dart';
+import 'package:laine/ui/native.dart' show AppVersion;
 import 'package:laine/ui/onboarding.dart';
 import 'package:laine/ui/partner_screens.dart';
 import 'package:laine/ui/pregnancy_tools.dart';
 import 'package:laine/ui/report_sheet.dart';
 import 'package:laine/ui/shell.dart';
 import 'package:laine/ui/symptom_history.dart';
+import 'package:laine/ui/update_card.dart';
 import 'package:laine/ui/you_tab.dart';
+import 'package:laine/update/update_manifest.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support.dart';
@@ -53,6 +57,11 @@ Future<void> _loadFonts() async {
     'Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf', 'Roboto-Light.ttf', 'Roboto-Black.ttf', 'Roboto-Italic.ttf',
   ]);
   await load('MaterialIcons', ['MaterialIcons-Regular.otf']);
+  final figtree = FontLoader('Figtree');
+  for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
+    figtree.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Figtree-$w.ttf').readAsBytesSync())));
+  }
+  await figtree.load();
 }
 
 Future<void> _shot(WidgetTester tester, String name) async {
@@ -104,6 +113,13 @@ class _LockedSession extends FakeSession {
   _LockedSession(super.initial);
   @override
   Future<Duration> pinLockoutRemaining() async => Duration.zero;
+}
+
+class _FixedUpdate extends UpdateNotifier {
+  _FixedUpdate(this.fixed);
+  final UpdateState fixed;
+  @override
+  UpdateState build() => fixed;
 }
 
 class _Viewer extends PartnerViewerNotifier {
@@ -317,6 +333,44 @@ void main() {
       showWeightSheet(tester.element(find.byType(HomeShell)));
       await tester.pumpAndSettle();
       await _shot(tester, '21_pregnancy_weight_$t');
+    });
+
+    // v0.11.0: the update card in each state she can meet.
+    testWidgets('update states $t', (tester) async {
+      _size(tester, height: 1700);
+      final m = UpdateManifest(
+        versionName: '0.12.0',
+        versionCode: 9000,
+        apkUrl: latestApkUrl,
+        sha256: 'a' * 64,
+        sizeBytes: 38 * 1048576,
+        notes: 'A Filipino version of every screen. · Faster start on older phones.',
+      );
+      const v = AppVersion('0.11.0', 100);
+      final states = [
+        UpdateState(status: UpdateStatus.available, version: v, manifest: m),
+        UpdateState(status: UpdateStatus.downloading, version: v, manifest: m, received: 16 * 1048576),
+        UpdateState(status: UpdateStatus.ready, version: v, manifest: m, received: m.sizeBytes, message: 'Follow the steps from Android to finish. Your entries stay as they are.'),
+        const UpdateState(status: UpdateStatus.upToDate, version: v, whatsNew: true),
+      ];
+      await tester.pumpWidget(RepaintBoundary(
+        key: const ValueKey('qa-root'),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: LaineTheme.of(dusk: dusk),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(children: [
+                for (final s in states)
+                  ProviderScope(overrides: [updateProvider.overrideWith(() => _FixedUpdate(s))], child: const UpdateCard()),
+              ]),
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      await _shot(tester, '25_update_states_$t');
     });
 
     testWidgets('report $t', (tester) async {

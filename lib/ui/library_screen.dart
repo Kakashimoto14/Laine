@@ -127,7 +127,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
         children: [
           _Featured(article: featured, resume: started.isNotEmpty, onTap: () => showArticle(context, featured)),
           const SizedBox(height: 20),
-          Semantics(header: true, child: Text('Topics', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink))),
+          Semantics(header: true, child: Text('Topics', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.2, color: c.ink))),
           const SizedBox(height: 10),
           // Two tiles per row, equal height within a row, so a two-line topic name does not
           // leave its neighbour short (seen on device, v0.7.1).
@@ -226,9 +226,9 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
               filled: true,
               fillColor: c.card,
               contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide(color: c.inputBorder)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide(color: c.inputBorder)),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide(color: c.roseSolid, width: 1.8)),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(LaineRadius.control), borderSide: BorderSide(color: c.inputBorder)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(LaineRadius.control), borderSide: BorderSide(color: c.inputBorder)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(LaineRadius.control), borderSide: BorderSide(color: c.roseSolid, width: 1.8)),
             ),
           ),
         ),
@@ -368,19 +368,13 @@ class _TopicTile extends StatelessWidget {
               onTap();
             },
             child: Container(
-              constraints: const BoxConstraints(minHeight: 112),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: c.line)),
+              constraints: const BoxConstraints(minHeight: 104),
+              padding: const EdgeInsets.all(16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(color: c.tintFor(tone), borderRadius: BorderRadius.circular(12)),
-                  child: Icon(branchIcon(branch), size: 18, color: c.inkFor(tone)),
-                ),
+                Icon(branchIcon(branch), size: 24, color: c.inkFor(tone)),
                 const SizedBox(height: 10),
                 Text(branch, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 15, height: 1.25, fontWeight: FontWeight.w700, color: c.ink)),
+                    style: TextStyle(fontSize: 16, height: 1.25, fontWeight: FontWeight.w700, color: c.ink)),
                 const SizedBox(height: 4),
                 Text(read == 0 ? '$total articles' : '$read of $total read', style: TextStyle(fontSize: 13, color: c.mute)),
               ]),
@@ -565,10 +559,16 @@ class _ArticleReaderState extends ConsumerState<ArticleReader> {
             ),
           ),
         Row(children: [
-          Icon(branchIcon(a.branch), size: 16, color: c.inkFor(tone)),
-          const SizedBox(width: 6),
           Expanded(
-            child: Text(a.branch, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.inkFor(tone))),
+            child: tl != null
+                ? Wrap(spacing: 8, runSpacing: 8, children: [
+                    LaineChip(key: const ValueKey('article-lang-en'), label: 'English', on: !fil, onTap: () => _setLang(false)),
+                    LaineChip(key: const ValueKey('article-lang-fil'), label: 'Filipino', on: fil, onTap: () => _setLang(true)),
+                  ])
+                // The sheet's own header already names the topic.
+                : widget.withHeader
+                    ? const SizedBox.shrink()
+                    : Text(a.branch, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.inkFor(tone))),
           ),
           RoundIconButton(
             key: const ValueKey('article-save'),
@@ -589,17 +589,10 @@ class _ArticleReaderState extends ConsumerState<ArticleReader> {
             },
           ),
         ]),
-        if (tl != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4, bottom: 16),
-            child: Wrap(spacing: 8, runSpacing: 8, children: [
-              LaineChip(key: const ValueKey('article-lang-en'), label: 'English', on: !fil, onTap: () => _setLang(false)),
-              LaineChip(key: const ValueKey('article-lang-fil'), label: 'Filipino', on: fil, onTap: () => _setLang(true)),
-            ]),
-          ),
+        const SizedBox(height: 14),
         Semantics(
           header: true,
-          child: Text(title, style: TextStyle(fontSize: 24, height: 1.25, fontWeight: FontWeight.w800, color: c.ink)),
+          child: Text(title, style: TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: c.ink)),
         ),
         // A translation that no clinician has checked must never look like the reviewed text.
         if (fil)
@@ -653,7 +646,6 @@ class _ArticleReaderState extends ConsumerState<ArticleReader> {
         const SizedBox(height: 20),
         LaineCard(
           key: const ValueKey('article-sources'),
-          tone: Tone.sage,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(fil ? 'Mga pinagmulan' : 'Sources', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.ink)),
             const SizedBox(height: 6),

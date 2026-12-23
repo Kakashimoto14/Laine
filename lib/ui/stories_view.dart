@@ -18,9 +18,9 @@ class StoriesRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.laine;
     final scale = MediaQuery.textScalerOf(context).scale(1);
-    final tileW = scale >= 1.5 ? 96.0 : 78.0;
+    final tileW = scale >= 1.5 ? 176.0 : 136.0;
     return SizedBox(
-      height: 78 + MediaQuery.textScalerOf(context).scale(34),
+      height: 64 + MediaQuery.textScalerOf(context).scale(40),
       child: ListView.separated(
         key: const ValueKey('stories-row'),
         scrollDirection: Axis.horizontal,
@@ -45,25 +45,19 @@ class StoriesRow extends StatelessWidget {
                   },
                   child: SizedBox(
                     width: tileW,
-                    child: Column(children: [
-                      Container(
-                        width: 64,
-                        height: 64,
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.roseSolid, width: 2.5)),
-                        child: Container(
-                          decoration: BoxDecoration(shape: BoxShape.circle, color: c.tintFor(d.tone)),
-                          child: Icon(iconFor(d.icon), size: 26, color: c.inkFor(d.tone)),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      // Two lines so labels like "Sleep & cycle" are never cut off.
-                      Text(d.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w600, color: c.ink)),
-                    ]),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(color: c.tintFor(d.tone), borderRadius: BorderRadius.circular(LaineRadius.tile)),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Icon(iconFor(d.icon), size: 24, color: c.inkFor(d.tone)),
+                        const Spacer(),
+                        // Two lines so labels like "Sleep & cycle" are never cut off.
+                        Text(d.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w700, color: c.ink)),
+                      ]),
+                    ),
                   ),
                 ),
               ),

@@ -335,7 +335,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
               ),
             ),
             child: SafeArea(
-              child: Center(
+              // A little below the middle, so the keypad sits where a thumb reaches.
+              child: Align(
+                alignment: const Alignment(0, 0.4),
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
                   child: Column(

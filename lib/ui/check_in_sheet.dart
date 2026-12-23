@@ -140,7 +140,7 @@ class CheckInView extends StatelessWidget {
                 : LaineCard(
                     tone: Tone.rose,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const CardTitle('Worth checking with a doctor', icon: Icons.medical_services_outlined, tinted: true),
+                      const CardTitle('Worth checking with a doctor', icon: Icons.medical_services_outlined),
                       Text(a.title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
                       Text(a.body, style: body),
                       if (a.inReport)

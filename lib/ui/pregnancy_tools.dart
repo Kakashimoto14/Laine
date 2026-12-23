@@ -346,7 +346,7 @@ class LossSupportCard extends StatelessWidget {
       key: const ValueKey('loss-support'),
       tone: Tone.mauve,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const CardTitle(lossSupportTitle, icon: Icons.spa_outlined, tone: Tone.mauve, tinted: true),
+        const CardTitle(lossSupportTitle, icon: Icons.spa_outlined, tone: Tone.mauve),
         for (final line in lossSupportBody)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),

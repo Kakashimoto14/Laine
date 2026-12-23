@@ -320,12 +320,12 @@ List<ChatOption> moreTopics(ChatContext c) {
 /// Context-aware greeting.
 String chatGreeting(ChatContext c) {
   const tail = 'What would you like help with?';
-  if (c.mode == LifeMode.pregnant && c.pregnancyWeek != null) return "Hi — you're in week ${c.pregnancyWeek} of pregnancy. $tail";
-  if (c.mode == LifeMode.postpartum) return "Hi — you're in your after-birth recovery. $tail";
-  if (c.needsData || c.cycleDay == null) return 'Hi — welcome. $tail';
-  if (c.mode == LifeMode.pill) return "Hi — you're on day ${c.cycleDay} of your pill pack. $tail";
+  if (c.mode == LifeMode.pregnant && c.pregnancyWeek != null) return "Hi, you're in week ${c.pregnancyWeek} of pregnancy. $tail";
+  if (c.mode == LifeMode.postpartum) return "Hi, you're in your after-birth recovery. $tail";
+  if (c.needsData || c.cycleDay == null) return 'Hi, welcome. $tail';
+  if (c.mode == LifeMode.pill) return "Hi, you're on day ${c.cycleDay} of your pill pack. $tail";
   if (c.mode == LifeMode.teen) return "Hi! You're on day ${c.cycleDay} of your cycle. $tail";
-  return "Hi — you're on Cycle Day ${c.cycleDay}. $tail";
+  return "Hi, you're on cycle day ${c.cycleDay}. $tail";
 }
 
 /// Resolves a node id; "body" is built from today's context.
