@@ -176,7 +176,8 @@ Future<void> _pump(WidgetTester tester, _Screen s, {required bool dusk, double t
   await _settle(tester);
   if (s.update != null) {
     final card = find.byKey(ValueKey(s.update!.whatsNew ? 'whats-new-card' : 'update-card'));
-    await tester.ensureVisible(card);
+    await tester.scrollUntilVisible(card, 200,
+        scrollable: find.descendant(of: find.byKey(const PageStorageKey('today-scroll')), matching: find.byType(Scrollable)).first);
     await _settle(tester);
   }
   if (s.open != null) {
