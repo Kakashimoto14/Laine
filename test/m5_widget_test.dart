@@ -1,6 +1,5 @@
 // Milestone 5 widget tests: hero geometry, date sync, Back to Today, long gaps, the WebP
 // scrubber, Daily Stories, the Pattern Check, pregnancy tools, loss support and custom tags.
-import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
