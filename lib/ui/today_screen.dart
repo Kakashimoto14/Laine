@@ -476,7 +476,7 @@ class _Hero extends ConsumerWidget {
 
     return LaineCard(
       key: const ValueKey('today-hero'),
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Column(key: const ValueKey('hero-text'), crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(h.eyebrow, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.inkFor(h.tone))),
@@ -574,6 +574,7 @@ class _PregnancyBar extends StatelessWidget {
                     child: Stack(children: [
                       Positioned.fill(child: ColoredBox(color: c.track)),
                       FractionallySizedBox(
+                        heightFactor: 1,
                         widthFactor: math.max(0.0, math.min(1.0, (w - t.$2) / (t.$3 - t.$2))),
                         child: ColoredBox(color: c.roseSolid),
                       ),

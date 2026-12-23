@@ -381,6 +381,7 @@ class _PartnerHomeState extends ConsumerState<PartnerHome> {
       backgroundColor: c.bg,
       appBar: AppBar(
         automaticallyImplyLeading: widget.asRoute,
+        titleSpacing: widget.asRoute ? null : 20,
         title: Text(st.preview ? 'Partner View · Preview' : 'Laine for Partners'),
       ),
       body: linked ? PartnerDashboard(state: st) : _enterCode(c, st),
@@ -553,7 +554,7 @@ class PartnerDashboard extends ConsumerWidget {
               ),
           ]),
         ),
-        const SectionHeading('Understand her cycle'),
+        const PageHeading('Understand her cycle'),
         SizedBox(
           height: 196 * textScale.clamp(1.0, 2.2),
           child: ListView.separated(

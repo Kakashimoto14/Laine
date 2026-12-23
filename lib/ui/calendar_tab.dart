@@ -149,7 +149,7 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
           child: AnimatedContainer(
             key: const ValueKey('calendar-card'),
             duration: context.motion(200),
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 14),
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 14),
             decoration: BoxDecoration(
               color: c.card,
               borderRadius: BorderRadius.circular(LaineRadius.panel),

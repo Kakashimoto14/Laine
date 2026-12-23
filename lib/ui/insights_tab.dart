@@ -313,7 +313,7 @@ class _CycleBars extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           SizedBox(width: math.min(barW, bled / max * w), child: ColoredBox(color: c.roseSolid)),
-                          Expanded(child: ColoredBox(color: c.rose.withValues(alpha: 0.42))),
+                          Expanded(child: ColoredBox(color: Color.alphaBlend(c.rose.withValues(alpha: 0.42), c.card))),
                         ]),
                       ),
               ),

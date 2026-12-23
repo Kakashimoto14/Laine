@@ -155,7 +155,7 @@ class _PlainText extends StatelessWidget {
     final c = context.laine;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(LaineRadius.panel), border: Border.all(color: c.line)),
+      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(LaineRadius.panel)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Semantics(
           button: true,

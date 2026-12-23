@@ -247,7 +247,7 @@ class YouSectionScreen extends ConsumerWidget {
                 if (real)
                   LaineCard(
                     key: const ValueKey('switch-from-flo-card'),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       const CardTitle('Switch from Flo',
                           sub: 'Bring your past periods. Everything stays on this phone.'),
                       PillButton(

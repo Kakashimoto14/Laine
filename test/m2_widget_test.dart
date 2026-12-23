@@ -1,5 +1,8 @@
 // Milestone 2 widget tests: hardware smoke-test invariants, the logger, and pregnancy gating.
+import 'dart:io';
+
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show ByteData, FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:laine/engine/models.dart';
 import 'package:laine/engine/rules.dart';
@@ -105,6 +108,10 @@ void main() {
     });
 
     testWidgets('Life-stage tag is shown, untruncated, beside the title and before the lock', (tester) async {
+      // The real typeface: the test font is twice as wide, so it would always look cut off.
+      final font = FontLoader('Figtree')
+        ..addFont(Future.value(ByteData.sublistView(File('assets/fonts/Figtree-Bold.ttf').readAsBytesSync())));
+      await tester.runAsync(font.load);
       await pumpShell(tester, regularSnapshot(mode: LifeMode.teen));
       final tag = find.byKey(const ValueKey('mode-tag'));
       expect(find.descendant(of: tag, matching: find.text('First periods')), findsOneWidget);

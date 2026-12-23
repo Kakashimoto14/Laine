@@ -20,6 +20,8 @@ import 'package:laine/engine/models.dart';
 import 'package:laine/engine/partner.dart';
 import 'package:laine/state/partner_state.dart';
 import 'package:laine/state/session.dart';
+import 'package:laine/state/ui_state.dart';
+import 'package:laine/state/update_state.dart';
 import 'package:laine/theme/laine_theme.dart';
 import 'package:laine/ui/ask_sheet.dart';
 import 'package:laine/ui/flo_wizard.dart';
@@ -34,9 +36,12 @@ import 'package:laine/ui/report_sheet.dart';
 import 'package:laine/ui/sheets.dart';
 import 'package:laine/ui/shell.dart';
 import 'package:laine/ui/symptom_history.dart';
+import 'package:laine/ui/native.dart' show AppVersion;
+import 'package:laine/ui/update_card.dart';
 import 'package:laine/ui/visualizers.dart';
 import 'package:laine/ui/widgets.dart';
 import 'package:laine/ui/you_tab.dart';
+import 'package:laine/update/update_manifest.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support.dart';
@@ -73,8 +78,11 @@ class _Viewer extends PartnerViewerNotifier {
 
 /// One screen to check: a full page, or a sheet opened over the shell.
 class _Screen {
-  const _Screen(this.name, {this.home = const HomeShell(), this.open, this.pregnant = false, this.phase, this.loadsAssets = false});
+  const _Screen(this.name, {this.home = const HomeShell(), this.open, this.pregnant = false, this.phase, this.loadsAssets = false, this.update});
   final String name;
+
+  /// Shows Today with the updater in this state.
+  final UpdateState? update;
   final Widget home;
   final void Function(BuildContext context)? open;
   final bool pregnant;
@@ -82,7 +90,37 @@ class _Screen {
   final bool loadsAssets;
 }
 
+void Function(BuildContext) _tab(AppTab t) => (c) => ProviderScope.containerOf(c).read(tabProvider.notifier).go(t);
+
+final _update = UpdateManifest(
+  versionName: '9.9.9',
+  versionCode: 9000,
+  apkUrl: latestApkUrl,
+  sha256: 'a' * 64,
+  sizeBytes: 38 * 1048576,
+  notes: 'One clear change that is long enough to wrap on a small phone. · Another change.',
+);
+const _installed = AppVersion('0.11.0', 100);
+
+class _FixedUpdate extends UpdateNotifier {
+  _FixedUpdate(this.fixed);
+  final UpdateState fixed;
+  @override
+  UpdateState build() => fixed;
+  @override
+  Future<void> autoCheck() async {}
+}
+
 final _screens = <_Screen>[
+  _Screen('Calendar', open: _tab(AppTab.calendar)),
+  _Screen('Insights', open: _tab(AppTab.insights)),
+  _Screen('You', open: _tab(AppTab.you)),
+  _Screen("What's new", open: showWhatsNew, loadsAssets: true),
+  _Screen('Update available', update: UpdateState(status: UpdateStatus.available, version: _installed, manifest: _update)),
+  _Screen('Update downloading', update: UpdateState(status: UpdateStatus.downloading, version: _installed, manifest: _update, received: 9000000, retrying: true)),
+  _Screen('Update ready',
+      update: UpdateState(status: UpdateStatus.ready, version: _installed, manifest: _update, message: 'Follow the steps from Android to finish.')),
+  const _Screen('Just updated', update: UpdateState(status: UpdateStatus.upToDate, version: _installed, whatsNew: true)),
   const _Screen('Today'),
   const _Screen('Today, pregnant', pregnant: true),
   const _Screen('Lock', home: LockScreen(setup: false), phase: SessionPhase.locked),
@@ -121,6 +159,7 @@ Future<void> _pump(WidgetTester tester, _Screen s, {required bool dusk, double t
     overrides: [
       sessionProvider.overrideWith(() => _LockedSession(state)),
       todayProvider.overrideWithValue(today),
+      if (s.update != null) updateProvider.overrideWith(() => _FixedUpdate(s.update!)),
       if (s.home is PartnerHome) partnerViewerProvider.overrideWith(_Viewer.new),
     ],
     child: MaterialApp(
@@ -135,6 +174,11 @@ Future<void> _pump(WidgetTester tester, _Screen s, {required bool dusk, double t
     ),
   ));
   await _settle(tester);
+  if (s.update != null) {
+    final card = find.byKey(ValueKey(s.update!.whatsNew ? 'whats-new-card' : 'update-card'));
+    await tester.ensureVisible(card);
+    await _settle(tester);
+  }
   if (s.open != null) {
     s.open!(tester.element(find.byType(HomeShell)));
     await _settle(tester);

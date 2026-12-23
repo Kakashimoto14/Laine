@@ -27,7 +27,7 @@ void main() {
 
   group('Ask Laine guided chat', () {
     test('Greeting is warm and context-aware', () {
-      expect(chatGreeting(ctx), "Hi — you're on Cycle Day 13. What would you like help with?");
+      expect(chatGreeting(ctx), "Hi, you're on cycle day 13. What would you like help with?");
       expect(chatGreeting(const ChatContext(mode: LifeMode.pregnant, pregnancyWeek: 20)), contains('week 20 of pregnancy'));
       expect(chatGreeting(const ChatContext(mode: LifeMode.pill, cycleDay: 9)), contains('day 9 of your pill pack'));
     });
