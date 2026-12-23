@@ -14,6 +14,7 @@ import '../state/onboarding_state.dart';
 import '../state/partner_state.dart';
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
+import 'cycle_ribbon.dart';
 import 'glyphs.dart';
 import 'native.dart' as native;
 import 'painters.dart';
@@ -299,18 +300,21 @@ class PartnerTodayCard extends ConsumerWidget {
     if (!st.linked || kind != VaultKind.real) return const SizedBox.shrink();
     final c = context.laine;
     final now = ref.read(partnerClockProvider)();
-    return LaineCard(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: LaineCard(
       key: const ValueKey('partner-today-card'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(Icons.people_outline, size: 18, color: c.mauveInk),
-          const SizedBox(width: 8),
+          Icon(Icons.people_outline, size: 22, color: c.mauveInk),
+          const SizedBox(width: 10),
           Expanded(child: Text('Let your partner know', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink))),
           Text(syncLabel(st.lastSyncAt, st.dirty, now), style: TextStyle(fontSize: 13, color: c.mute)),
         ]),
         const SizedBox(height: 8),
         const CareSignalStrip(),
       ]),
+      ),
     );
   }
 }
@@ -376,13 +380,8 @@ class _PartnerHomeState extends ConsumerState<PartnerHome> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        backgroundColor: c.bg,
-        surfaceTintColor: Colors.transparent,
-        foregroundColor: c.ink,
-        elevation: 0,
         automaticallyImplyLeading: widget.asRoute,
-        title: Text(st.preview ? 'Partner View · Preview' : 'Laine for Partners',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c.ink)),
+        title: Text(st.preview ? 'Partner View · Preview' : 'Laine for Partners'),
       ),
       body: linked ? PartnerDashboard(state: st) : _enterCode(c, st),
     );
@@ -670,58 +669,47 @@ class _PartnerHero extends StatelessWidget {
     final v = view;
     final len = math.max(21, v.typical ?? 28);
     final cd = v.cycleDay == null ? null : v.cycleDay! + (today - v.day);
-    final showArc = !v.pregnant && cd != null && v.phase != 'pill';
-    return CustomPaint(
+    final showRibbon = !v.pregnant && cd != null && v.phase != 'pill';
+    return LaineCard(
       key: const ValueKey('partner-hero'),
-      painter: HeroGlowPainter(c.tintFor(hero.tone)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(0, 8, 0, 12),
-        child: Column(children: [
-          if (showArc)
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 320),
-                child: AspectRatio(
-                  aspectRatio: 320 / 172,
-                  child: CustomPaint(
-                    painter: HeroArcPainter(
-                      length: len,
-                      segments: [
-                        if (v.next != null)
-                          ArcSegment(
-                            cd + (v.next!.lo - today),
-                            cd + (v.next!.hi - today),
-                            c.rose.withValues(alpha: c.isDusk ? 0.52 : 0.42),
-                          ),
-                        if (v.fertile != null) ArcSegment(cd + (v.fertile!.lo - today), cd + (v.fertile!.hi - today), c.sage),
-                        ArcSegment(1, 5, c.rose, roundCap: true),
-                      ],
-                      markerFraction: ((cd - 0.5) / len).clamp(0.0, 1.0),
-                      track: c.track,
-                      markerStroke: c.markFor(hero.tone),
-                      markerFill: c.card,
-                    ),
-                  ),
-                ),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Semantics(
+          header: true,
+          child: Text(hero.title, style: TextStyle(fontSize: 28, height: 1.15, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: c.ink)),
+        ),
+        const SizedBox(height: 6),
+        Text(hero.sub, style: TextStyle(fontSize: 16, height: 1.4, color: c.mute)),
+        if (showRibbon) ...[
+          const SizedBox(height: 16),
+          CycleRibbon(
+            length: [len, cd + 1, if (v.next != null) cd + (v.next!.hi - today)].reduce(math.max),
+            day: cd,
+            segments: [
+              const RibbonSegment(RibbonKind.period, 1, 5),
+              if (v.fertile != null) RibbonSegment(RibbonKind.fertile, cd + (v.fertile!.lo - today), cd + (v.fertile!.hi - today)),
+              if (v.next != null) RibbonSegment(RibbonKind.expected, cd + (v.next!.lo - today), cd + (v.next!.hi - today)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(spacing: 16, runSpacing: 6, children: [
+            const RibbonKey(kind: RibbonKind.period, text: 'Period'),
+            if (v.fertile != null) RibbonKey(kind: RibbonKind.fertile, text: 'Fertile ${fmtRange(v.fertile!.lo, v.fertile!.hi)}'),
+            if (v.next != null) RibbonKey(kind: RibbonKind.expected, text: 'Expected ${fmtRange(v.next!.lo, v.next!.hi)}'),
+          ]),
+        ],
+        if (v.mood.isNotEmpty || v.comfort.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final m in [...v.mood, ...v.comfort])
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(color: c.track, borderRadius: BorderRadius.circular(10)),
+                child: Text(m, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink)),
               ),
-            ),
-          Text(hero.title,
-              textAlign: TextAlign.center, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.9, color: c.ink)),
-          const SizedBox(height: 4),
-          Text(hero.sub, textAlign: TextAlign.center, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: c.mute)),
-          if (v.mood.isNotEmpty || v.comfort.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
-              for (final m in [...v.mood, ...v.comfort])
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(999), border: Border.all(color: c.line)),
-                  child: Text(m, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.ink)),
-                ),
-            ]),
-          ],
-        ]),
-      ),
+          ]),
+        ],
+      ]),
     );
   }
 }

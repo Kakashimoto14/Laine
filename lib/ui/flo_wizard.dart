@@ -325,7 +325,7 @@ class _FloWizardState extends ConsumerState<FloWizard> {
             key: const ValueKey('flo-preview'),
             tone: Tone.sage,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const CardTitle('Preview', icon: Icons.visibility_outlined, tone: Tone.sage, tinted: true),
+              const CardTitle('Preview', icon: Icons.visibility_outlined, tone: Tone.sage),
               Text(plan.summary, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.ink)),
               if (plan.periods.isNotEmpty)
                 Padding(

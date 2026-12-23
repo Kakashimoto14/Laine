@@ -66,17 +66,19 @@ class OnboardingScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 24),
-          const Center(child: LaineCompanion(key: ValueKey('onboarding-companion'), mood: CompanionMood.happy, size: 124, greet: true)),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: LaineCompanion(key: ValueKey('onboarding-companion'), mood: CompanionMood.happy, size: 108, greet: true),
+          ),
           const SizedBox(height: 16),
           Semantics(
             header: true,
             child: Text('Welcome to Laine',
-                textAlign: TextAlign.center, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.9, color: c.ink)),
+                style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.9, color: c.ink)),
           ),
           const SizedBox(height: 8),
           Text('Private by design. Stored only on this phone.',
               key: const ValueKey('privacy-promise'),
-              textAlign: TextAlign.center,
               style: TextStyle(fontSize: 16, color: c.mute)),
           const SizedBox(height: 28),
           // What a new person most wants to know before typing anything personal.
@@ -89,12 +91,7 @@ class OnboardingScreen extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: 16),
               child: MergeSemantics(
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(color: c.tintFor(tone), shape: BoxShape.circle),
-                    child: Icon(icon, size: 20, color: c.inkFor(tone)),
-                  ),
+                  Icon(icon, size: 24, color: c.inkFor(tone)),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -151,7 +148,7 @@ class OnboardingScreen extends ConsumerWidget {
         children: [
           Semantics(
             header: true,
-            child: Text('What are you tracking?', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: c.ink)),
+            child: Text('What are you tracking?', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: c.ink)),
           ),
           const SizedBox(height: 4),
           Text('You can change this any time.', style: TextStyle(fontSize: 15, color: c.mute)),
@@ -186,7 +183,7 @@ class OnboardingScreen extends ConsumerWidget {
       children: [
         Semantics(
           header: true,
-          child: Text('Add your history', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: c.ink)),
+          child: Text('Add your history', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: c.ink)),
         ),
         const SizedBox(height: 4),
         Text('Past periods make your first predictions sharper.', style: TextStyle(fontSize: 15, color: c.mute)),

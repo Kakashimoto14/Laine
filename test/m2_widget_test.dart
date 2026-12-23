@@ -1,4 +1,5 @@
 // Milestone 2 widget tests: hardware smoke-test invariants, the logger, and pregnancy gating.
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:laine/engine/models.dart';
 import 'package:laine/engine/rules.dart';
@@ -103,12 +104,14 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Life-stage tag is shown, centered and untruncated', (tester) async {
+    testWidgets('Life-stage tag is shown, untruncated, beside the title and before the lock', (tester) async {
       await pumpShell(tester, regularSnapshot(mode: LifeMode.teen));
       final tag = find.byKey(const ValueKey('mode-tag'));
       expect(find.descendant(of: tag, matching: find.text('First periods')), findsOneWidget);
       final r = tester.getRect(tag);
-      expect((r.center.dx - 195).abs(), lessThan(1));
+      expect(tester.renderObject<RenderParagraph>(find.text('First periods')).didExceedMaxLines, isFalse);
+      expect(r.left, greaterThan(tester.getRect(find.byKey(const ValueKey('top-title'))).right));
+      expect(r.right, lessThanOrEqualTo(390 - 48));
     });
   });
 

@@ -2,7 +2,7 @@
 
 Laine is a private, offline-first menstrual and reproductive health tracker for Android and iOS, built with Flutter. The Android build is CI-tested, signed and published as a GitHub Release; the iOS project is included but not yet built in CI. It is designed for the Philippines and Southeast Asia first.
 
-**Status:** v0.10.0 (Ask Laine 2 and a decluttered app; not yet production-ready, see [`docs/RELEASE_READINESS_CHECKLIST.md`](docs/RELEASE_READINESS_CHECKLIST.md)). Blueprint v2.8. The specification, audit, and reference docs live in [`docs/`](docs/):
+**Status:** v0.11.0 (full redesign and a sturdier updater; not yet production-ready, see [`docs/RELEASE_READINESS_CHECKLIST.md`](docs/RELEASE_READINESS_CHECKLIST.md)). Blueprint v2.8. The specification, audit, and reference docs live in [`docs/`](docs/):
 
 - [`docs/Laine_blueprint_v2.md`](docs/Laine_blueprint_v2.md): technical, clinical and QA blueprint (prediction engine, clinical rules, privacy, design system, QA gate).
 - [`docs/Laine_prototype_screens_v2.4.pdf`](docs/Laine_prototype_screens_v2.4.pdf): all 38 locked prototype screens (Dawn and Dusk).
@@ -137,6 +137,10 @@ Latest APK: https://github.com/Kakashimoto14/Laine/releases/latest/download/Lain
   - A build gate opens every main screen and sheet in both themes and checks button actions, labels, target size, text colours and 200% text.
   - One type scale with a 13 minimum, and colour tokens tested for contrast on every surface. Rules in [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
   - Clearer welcome, logger, calendar, article and report layouts.
+- **v0.11.0 (redesign, updater):**
+  - Every page re-laid out: large left-aligned titles, borderless panels, grouped lists, one bundled typeface (Figtree, OFL).
+  - The cycle ribbon replaces the arc on Today and in Partner Mode. Each kind of day has its own shape as well as its own colour.
+  - Updater: continues interrupted downloads, retries by itself, checks free space, keeps the verified file, and checks the app id, version and signing key before Android's installer opens. "Not now" lasts three days. "What's new" works offline.
 - **v0.10.0 (Ask Laine 2, less clutter):**
   - Personal answers from the log on the phone, follow-up questions, "Or:" alternatives, and more crisis and urgent phrases. No AI model and no download.
   - Two question sets in `test/fixtures`, one of them held out, with minimum scores enforced on every build.

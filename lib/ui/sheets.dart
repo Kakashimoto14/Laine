@@ -384,7 +384,7 @@ class _Choice extends StatelessWidget {
   }
 }
 
-/// A row with a tinted icon, title, subtitle and chevron (56 px minimum height).
+/// A row with an icon, title, subtitle and chevron (60 px minimum height), used inside a [ListPanel].
 class LinkRow extends StatelessWidget {
   const LinkRow({
     super.key,
@@ -394,6 +394,7 @@ class LinkRow extends StatelessWidget {
     required this.onTap,
     this.tone = Tone.rose,
     this.danger = false,
+    this.dot = false,
   });
   final IconData icon;
   final String title;
@@ -401,6 +402,9 @@ class LinkRow extends StatelessWidget {
   final VoidCallback onTap;
   final Tone tone;
   final bool danger;
+
+  /// Something new waits behind this row; [sub] must say what.
+  final bool dot;
 
   @override
   Widget build(BuildContext context) {
@@ -422,25 +426,25 @@ class LinkRow extends StatelessWidget {
               onTap();
             },
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 56),
+              constraints: const BoxConstraints(minHeight: 60),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Row(children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(color: c.tintFor(tone), shape: BoxShape.circle),
-                    child: Icon(icon, size: 20, color: c.inkFor(tone)),
-                  ),
+                  Icon(icon, size: 22, color: danger ? c.roseInk : c.inkFor(tone)),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                       Text(title,
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: danger ? c.roseInk : c.ink)),
-                      Text(sub, style: TextStyle(fontSize: 13, color: c.mute)),
+                          style: TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w600, color: danger ? c.roseInk : c.ink)),
+                      if (sub.isNotEmpty) Text(sub, style: TextStyle(fontSize: 14, height: 1.35, color: c.mute)),
                     ]),
                   ),
-                  Icon(Icons.chevron_right, size: 18, color: c.mute),
+                  if (dot) ...[
+                    const SizedBox(width: 8),
+                    Container(width: 9, height: 9, decoration: BoxDecoration(color: c.roseSolid, shape: BoxShape.circle)),
+                  ],
+                  const SizedBox(width: 8),
+                  Icon(Icons.chevron_right, size: 20, color: c.mute),
                 ]),
               ),
             ),

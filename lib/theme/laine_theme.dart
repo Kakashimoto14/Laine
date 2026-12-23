@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../engine/copy.dart' show Tone;
 
-/// Laine v2.4 design tokens ("Silk Rosewood & Champagne"). Dawn uses no pure black anywhere.
+/// Laine v3 design tokens: a cool plum-grey canvas with borderless white panels, so depth comes
+/// from colour and not from outlines. Dawn uses no pure black anywhere.
 @immutable
 class LaineColors extends ThemeExtension<LaineColors> {
   const LaineColors({
@@ -45,29 +46,29 @@ class LaineColors extends ThemeExtension<LaineColors> {
   final Color softShadow;
 
   static const dawn = LaineColors(
-    bg: Color(0xFFFCF9F7),
+    bg: Color(0xFFF6F2F4),
     card: Color(0xFFFFFFFF),
-    surface: Color(0xFFFFFFFF),
+    surface: Color(0xFFFAF7F9),
     ink: Color(0xFF261D22),
-    mute: Color(0xFF6E5E66),
-    line: Color(0xFFEFE6E4),
-    track: Color(0xFFF3EAE8),
+    mute: Color(0xFF6A5A63),
+    line: Color(0xFFE7DFE4),
+    track: Color(0xFFECE5E9),
     rose: Color(0xFFC9526B),
     roseSolid: Color(0xFFB9475F),
     roseInk: Color(0xFF9E334B),
-    roseTint: Color(0xFFFDEFF2),
+    roseTint: Color(0xFFFCEAEE),
     onRose: Color(0xFFFFFFFF),
     sage: Color(0xFF3A8E83),
     sageSolid: Color(0xFF2C7A70),
     sageInk: Color(0xFF246B62),
-    sageTint: Color(0xFFEBF6F4),
+    sageTint: Color(0xFFE4F3F0),
     onSage: Color(0xFFFFFFFF),
-    peach: Color(0xFFC0703A),
+    peach: Color(0xFFB9693A),
     peachInk: Color(0xFF8F4F1E),
-    peachTint: Color(0xFFFDF3EA),
+    peachTint: Color(0xFFFCEFE2),
     mauve: Color(0xFF8A5DA8),
     mauveInk: Color(0xFF623B7D),
-    mauveTint: Color(0xFFF5EFFA),
+    mauveTint: Color(0xFFF1E9F8),
     glow: Color(0xFFFBE3E8),
     shadow: Color(0x242D1920),
     softShadow: Color(0x0F2D1920),
@@ -116,15 +117,12 @@ class LaineColors extends ThemeExtension<LaineColors> {
         Tone.mauve => mauveTint,
       };
 
-  /// Marker stroke on the Today arc (v2.4: rosewood solid for rose phases).
-  Color markFor(Tone t) => t == Tone.rose ? roseSolid : inkFor(t);
-
   /// True when this palette is Dusk (dark theme).
   bool get isDusk => bg == dusk.bg;
 
   /// Accessible border color for text fields and interactive outlines: at least 3:1 on every
   /// Laine surface (see test/v090_design_test.dart).
-  Color get inputBorder => isDusk ? const Color(0xFF80718C) : const Color(0xFF8E7E85);
+  Color get inputBorder => isDusk ? const Color(0xFF80718C) : const Color(0xFF897880);
 
   /// High-contrast fill & ink for predicted period pills in Calendar & WeekStrip.
   Color get predictedFill => isDusk ? const Color(0xFF4A2A38) : roseTint;
@@ -182,10 +180,31 @@ extension LaineColorsX on BuildContext {
 /// The whole type scale: nothing under 13, and no half steps, so text stays readable and
 /// levels stay distinct. A test keeps every `fontSize` in lib/ui on this list.
 abstract final class LaineType {
+  static const String family = 'Figtree';
+
   static const List<double> steps = [13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 28, 30, 32, 40, 44];
 }
 
+/// Corner radii. Panels are softest, controls a step tighter, small tiles tighter still.
+abstract final class LaineRadius {
+  static const double panel = 20;
+  static const double control = 14;
+  static const double tile = 18;
+}
+
 class LaineTheme {
+  /// Material's default letter spacing makes small text look loose; Laine sets its own.
+  static TextTheme _tight(TextTheme t) {
+    TextStyle? z(TextStyle? s) => s?.copyWith(letterSpacing: 0);
+    return TextTheme(
+      displayLarge: z(t.displayLarge), displayMedium: z(t.displayMedium), displaySmall: z(t.displaySmall), //
+      headlineLarge: z(t.headlineLarge), headlineMedium: z(t.headlineMedium), headlineSmall: z(t.headlineSmall),
+      titleLarge: z(t.titleLarge), titleMedium: z(t.titleMedium), titleSmall: z(t.titleSmall),
+      bodyLarge: z(t.bodyLarge), bodyMedium: z(t.bodyMedium), bodySmall: z(t.bodySmall),
+      labelLarge: z(t.labelLarge), labelMedium: z(t.labelMedium), labelSmall: z(t.labelSmall),
+    );
+  }
+
   static ThemeData of({required bool dusk}) {
     final c = dusk ? LaineColors.dusk : LaineColors.dawn;
     final scheme = ColorScheme(
@@ -201,6 +220,7 @@ class LaineTheme {
     );
     final base = ThemeData(
       useMaterial3: true,
+      fontFamily: LaineType.family,
       colorScheme: scheme,
       scaffoldBackgroundColor: c.bg,
       // Calm, silk press feedback without Material ripple clutter.
@@ -211,15 +231,25 @@ class LaineTheme {
       extensions: [c],
     );
     return base.copyWith(
-      textTheme: base.textTheme.apply(bodyColor: c.ink, displayColor: c.ink),
+      textTheme: _tight(base.textTheme.apply(bodyColor: c.ink, displayColor: c.ink)),
+      appBarTheme: AppBarThemeData(
+        backgroundColor: c.bg,
+        foregroundColor: c.ink,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleSpacing: 4,
+        titleTextStyle: TextStyle(fontFamily: LaineType.family, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.2, color: c.ink),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: c.card,
         hintStyle: TextStyle(color: c.mute),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: c.inputBorder)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: c.inputBorder)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: c.roseSolid, width: 1.8)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(LaineRadius.control), borderSide: BorderSide(color: c.inputBorder)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(LaineRadius.control), borderSide: BorderSide(color: c.inputBorder)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(LaineRadius.control), borderSide: BorderSide(color: c.roseSolid, width: 1.8)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         // Fully opaque canvas (alpha 1.0): nothing behind a sheet ever shows through.
@@ -227,7 +257,7 @@ class LaineTheme {
         modalBackgroundColor: c.bg,
         surfaceTintColor: Colors.transparent,
         modalBarrierColor: dusk ? const Color(0x9908050A) : const Color(0x66261D22),
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
         showDragHandle: false,
       ),
       snackBarTheme: SnackBarThemeData(
@@ -235,7 +265,7 @@ class LaineTheme {
         contentTextStyle: TextStyle(color: c.bg, fontSize: 15, fontWeight: FontWeight.w600),
         actionTextColor: dusk ? c.roseSolid : const Color(0xFFFFB5C5),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(LaineRadius.control)),
       ),
     );
   }

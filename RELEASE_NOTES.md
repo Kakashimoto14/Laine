@@ -2,6 +2,12 @@
 
 The in-app updater shows the section for the version being installed (one line per item).
 
+## v0.11.0
+- A new look on every page: bigger titles, clearer text, less clutter.
+- Today shows your whole cycle on one bar: period, fertile days, and when to expect the next one.
+- Updates can pause and continue, and never download twice.
+- See what's new any time, even offline.
+
 ## v0.10.0
 - Ask Laine answers about you: next period, last period, cycle length, how often you get a symptom.
 - It understands more English, Tagalog and Taglish, all offline.

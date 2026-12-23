@@ -57,69 +57,75 @@ class YouTab extends ConsumerWidget {
     if (snap == null) return const SizedBox.shrink();
     final real = session.kind == VaultKind.real;
 
+    final update = ref.watch(updateProvider.select((u) => u.hasUpdate ? u.manifest?.versionName : null));
+    // Counted from the bundled library so it never overstates what is sourced.
+    final all = ref.watch(askLibraryProvider).value?.articles ?? const [];
+    final sourced = all.where((a) => a.sources.isNotEmpty).length;
+
     final children = <Widget>[
-      _GroupRow(
-        key: const ValueKey('you-library'),
-        icon: Icons.menu_book_outlined,
-        tone: Tone.sage,
-        title: 'Health library',
-        // Counted from the bundled library so it never overstates what is sourced.
-        sub: () {
-          final all = ref.watch(askLibraryProvider).value?.articles ?? const [];
-          if (all.isEmpty) return 'Health topics, sourced';
-          final sourced = all.where((a) => a.sources.isNotEmpty).length;
-          return '${all.length} articles · $sourced with sources';
-        }(),
-        onTap: () => showLibrary(context),
-      ),
-      _GroupRow(
-        key: const ValueKey('you-group-health'),
-        icon: Icons.layers_outlined,
-        tone: Tone.rose,
-        title: 'My Health & Life Stage',
-        sub: '${lifeStageName(snap.mode)} · Condition diaries',
-        onTap: () => openYouSection(context, YouSection.health),
-      ),
-      _GroupRow(
-        key: const ValueKey('you-group-partner'),
-        icon: Icons.people_outline,
-        tone: Tone.mauve,
-        title: 'Partner Mode & Reminders',
-        sub: 'Partner link and reminders',
-        onTap: () => openYouSection(context, YouSection.partner),
-      ),
-      _GroupRow(
-        key: const ValueKey('you-group-privacy'),
-        icon: Icons.shield_outlined,
-        tone: Tone.sage,
-        title: 'Privacy, Vault & Disguise',
-        sub: real ? 'PIN, decoy, fingerprint, privacy monitor' : 'PIN, disguise, privacy monitor',
-        onTap: () => openYouSection(context, YouSection.privacy),
-      ),
-      _GroupRow(
-        key: const ValueKey('you-group-data'),
-        icon: Icons.sync_alt,
-        tone: Tone.peach,
-        title: 'Import, Backup & Updates',
-        sub: real ? 'Import history, 12-word backup, app updates' : 'App updates',
-        onTap: () => openYouSection(context, YouSection.data),
-      ),
+      ListPanel(children: [
+        LinkRow(
+          key: const ValueKey('you-group-health'),
+          icon: Icons.layers_outlined,
+          title: _sectionTitle(YouSection.health),
+          sub: lifeStageName(snap.mode),
+          onTap: () => openYouSection(context, YouSection.health),
+        ),
+        LinkRow(
+          key: const ValueKey('you-library'),
+          icon: Icons.menu_book_outlined,
+          tone: Tone.sage,
+          title: 'Health library',
+          sub: all.isEmpty ? 'Health topics, sourced' : '${all.length} articles · $sourced with sources',
+          onTap: () => showLibrary(context),
+        ),
+        LinkRow(
+          key: const ValueKey('you-group-partner'),
+          icon: Icons.people_outline,
+          tone: Tone.mauve,
+          title: _sectionTitle(YouSection.partner),
+          sub: 'What a partner sees, and when Laine nudges you',
+          onTap: () => openYouSection(context, YouSection.partner),
+        ),
+      ]),
+      ListPanel(children: [
+        LinkRow(
+          key: const ValueKey('you-group-privacy'),
+          icon: Icons.shield_outlined,
+          tone: Tone.sage,
+          title: _sectionTitle(YouSection.privacy),
+          sub: real ? 'PIN, fingerprint, decoy space, disguise' : 'PIN and disguise',
+          onTap: () => openYouSection(context, YouSection.privacy),
+        ),
+        LinkRow(
+          key: const ValueKey('you-group-data'),
+          icon: Icons.system_update_alt_outlined,
+          tone: Tone.peach,
+          title: _sectionTitle(YouSection.data),
+          sub: update != null ? 'Laine v$update is available' : (real ? 'Import history, 12-word backup, app version' : 'App version'),
+          dot: update != null,
+          onTap: () => openYouSection(context, YouSection.data),
+        ),
+      ]),
       LaineCard(
         key: const ValueKey('you-theme'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const CardTitle('Theme', icon: Icons.wb_sunny_outlined),
+          const CardTitle('Appearance'),
           ThemeChoice(dusk: session.dusk, onChanged: ref.read(sessionProvider.notifier).setDusk),
         ]),
       ),
-      Text(
-        'Laine is not a method of birth control and does not diagnose any condition. Talk to a doctor about anything that worries you.',
-        style: TextStyle(fontSize: 13, color: c.mute),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+        child: Text(
+          'Laine is not a method of birth control and does not diagnose any condition. Talk to a doctor about anything that worries you.',
+          style: TextStyle(fontSize: 13, height: 1.4, color: c.mute),
+        ),
       ),
     ];
 
     return ListView(
       key: const PageStorageKey('you-scroll'),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
       children: [
         for (final w in children) ...[w, const SizedBox(height: 12)],
       ],
@@ -127,51 +133,13 @@ class YouTab extends ConsumerWidget {
   }
 }
 
-/// One of the four grouped rows on You.
-class _GroupRow extends StatelessWidget {
-  const _GroupRow({super.key, required this.icon, required this.tone, required this.title, required this.sub, required this.onTap});
-  final IconData icon;
-  final Tone tone;
-  final String title;
-  final String sub;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.laine;
-    return MergeSemantics(
-      child: LaineCard(
-        onTap: onTap,
-        child: Row(children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(color: c.tintFor(tone), shape: BoxShape.circle),
-            child: Icon(icon, size: 22, color: c.inkFor(tone)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
-              const SizedBox(height: 2),
-              Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: c.mute)),
-            ]),
-          ),
-          const SizedBox(width: 8),
-          Icon(Icons.chevron_right, color: c.mute),
-        ]),
-      ),
-    );
-  }
-}
-
 enum YouSection { health, partner, privacy, data }
 
 String _sectionTitle(YouSection s) => switch (s) {
-      YouSection.health => 'My Health & Life Stage',
-      YouSection.partner => 'Partner Mode & Reminders',
-      YouSection.privacy => 'Privacy, Vault & Disguise',
-      YouSection.data => 'Import, Backup & Updates',
+      YouSection.health => 'Life stage & health',
+      YouSection.partner => 'Partner & reminders',
+      YouSection.privacy => 'Privacy & security',
+      YouSection.data => 'Data & updates',
     };
 
 /// Opens a You sub-screen. It closes itself when the vault locks.
@@ -195,10 +163,9 @@ class YouSectionScreen extends ConsumerWidget {
             YouSection.health => <Widget>[
                 LaineCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const CardTitle('Life stage', icon: Icons.layers_outlined, sub: 'Changes predictions and content'),
+                    const CardTitle('Life stage', sub: 'Changes predictions and content'),
                     for (final st in lifeStages) ...[
                       _StageRow(info: st, on: st.mode == snap.mode, onTap: () => notifier.setLifeStage(st.mode)),
-                      const SizedBox(height: 8),
                     ],
                   ]),
                 ),
@@ -225,7 +192,7 @@ class YouSectionScreen extends ConsumerWidget {
                 LaineCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const CardTitle('Tracking for my doctor',
-                        icon: Icons.monitor_heart_outlined, sub: 'Turns on condition diaries. Laine never labels you with a condition.'),
+                        sub: 'Turns on condition diaries. Laine never labels you with a condition.'),
                     Wrap(spacing: 8, runSpacing: 8, children: [
                       for (final MapEntry(key: label, value: code) in _conditions.entries)
                         LaineChip(
@@ -282,7 +249,7 @@ class YouSectionScreen extends ConsumerWidget {
                     key: const ValueKey('switch-from-flo-card'),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       const CardTitle('Switch from Flo',
-                          icon: Icons.sync_alt, tone: Tone.peach, sub: 'Bring your past periods. Everything stays on this phone.'),
+                          sub: 'Bring your past periods. Everything stays on this phone.'),
                       PillButton(
                         key: const ValueKey('open-flo-wizard'),
                         label: 'Import past periods',
@@ -306,11 +273,7 @@ class YouSectionScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        backgroundColor: c.bg,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: c.ink,
-        title: Text(_sectionTitle(section), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c.ink)),
+        title: Text(_sectionTitle(section)),
       ),
       body: ListView(
         key: const PageStorageKey('you-sub-scroll'),
@@ -338,7 +301,7 @@ class _DiscretionCard extends ConsumerWidget {
     return LaineCard(
       key: const ValueKey('discretion-card'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const CardTitle('Discretion', icon: Icons.visibility_off_outlined),
+        const CardTitle('What other people can see'),
         LaineSwitchRow(
           label: 'Neutral notifications',
           hint: 'Lock screen shows: “${snap.neutralNotifications || (real && session.hasDecoy) ? '$neutralTitle · $neutralBody' : 'Pill reminder · Time for your pill'}”',
@@ -360,14 +323,6 @@ class _DiscretionCard extends ConsumerWidget {
             value: session.blockScreenshots,
             onChanged: notifier.setBlockScreenshots,
           ),
-        if (real)
-          LaineSwitchRow(
-            key: const ValueKey('biometric-switch'),
-            label: 'Fingerprint or face unlock',
-            hint: 'Opens your real vault only. Turn off if you may be asked to unlock under pressure.',
-            value: session.biometric,
-            onChanged: notifier.setBiometric,
-          ),
         if (snap.mode == LifeMode.teen)
           LaineSwitchRow(
             label: 'Show sex & intimacy logging',
@@ -376,7 +331,17 @@ class _DiscretionCard extends ConsumerWidget {
             onChanged: notifier.setTeenIntimacy,
           ),
         if (real) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: 14),
+          Divider(height: 1, thickness: 1, color: c.line),
+          const SizedBox(height: 14),
+          const CardTitle('Getting in'),
+          LaineSwitchRow(
+            key: const ValueKey('biometric-switch'),
+            label: 'Fingerprint or face unlock',
+            hint: 'Opens your real vault only. Turn off if you may be asked to unlock under pressure.',
+            value: session.biometric,
+            onChanged: notifier.setBiometric,
+          ),
           LinkRow(
             key: const ValueKey('change-pin-row'),
             icon: Icons.password_outlined,
@@ -451,7 +416,7 @@ class _RemindersCard extends ConsumerWidget {
     return LaineCard(
       key: const ValueKey('reminders-card'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const CardTitle('Reminders', icon: Icons.notifications_active_outlined, sub: 'Made on this phone. Nothing is sent anywhere.'),
+        const CardTitle('Reminders', sub: 'Made on this phone. Nothing is sent anywhere.'),
         row(ReminderKind.pill, 'Daily pill or medicine', 'At the time you pick'),
         row(ReminderKind.period, 'Period coming soon', '2 days before your predicted window, at 9:00 AM', timed: false),
         row(ReminderKind.checkin, 'Gentle daily check-in', 'A quiet nudge to log how you feel'),
@@ -590,7 +555,7 @@ class _BackupCardState extends ConsumerState<_BackupCard> {
       key: const ValueKey('backup-card'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const CardTitle('Backup & Transfer',
-            icon: Icons.backup_outlined, sub: 'An encrypted .laine file that only your 12-word phrase can open'),
+            sub: 'An encrypted .laine file that only your 12-word phrase can open'),
         LinkRow(
           key: const ValueKey('backup-export'),
           icon: Icons.backup_outlined,
@@ -798,10 +763,16 @@ class _UpdatesCard extends ConsumerWidget {
     return LaineCard(
       key: const ValueKey('updates-card'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        CardTitle('App & Updates', icon: Icons.system_update_alt_outlined, sub: u.version?.label ?? 'Version shown on Android'),
+        CardTitle(u.version == null ? 'Laine' : 'Laine ${u.version!.label}', sub: lastCheckedLabel(u.lastCheck, DateTime.now())),
+        if (u.hasUpdate) ...[
+          const UpdateCard(dismissible: false),
+          const SizedBox(height: 14),
+          Divider(height: 1, thickness: 1, color: c.line),
+          const SizedBox(height: 8),
+        ],
         LaineSwitchRow(
-          label: 'Auto-check for updates',
-          hint: 'At most every 12 hours, from GitHub Releases. Sends no health data.',
+          label: 'Check for updates automatically',
+          hint: 'At most every 12 hours, from GitHub. Sends no health data.',
           value: u.autoCheck,
           onChanged: n.setAutoCheck,
         ),
@@ -821,7 +792,17 @@ class _UpdatesCard extends ConsumerWidget {
             padding: const EdgeInsets.only(top: 8),
             child: Semantics(liveRegion: true, child: Text(u.message!, style: TextStyle(fontSize: 14, color: c.mute))),
           ),
-        if (u.hasUpdate) ...[const SizedBox(height: 12), const UpdateCard(dismissible: false)],
+        const SizedBox(height: 6),
+        LinkRow(
+          key: const ValueKey('whats-new-row'),
+          icon: Icons.auto_awesome_outlined,
+          title: "What's new",
+          sub: 'What changed in each version',
+          onTap: () {
+            n.seenWhatsNew();
+            showWhatsNew(context);
+          },
+        ),
       ]),
     );
   }
@@ -856,20 +837,20 @@ class _StageRow extends StatelessWidget {
             },
             child: Container(
               constraints: const BoxConstraints(minHeight: 56),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: on ? c.roseTint : c.card,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: on ? c.rose : c.line),
+                borderRadius: BorderRadius.circular(LaineRadius.control),
               ),
               child: Row(children: [
+                Icon(on ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 22, color: on ? c.roseInk : c.mute),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(info.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.ink)),
-                    Text(info.note, style: TextStyle(fontSize: 13, color: c.mute)),
+                    Text(info.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.ink)),
+                    Text(info.note, style: TextStyle(fontSize: 14, color: c.mute)),
                   ]),
                 ),
-                if (on) Icon(Icons.check, size: 20, color: c.roseInk),
               ]),
             ),
           ),
@@ -909,7 +890,7 @@ class _PrivacyMonitor extends ConsumerWidget {
       key: const ValueKey('privacy-monitor'),
       tone: Tone.sage,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const CardTitle('Live privacy monitor', icon: Icons.shield_outlined, tone: Tone.sage, tinted: true),
+        const CardTitle('Live privacy monitor', icon: Icons.shield_outlined, tone: Tone.sage),
         for (final (k, v) in rows)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),

@@ -79,6 +79,9 @@ class UpdateManifest {
   bool isNewerThan(int installedVersionCode) => versionCode > installedVersionCode;
 
   String get sizeLabel => formatMb(sizeBytes);
+
+  /// The notes as separate lines (tool/release_notes.py joins them with " · ").
+  List<String> get noteLines => [for (final n in notes.split(' · ')) if (n.trim().isNotEmpty) n.trim()];
 }
 
 /// Constant-time, case-insensitive comparison of two hex digests. A mismatch means the
@@ -97,3 +100,37 @@ String formatMb(int bytes) => '${(bytes / 1048576).toStringAsFixed(1)} MB';
 
 /// At most one silent check every 12 hours.
 bool autoCheckDue(DateTime? last, DateTime now) => last == null || now.difference(last) >= const Duration(hours: 12);
+
+/// How long "Not now" hides one version. A newer version is announced straight away.
+const Duration updateSnooze = Duration(days: 3);
+
+/// Whether the announcement for [versionCode] is still snoozed. [saved] is "code:untilMillis".
+bool isSnoozed(String? saved, int versionCode, DateTime now) {
+  final parts = (saved ?? '').split(':');
+  if (parts.length != 2) return false;
+  final until = int.tryParse(parts[1]);
+  return int.tryParse(parts[0]) == versionCode && until != null && now.millisecondsSinceEpoch < until;
+}
+
+/// One version in RELEASE_NOTES.md.
+class ReleaseNotes {
+  const ReleaseNotes(this.version, this.items);
+  final String version;
+  final List<String> items;
+}
+
+/// Reads the bundled RELEASE_NOTES.md, newest first, so "What's new" works offline.
+List<ReleaseNotes> parseReleaseNotes(String text) {
+  final out = <ReleaseNotes>[];
+  final heading = RegExp(r'^##\s*v?(\d+\.\d+\.\d+)');
+  for (final raw in text.split('\n')) {
+    final line = raw.trim();
+    final h = heading.firstMatch(line);
+    if (h != null) {
+      out.add(ReleaseNotes(h.group(1)!, []));
+    } else if (out.isNotEmpty && line.startsWith(RegExp(r'[-*] '))) {
+      out.last.items.add(line.substring(2).trim());
+    }
+  }
+  return out;
+}

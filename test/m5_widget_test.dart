@@ -55,29 +55,19 @@ Future<M5Session> pumpWith(WidgetTester tester, VaultSnapshot snap, Widget Funct
   return fake;
 }
 
-/// Distance from a point to a rectangle (0 inside).
-double _distToRect(Offset p, Rect r) {
-  final dx = math.max(math.max(r.left - p.dx, 0.0), p.dx - r.right);
-  final dy = math.max(math.max(r.top - p.dy, 0.0), p.dy - r.bottom);
-  return math.sqrt(dx * dx + dy * dy);
-}
-
 void main() {
-  group('Hero: zero overlap', () {
+  group('Hero', () {
     for (final w in [360.0, 390.0, 412.0]) {
-      testWidgets('At $w px the marker never touches the text', (tester) async {
+      testWidgets('At $w px the words sit clear above the full-width cycle ribbon', (tester) async {
         await pumpShell(tester, regularSnapshot(endOffset: 12), size: Size(w, 1400));
         expect(tester.takeException(), isNull);
-        final arc = tester.getRect(find.byKey(const ValueKey('hero-arc')));
+        final ribbon = tester.getRect(find.byKey(const ValueKey('cycle-ribbon')));
         final text = tester.getRect(find.byKey(const ValueKey('hero-text')));
-        final k = arc.width / 320;
-        final center = Offset(arc.left + 160 * k, arc.top + 160 * k);
-        final markerR = (9 + 3.5 / 2) * k;
-        for (var i = 0; i <= 180; i++) {
-          final a = math.pi + math.pi * i / 180;
-          final m = center + Offset(math.cos(a), math.sin(a)) * (140 * k);
-          expect(_distToRect(m, text), greaterThan(markerR), reason: 'angle step $i at $w px');
-        }
+        final dates = tester.getRect(find.byKey(const ValueKey('hero-range')));
+        expect(text.bottom, lessThan(ribbon.top));
+        expect(ribbon.bottom, lessThan(dates.top));
+        expect(ribbon.width, greaterThan(w * 0.75));
+        expect(text.left, ribbon.left, reason: 'one left edge');
         expect(find.textContaining('Next period'), findsOneWidget);
       });
     }

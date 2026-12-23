@@ -222,6 +222,11 @@ void main() {
       }
       await loader.load();
     }
+    final figtree = FontLoader('Figtree');
+    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
+      figtree.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Figtree-$w.ttf').readAsBytesSync())));
+    }
+    await figtree.load();
   });
 
   for (final s in _screens) {

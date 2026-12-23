@@ -93,7 +93,7 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                     "clearAllLocalArtifacts" -> {
                         clearReports(0L)
-                        AppUpdater.cleanStaleFiles(this)
+                        AppUpdater.deleteAll(this)
                         Reminders.clearAll(this)
                         clearClipboard()
                         result.success(null)
