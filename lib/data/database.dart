@@ -290,6 +290,10 @@ class CipherUnavailableError extends StateError {
       : super('SQLite3MultipleCiphers is not available. Laine refuses to open an unencrypted database.');
 }
 
+/// A throwaway database in memory, for "Look around with sample data". It never touches the disk
+/// or the keystore, and must only ever hold generated sample entries.
+LaineDatabase openSampleDatabase() => LaineDatabase(NativeDatabase.memory());
+
 /// Opens [file] as an encrypted database on a background isolate.
 ///
 /// The cipher is verified with `PRAGMA cipher;` before `PRAGMA key` is applied, so a build that

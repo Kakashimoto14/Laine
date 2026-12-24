@@ -78,7 +78,7 @@ class _Viewer extends PartnerViewerNotifier {
 
 /// One screen to check: a full page, or a sheet opened over the shell.
 class _Screen {
-  const _Screen(this.name, {this.home = const HomeShell(), this.open, this.pregnant = false, this.phase, this.loadsAssets = false, this.update});
+  const _Screen(this.name, {this.home = const HomeShell(), this.open, this.pregnant = false, this.phase, this.loadsAssets = false, this.update, this.sample = false});
   final String name;
 
   /// Shows Today with the updater in this state.
@@ -86,6 +86,9 @@ class _Screen {
   final Widget home;
   final void Function(BuildContext context)? open;
   final bool pregnant;
+
+  /// Looking around before setup (v0.12.0).
+  final bool sample;
   final SessionPhase? phase;
   final bool loadsAssets;
 }
@@ -126,6 +129,8 @@ final _screens = <_Screen>[
   const _Screen('Lock', home: LockScreen(setup: false), phase: SessionPhase.locked),
   const _Screen('PIN setup', home: LockScreen(setup: true), phase: SessionPhase.setup),
   const _Screen('Welcome', home: OnboardingScreen(), phase: SessionPhase.setup),
+  const _Screen('Sample, Today', sample: true),
+  const _Screen('Sample, privacy', home: YouSectionScreen(section: YouSection.privacy), sample: true),
   const _Screen('Partner view', home: PartnerHome()),
   for (final s in YouSection.values) _Screen('You: ${s.name}', home: YouSectionScreen(section: s)),
   _Screen('Logger', open: (c) => showLogger(c, day: today)),
@@ -154,7 +159,9 @@ Future<void> _pump(WidgetTester tester, _Screen s, {required bool dusk, double t
   tester.view.physicalSize = const Size(393, 873);
   addTearDown(tester.view.reset);
   final snap = s.pregnant ? regularSnapshot(mode: LifeMode.pregnant, lmpDay: today - 70) : regularSnapshot();
-  final state = s.phase == null ? unlocked(snap, dusk: dusk) : SessionState(phase: s.phase!, dusk: dusk);
+  final state = s.sample
+      ? SessionState(phase: SessionPhase.unlocked, sample: true, snapshot: snap, dusk: dusk, selected: today)
+      : s.phase == null ? unlocked(snap, dusk: dusk) : SessionState(phase: s.phase!, dusk: dusk);
   await tester.pumpWidget(ProviderScope(
     overrides: [
       sessionProvider.overrideWith(() => _LockedSession(state)),

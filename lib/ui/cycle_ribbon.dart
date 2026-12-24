@@ -29,18 +29,27 @@ class RibbonSegment {
 /// with "you are here" on it. Used on Today, in the partner view and nowhere decorative.
 /// It is a picture of what the words around it say, so it has no semantics of its own.
 class CycleRibbon extends StatelessWidget {
-  const CycleRibbon({super.key, required this.length, required this.segments, required this.day});
+  const CycleRibbon({super.key, required this.length, required this.segments, required this.day, this.intro = false});
   final int length;
   final List<RibbonSegment> segments;
 
   /// The marked cycle day (1-based).
   final int day;
 
+  /// Walks the marker from day 1 to [day] once when first shown. Welcome screen only.
+  final bool intro;
+
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-        child: CustomPaint(
-          size: const Size(double.infinity, 28),
-          painter: _RibbonPainter(length: length, segments: segments, day: day, colors: context.laine),
+        // Picking another day slides the marker there, so the eye keeps its place in the cycle.
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: intro ? 1 : day.toDouble(), end: day.toDouble()),
+          duration: intro && !MediaQuery.disableAnimationsOf(context) ? const Duration(milliseconds: 1100) : context.motion(240),
+          curve: Curves.easeInOutCubic,
+          builder: (context, at, _) => CustomPaint(
+            size: const Size(double.infinity, 28),
+            painter: _RibbonPainter(length: length, segments: segments, day: at, colors: context.laine),
+          ),
         ),
       );
 }
@@ -49,7 +58,7 @@ class _RibbonPainter extends CustomPainter {
   const _RibbonPainter({required this.length, required this.segments, required this.day, required this.colors});
   final int length;
   final List<RibbonSegment> segments;
-  final int day;
+  final double day;
   final LaineColors colors;
 
   static const double _h = 16;

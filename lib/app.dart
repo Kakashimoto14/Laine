@@ -68,7 +68,7 @@ class _Root extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final onboarding = ref.watch(onboardingProvider);
-    final partnerOnly = ref.watch(sessionProvider.select((s) => s.partnerOnly));
+    final partnerOnly = ref.watch(sessionProvider.select((s) => s.partnerOnly && !s.sample));
     final child = switch (phase) {
       SessionPhase.booting => ColoredBox(
           key: const ValueKey('boot'),

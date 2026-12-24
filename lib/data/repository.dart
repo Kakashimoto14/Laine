@@ -749,17 +749,43 @@ class LaineRepository {
           starts.add(start);
         }
         const flows = [FlowLevel.medium, FlowLevel.heavy, FlowLevel.medium, FlowLevel.light, FlowLevel.spotting];
+        // Day offset from the start of a period: what tends to be logged then (code, severity).
+        // Regular enough for Insights to find patterns, mild enough not to raise a health flag.
+        const usual = <int, List<(String, int?)>>{
+          0: [('Cramps', 2), ('Fatigue', 1)],
+          1: [('Cramps', 1), ('Back pain', 1)],
+          2: [('Fatigue', 1)],
+          6: [('Calm', null)],
+          8: [('Energetic', null)],
+          9: [('Energetic', null), ('Exercise', null)],
+          10: [('Happy', null)],
+          12: [('Happy', null)],
+          15: [('Calm', null)],
+          18: [('Calm', null)],
+          -5: [('Cravings', null)],
+          -3: [('Bloating', 1), ('Cravings', null)],
+          -2: [('Bloating', 2), ('Irritable', 1)],
+          -1: [('Irritable', 1)],
+        };
         for (final s in starts) {
-          for (var i = 0; i < flows.length; i++) {
+          for (final MapEntry(key: offset, value: symptoms) in usual.entries) {
+            final day = s + offset;
+            if (day > today) continue;
             await db.into(db.dayLogs).insert(DayLogsCompanion.insert(
-              day: s + i,
-              flow: Value(flows[i].name),
-              pain: Value(i < 2 ? 5 : 1),
+              day: day,
+              flow: Value(offset >= 0 && offset < flows.length ? flows[offset].name : 'none'),
+              pain: Value(offset == 0 ? 4 : (offset == 1 ? 2 : 0)),
+              moodWeight: Value(offset < 0 && offset > -4 ? 1 : 0),
             ));
+            for (final (code, severity) in symptoms) {
+              await db.into(db.symptomEntries).insert(
+                    SymptomEntriesCompanion.insert(day: day, symptomCode: code, severity: Value(severity)),
+                  );
+            }
           }
-          await db.into(db.symptomEntries).insert(SymptomEntriesCompanion.insert(day: s, symptomCode: 'Cramps'));
-          await db.into(db.symptomEntries).insert(SymptomEntriesCompanion.insert(day: s + 1, symptomCode: 'Cramps'));
-          await db.into(db.symptomEntries).insert(SymptomEntriesCompanion.insert(day: s - 2, symptomCode: 'Bloating'));
+          for (var i = 3; i < flows.length; i++) {
+            await db.into(db.dayLogs).insert(DayLogsCompanion.insert(day: s + i, flow: Value(flows[i].name)));
+          }
         }
         await _replaceStarts(starts);
       });

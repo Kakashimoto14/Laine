@@ -2,10 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/copy.dart';
+import '../engine/dates.dart';
 import '../state/onboarding_state.dart';
+import '../state/session.dart';
 import '../theme/laine_theme.dart';
 import 'companion.dart';
+import 'cycle_ribbon.dart';
 import 'flo_wizard.dart';
+import 'painters.dart';
 import 'widgets.dart';
 
 /// Warm 60-second first run: welcome and privacy promise, then life stage and history.
@@ -19,7 +23,7 @@ class OnboardingScreen extends ConsumerWidget {
     final o = ref.watch(onboardingProvider);
     final n = ref.read(onboardingProvider.notifier);
     final (body, actions) = switch (o.step) {
-      OnboardingStep.welcome => (_welcome(context, c, n), _welcomeActions(n)),
+      OnboardingStep.welcome => (_welcome(context, c, n), _welcomeActions(ref, n)),
       OnboardingStep.lifeStage => (_lifeStage(context, c, o, n), _lifeStageActions(n)),
       _ => (_history(context, c, o, n), _historyActions(c, o, n)),
     };
@@ -65,22 +69,24 @@ class OnboardingScreen extends ConsumerWidget {
   Widget _welcome(BuildContext context, LaineColors c, OnboardingNotifier n) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 24),
-          const Align(
-            alignment: Alignment.centerLeft,
-            child: LaineCompanion(key: ValueKey('onboarding-companion'), mood: CompanionMood.happy, size: 108, greet: true),
-          ),
-          const SizedBox(height: 16),
+          Row(children: [
+            LaineMark(color: c.rose, size: 28),
+            const SizedBox(width: 10),
+            Text('Laine', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: c.ink)),
+          ]),
+          const SizedBox(height: 28),
           Semantics(
             header: true,
-            child: Text('Welcome to Laine',
-                style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.9, color: c.ink)),
+            child: Text('Know your cycle.\nKeep it private.',
+                style: TextStyle(fontSize: 32, height: 1.12, fontWeight: FontWeight.w800, letterSpacing: -0.9, color: c.ink)),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text('Private by design. Stored only on this phone.',
               key: const ValueKey('privacy-promise'),
-              style: TextStyle(fontSize: 16, color: c.mute)),
-          const SizedBox(height: 28),
+              style: TextStyle(fontSize: 16, height: 1.4, color: c.mute)),
+          const SizedBox(height: 8),
+          const _Preview(),
+          const SizedBox(height: 24),
           // What a new person most wants to know before typing anything personal.
           for (final (icon, tone, title, text) in const [
             (Icons.lock_outline, Tone.sage, 'Locked with your PIN', 'Your entries are encrypted on this phone.'),
@@ -103,23 +109,37 @@ class OnboardingScreen extends ConsumerWidget {
                 ]),
               ),
             ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const ValueKey('onboarding-partner'),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                padding: EdgeInsets.zero,
+                foregroundColor: c.roseInk,
+              ),
+              onPressed: () => n.choosePartner(true),
+              child: const Text("I'm a partner with an invite code", style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            ),
+          ),
         ],
       );
 
-  Widget _welcomeActions(OnboardingNotifier n) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+  Widget _welcomeActions(WidgetRef ref, OnboardingNotifier n) =>
+      Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         PillButton(
           key: const ValueKey('onboarding-track'),
-          label: 'Track my cycle / health',
+          label: 'Track my cycle',
           big: true,
           onPressed: () => n.go(OnboardingStep.lifeStage),
         ),
         const SizedBox(height: 10),
         PillButton(
-          key: const ValueKey('onboarding-partner'),
-          label: "I'm a partner (enter invite code)",
+          key: const ValueKey('onboarding-sample'),
+          label: 'Look around with sample data',
           kind: PillKind.line,
           big: true,
-          onPressed: () => n.choosePartner(true),
+          onPressed: ref.read(sessionProvider.notifier).openSample,
         ),
       ]);
 
@@ -213,5 +233,51 @@ class OnboardingScreen extends ConsumerWidget {
         ),
       ],
     );
+  }
+}
+
+/// The product on the first screen: the same cycle ribbon Today uses, on a made-up cycle, with
+/// the marker walking to "today" once. The dates match what the sample shows for the same day.
+class _Preview extends ConsumerWidget {
+  const _Preview();
+
+  static const int _day = 13, _length = 33;
+  static const _segments = [
+    RibbonSegment(RibbonKind.period, 1, 4),
+    RibbonSegment(RibbonKind.fertile, 8, 21),
+    RibbonSegment(RibbonKind.expected, 27, 33),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.laine;
+    final start = ref.watch(todayProvider) - (_day - 1);
+    String range(int from, int to) => fmtRange(start + from - 1, start + to - 1);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // Laine looks over the top edge of the panel.
+      const Align(
+        alignment: Alignment.centerRight,
+        child: Padding(
+          padding: EdgeInsets.only(right: 12),
+          child: LaineCompanion(key: ValueKey('onboarding-companion'), mood: CompanionMood.happy, size: 88, greet: true),
+        ),
+      ),
+      LaineCard(
+        key: const ValueKey('onboarding-preview'),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Example · Cycle day $_day', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.sageInk)),
+          const SizedBox(height: 4),
+          Text('Next period around ${fmtDay(start + 29)}',
+              style: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: c.ink)),
+          const SizedBox(height: 14),
+          const CycleRibbon(length: _length, segments: _segments, day: _day, intro: true),
+          const SizedBox(height: 10),
+          Wrap(spacing: 16, runSpacing: 6, children: [
+            RibbonKey(kind: RibbonKind.fertile, text: 'Fertile ${range(8, 21)}'),
+            RibbonKey(kind: RibbonKind.expected, text: 'Expected ${range(27, 33)}'),
+          ]),
+        ]),
+      ),
+    ]);
   }
 }

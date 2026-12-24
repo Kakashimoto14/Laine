@@ -94,7 +94,7 @@ class YouTab extends ConsumerWidget {
           icon: Icons.shield_outlined,
           tone: Tone.sage,
           title: _sectionTitle(YouSection.privacy),
-          sub: real ? 'PIN, fingerprint, decoy space, disguise' : 'PIN and disguise',
+          sub: real || session.sample ? 'PIN, fingerprint, decoy space, disguise' : 'PIN and disguise',
           onTap: () => openYouSection(context, YouSection.privacy),
         ),
         LinkRow(
@@ -220,13 +220,17 @@ class YouSectionScreen extends ConsumerWidget {
                 if (real) const _RemindersCard(),
                 if (!real)
                   LaineCard(
-                    child: Text('No partner link or reminders yet.', style: TextStyle(fontSize: 15, color: c.mute)),
+                    child: Text(
+                        session.sample
+                            ? 'Partner Mode shares only what she picks, end-to-end encrypted. It and reminders turn on once you set up your own space.'
+                            : 'No partner link or reminders yet.',
+                        style: TextStyle(fontSize: 15, color: c.mute)),
                   ),
               ],
             YouSection.privacy => <Widget>[
-                _DiscretionCard(real: real),
+                if (session.sample) const _SamplePrivacyCard() else _DiscretionCard(real: real),
                 const _PrivacyMonitor(),
-                LaineCard(
+                if (!session.sample) LaineCard(
                   child: SizedBox(
                     width: double.infinity,
                     child: PillButton(
@@ -282,6 +286,43 @@ class YouSectionScreen extends ConsumerWidget {
           for (final w in children) ...[w, const SizedBox(height: 12)],
         ],
       ),
+    );
+  }
+}
+
+/// Shown instead of the real switches while looking around: there is no PIN or vault to change yet.
+class _SamplePrivacyCard extends StatelessWidget {
+  const _SamplePrivacyCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    return LaineCard(
+      key: const ValueKey('sample-privacy'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const CardTitle('In your own space'),
+        for (final (icon, title, sub) in const [
+          (Icons.password_outlined, 'PIN, fingerprint or face', 'Locks by itself when you leave the app.'),
+          (Icons.vpn_key_outlined, 'Decoy PIN', 'Opens a separate, empty space.'),
+          (Icons.sticky_note_2_outlined, 'Disguise', 'Shows as “Notes” on the home screen.'),
+          (Icons.save_alt, 'Encrypted backup', 'A file you keep, opened with 12 words.'),
+        ])
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: MergeSemantics(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(icon, size: 22, color: c.sageInk),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
+                    Text(sub, style: TextStyle(fontSize: 14, height: 1.4, color: c.mute)),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+      ]),
     );
   }
 }
@@ -869,6 +910,7 @@ class _PrivacyMonitor extends ConsumerWidget {
     final status = ref.watch(privacyStatusProvider).value;
     final perms = status?.permissions;
     final cipher = status?.cipher;
+    final sample = ref.watch(sessionProvider.select((s) => s.sample));
     final linked = ref.watch(partnerOwnerProvider.select((p) => p.linked)) &&
         ref.watch(sessionProvider.select((s) => s.kind)) == VaultKind.real;
     final rows = <(String, String)>[
@@ -882,7 +924,7 @@ class _PrivacyMonitor extends ConsumerWidget {
                 ? 'GitHub Releases updater + encrypted partner relay'
                 : 'GitHub Releases updater only'
       ),
-      ('Encrypted database', status == null ? 'Checking…' : (cipher == null ? 'Unavailable' : 'On · $cipher')),
+      if (sample) ('Sample entries', 'In memory only') else ('Encrypted database', status == null ? 'Checking…' : (cipher == null ? 'Unavailable' : 'On · $cipher')),
       ('Trackers, ads or analytics', 'None'),
       ('Cloud backup of app data', 'Off'),
     ];
@@ -904,7 +946,10 @@ class _PrivacyMonitor extends ConsumerWidget {
           ),
         const SizedBox(height: 6),
         Text(
-          linked
+          sample
+              ? 'These sample entries are never written to the phone. Your own entries will live in an encrypted database here, '
+                  'with the key in the Android Keystore. No account, no tracking.'
+              : linked
               ? 'Your entries live in an encrypted database on this phone. Partner sync sends only what you chose to share, '
                   'encrypted on this phone with a key the relay never sees. The updater talks only to GitHub Releases. No tracking.'
               : 'Your entries live in an encrypted SQLite database on this phone, with the key in the Android Keystore. '

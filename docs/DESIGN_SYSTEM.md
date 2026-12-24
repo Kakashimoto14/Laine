@@ -1,6 +1,6 @@
 # Laine design system
 
-Version 0.11.0. The rules here are the ones the app follows today. Those marked **(gate)** fail the build when broken.
+Version 0.12.0. The rules here are the ones the app follows today. Those marked **(gate)** fail the build when broken.
 
 ## What the design is for
 Laine should feel calm, private and dependable. Each screen answers one question first, offers one main action, and says plainly what is an estimate.
@@ -31,6 +31,9 @@ Tokens live in `lib/theme/laine_theme.dart` (`LaineColors.dawn`, `LaineColors.du
 ## The cycle ribbon
 `lib/ui/cycle_ribbon.dart` is the one picture of a cycle: solid bar for logged period, slim bar for likely fertile days, dashed outline for the expected period, and a dot for the selected day. The words next to it always say the same thing with dates.
 
+## Sample data
+"Look around with sample data" on the welcome screen opens the real app on generated entries, held in memory only. The peach bar stays on every tab, so made-up entries are never mistaken for real ones, and it holds the way out. Anything that needs the real vault says so instead of showing a dead switch.
+
 ## Type
 Figtree, bundled in `assets/fonts` (SIL Open Font License), so text looks the same offline. The peso sign falls back to the phone's font.
 
@@ -55,7 +58,7 @@ Semantics(
 Without `onTap`, screen readers announce a button that Switch Access and Voice Access cannot press. Up to v0.8.0 this affected all 35 custom buttons. The gate opens every main screen and sheet and rejects it.
 
 ## Motion
-180 to 260 ms, used only for feedback or continuity. `context.motion()` returns zero when the system asks for reduced motion.
+180 to 260 ms, used only for feedback or continuity, such as the ribbon's marker sliding to the day she picked. The one exception is the welcome screen, where the marker walks to the example day once in 1.1 seconds. `context.motion()` returns zero when the system asks for reduced motion.
 
 ## Still needs people
 Automated checks cannot confirm these: a TalkBack pass on a phone, usability sessions (target: 90% task success, SUS 80), and review of the Filipino copy.

@@ -2,6 +2,11 @@
 
 The in-app updater shows the section for the version being installed (one line per item).
 
+## v0.12.0
+- New here? Look around the whole app with sample data first. No PIN needed, and nothing is saved.
+- A new welcome screen that shows what Laine does.
+- The "you are here" mark now glides along your cycle when you pick another day.
+
 ## v0.11.0
 - A new look on every page: bigger titles, clearer text, less clutter.
 - Today shows your whole cycle on one bar: period, fertile days, and when to expect the next one.
