@@ -55,10 +55,14 @@ class CheckInInput {
     this.history = const {},
     this.starts = const [],
     this.flags = const [],
+    this.method = HormonalMethod.pill,
   });
   final DayLog log;
   final IntimacyEntry? intimacy;
   final LifeMode mode;
+
+  /// Only used in [LifeMode.pill].
+  final HormonalMethod method;
   final PhaseInfo? phase;
   final int? pregnancyWeek;
 
@@ -143,8 +147,11 @@ String _why(CheckInInput i, Set<String> sym, bool bleeding, bool prolonged, bool
   if (i.mode == LifeMode.postpartum) {
     return 'Your body is healing after birth while hormones settle and sleep is short. Tiredness and big feelings are common, and both deserve care.';
   }
+  if (i.mode == LifeMode.pill && !i.method.monthlyBleed) {
+    return bleeding ? methodBleeding(i.method) : 'On ${i.method.phrase}, symptoms are less tied to cycle days. Logging helps you and your doctor see what changes and when.';
+  }
   if (i.mode == LifeMode.pill) {
-    return 'On the pill, hormone levels stay steady, so symptoms are less tied to cycle days. ${l.pill == 'missed' ? 'A missed pill can bring spotting and lowers protection for a while.' : 'Logging helps you see whether anything follows your pack schedule.'}';
+    return 'On ${i.method.phrase}, hormone levels stay steady, so symptoms are less tied to cycle days. ${l.pill == 'missed' ? 'A missed pill can bring spotting and lowers protection for a while.' : 'Logging helps you see whether anything follows your ${i.method.cycleName.toLowerCase()}.'}';
   }
   if (bleeding && (i.phase?.bleedDay ?? 1) <= 2 && (sym.intersection(_comfortSymptoms).isNotEmpty || l.pain > 0)) {
     return 'On the first days of your period, prostaglandins make your uterus squeeze to shed its lining. That is what causes ${_join(sym.intersection(_comfortSymptoms).take(2).isEmpty ? ['cramps'] : sym.intersection(_comfortSymptoms).take(2))}, and lower hormones can sap energy.';

@@ -19,6 +19,7 @@ import '../engine/predictor.dart';
 import '../engine/reminders.dart';
 import '../engine/report.dart';
 import '../engine/rules.dart';
+import '../engine/track_record.dart';
 import '../partner/partner_crypto.dart' show PartnerRoom;
 import '../ui/native.dart' as native;
 import 'onboarding_state.dart' show onboardingProvider;
@@ -706,11 +707,29 @@ class SessionNotifier extends Notifier<SessionState> {
       (r) => r.setLifeStage(
         mode,
         lmpDay: mode == LifeMode.pregnant && snap?.lmpDay == null ? (snap?.starts.lastOrNull ?? today - 70) : null,
-        packStart: mode == LifeMode.pill && snap?.packStart == null ? (snap?.starts.lastOrNull ?? today) : null,
+        packStart: mode == LifeMode.pill && (snap?.method.monthlyBleed ?? true) && snap?.packStart == null ? (snap?.starts.lastOrNull ?? today) : null,
       ),
       toast: 'Life stage updated',
     );
   }
+
+  /// Switching method starts a new round today, except the shot, whose date she enters.
+  Future<void> setHormonalMethod(HormonalMethod method) {
+    final snap = state.snapshot;
+    if (snap == null || method == snap.method) return Future.value();
+    final keep = method.monthlyBleed && snap.method.monthlyBleed;
+    final since = keep ? snap.packStart : (method.monthlyBleed ? ref.read(todayProvider) : null);
+    return _mutate((r) => r.setHormonalMethod(method, since), toast: '${method.label} saved');
+  }
+
+  /// First day of the pack, patch or ring, or the day of the last shot.
+  Future<void> setMethodDay(int day) {
+    final snap = state.snapshot;
+    if (snap == null) return Future.value();
+    return _mutate((r) => r.setHormonalMethod(snap.method, day), toast: 'Date saved');
+  }
+
+  Future<void> setKicks(int day, int count) => _mutate((r) => r.setKicks(day, count));
 
   Future<void> setDusk(bool dusk) {
     state = state.copyWith(dusk: dusk);
@@ -779,13 +798,17 @@ class TodayModel {
       mode: s.mode,
       conditions: s.conditions,
       confirmedGaps: s.confirmedGaps,
+      method: s.method,
       packStart: s.packStart,
       bbt: s.bbt,
       lhPositiveDays: s.lhPositive,
       eggWhiteDays: s.eggWhite,
     ));
     final skipped = p.skipped.map((g) => g.key).toSet();
-    final lens = gapsFrom(s.starts).gaps.where((g) => !skipped.contains(g.key)).map((g) => g.len).toList();
+    final lens = [
+      for (final g in gapsFrom(s.starts).gaps)
+        if (!skipped.contains(g.key) && (g.len >= shortestCycle || s.confirmedGaps.contains(g.key))) g.len,
+    ];
     // Compute months since last period prior to any recent (<=30d) bleed so postmenopausal
     // bleeding (12+ months without a period followed by a new bleed) triggers the pmb alert.
     final priorStarts = s.starts.where((d) => today - d > 30).toList();
@@ -811,6 +834,14 @@ class TodayModel {
   final List<Flag> flags;
   final List<int> cycleLengths;
   final PmddSummary pmdd;
+
+  /// How close past predictions were, replayed from what was logged at the time.
+  late final TrackRecord record = trackRecord(
+    starts: snapshot.starts,
+    mode: snapshot.mode,
+    conditions: snapshot.conditions,
+    confirmedGaps: snapshot.confirmedGaps,
+  );
 
   /// The doctor report's "Things to ask about" (includes the PMDD bullet when notable).
   List<String> get doctorAsks => report.asks;

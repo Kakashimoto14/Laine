@@ -1,6 +1,6 @@
 # Laine health library: OB-GYN review packet
 
-Generated from library version 7 by `tool/review_packet.py`. Articles awaiting clinical review: **49 of 49**.
+Generated from library version 8 by `tool/review_packet.py`. Articles awaiting clinical review: **57 of 57**.
 
 **Nothing in this packet has been clinically reviewed.** Sources were linked and each claim was compared with the linked page by the developer, who is not a clinician. Filipino text is a draft by a non-clinician and needs a native-speaking clinician.
 
@@ -121,6 +121,33 @@ Cycles are called irregular when they vary by more than 7 to 9 days or fall outs
 **Sources:**
 - FIGO, *AUB System 1: normal cycle limits (Munro et al., 2018)* <https://pubmed.ncbi.nlm.nih.gov/30198563/>
 - NHS, *Irregular periods* <https://www.nhs.uk/conditions/irregular-periods/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `breast`: Checking your breasts
+
+**Answer:** Look at and feel your breasts and armpits about once a month, so you know what is normal for you. See a doctor about any new lump or change.
+
+- Check at a similar time in each cycle, because breasts change through the month.
+- Look for lumps, dimpled or red skin, a new shape, discharge, or a nipple turning in.
+- Most changes are not cancer.
+
+<details><summary>Full text</summary>
+
+Look at and feel your breasts and armpits about once a month, so you know what is normal for you. See a doctor about any new lump or change. Check at a similar time in each cycle, because breasts change through the month. Look for lumps, dimpled or red skin, a new shape, discharge, or a nipple turning in. Most changes are not cancer.
+
+</details>
+
+**Filipino draft (draft):** *Pagsuri ng iyong suso*. Tingnan at kapain ang suso at kilikili mga isang beses kada buwan, para alam mo kung ano ang normal sa iyo. Magpatingin kung may bagong bukol o pagbabago.
+
+- Nag-iiba ang pakiramdam ng suso sa bawat bahagi ng cycle, kaya magsuri sa parehong panahon bawat buwan.
+- Hanapin ang bukol, balat na may lubog o namumula, pagbabago sa laki o hugis, lumalabas sa utong, o utong na lumulubog.
+- Karamihan ng pagbabago ay hindi cancer, pero dapat itong suriin ng doktor.
+
+**Sources:**
+- NHS, *How to check your breasts or chest* <https://www.nhs.uk/tests-and-treatments/how-to-check-your-breasts-or-chest/>
+
+**Reviewer question:** Suggests looking and feeling about once a month (NHS). Please confirm this matches local advice.
 
 Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
 
@@ -357,6 +384,31 @@ Bright red, dark red and brown blood are all normal; brown is simply older blood
 **Sources:**
 - Cleveland Clinic, *What does the color of your period mean?* <https://health.clevelandclinic.org/what-does-the-color-of-your-period-mean>
 - NHS, *Vaginal discharge* <https://www.nhs.uk/conditions/vaginal-discharge/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `noperiod`: No period for months
+
+**Answer:** If you have missed 3 periods in a row, see a doctor. If you could be pregnant, take a test first.
+
+- Stress, weight loss, hard exercise, PMOS (PCOS), thyroid problems, some birth control and breastfeeding can stop periods.
+- See a doctor if periods have not started by age 15.
+- Go sooner with weight changes, tiredness or new facial hair.
+
+<details><summary>Full text</summary>
+
+If you have missed 3 periods in a row, see a doctor. If you could be pregnant, take a test first. Stress, weight loss, hard exercise, PMOS (PCOS), thyroid problems, some birth control and breastfeeding can stop periods. See a doctor if periods have not started by age 15. Go sooner with weight changes, tiredness or new facial hair.
+
+</details>
+
+**Filipino draft (draft):** *Ilang buwan nang walang regla*. Kung 3 sunod-sunod na regla na ang hindi dumating, magpatingin sa doktor. Mag-pregnancy test muna kung may posibilidad na buntis ka.
+
+- Puwedeng huminto ang regla dahil sa stress, biglang pagpayat, sobrang ehersisyo, PMOS (PCOS), problema sa thyroid, ilang birth control at pagpapasuso.
+- Magpatingin kung 15 taong gulang na at wala pang unang regla.
+- Magpatingin nang mas maaga kung may pagbabago rin sa timbang, pagkapagod o bagong buhok sa mukha.
+
+**Sources:**
+- NHS, *Missed or late periods* <https://www.nhs.uk/symptoms/missed-or-late-periods/>
 
 Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
 
@@ -731,6 +783,87 @@ Condoms prevent both pregnancy and most STIs when used every time from start to 
 
 Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
 
+## `iud`: Periods with an IUD
+
+**Answer:** With a hormonal IUD, spotting is common for the first 3 to 6 months. After that, periods often get lighter or stop.
+
+- A copper IUD has no hormones. Cycles continue, but periods can be heavier, longer or more painful at first.
+- See a doctor if heavy or irregular bleeding lasts over 6 months.
+- Get checked for strong belly pain, fever, or threads you cannot feel.
+
+<details><summary>Full text</summary>
+
+With a hormonal IUD, spotting is common for the first 3 to 6 months. After that, periods often get lighter or stop. A copper IUD has no hormones. Cycles continue, but periods can be heavier, longer or more painful at first. See a doctor if heavy or irregular bleeding lasts over 6 months. Get checked for strong belly pain, fever, or threads you cannot feel.
+
+</details>
+
+**Filipino draft (draft):** *Regla habang may IUD*. Sa hormonal IUD, karaniwan ang spotting o hindi regular na pagdurugo sa unang 3 hanggang 6 na buwan. Pagkatapos, madalas na humihina o humihinto ang regla.
+
+- Walang hormone ang copper IUD kaya tuloy ang cycle, pero puwedeng mas malakas, mas mahaba o mas masakit ang regla, lalo na sa mga unang buwan.
+- Magpatingin kung lampas 6 na buwan na ang hindi regular o malakas na pagdurugo.
+- Magpatingin agad kung may matinding sakit sa puson, lagnat, mabahong discharge, o hindi mo makapa ang tali.
+
+**Sources:**
+- NHS, *Side effects and risks of an IUS or hormonal coil* <https://www.nhs.uk/contraception/methods-of-contraception/ius-hormonal-coil/side-effects-and-risks/>
+- NHS, *Side effects of an IUD or copper coil* <https://www.nhs.uk/contraception/methods-of-contraception/iud-coil/side-effects/>
+- CDC, *U.S. Selected Practice Recommendations: intrauterine contraception (2024)* <https://www.cdc.gov/contraception/hcp/usspr/intrauterine-contraception.html>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `implant`: Bleeding with an implant
+
+**Answer:** With an implant, bleeding can become lighter, heavier, longer, irregular or stop. This is very common and usually not a concern.
+
+- The pattern can keep changing, so one odd month does not mean it failed.
+- Ask your clinic if the bleeding bothers you. There are ways to help.
+- Get checked if the arm is swollen and painful, or if you think the implant has moved.
+
+<details><summary>Full text</summary>
+
+With an implant, bleeding can become lighter, heavier, longer, irregular or stop. This is very common and usually not a concern. The pattern can keep changing, so one odd month does not mean it failed. Ask your clinic if the bleeding bothers you. There are ways to help. Get checked if the arm is swollen and painful, or if you think the implant has moved.
+
+</details>
+
+**Filipino draft (draft):** *Pagdurugo habang may implant*. Sa implant, puwedeng humina, lumakas, humaba, maging hindi regular o huminto ang pagdurugo. Karaniwan ito at kadalasang hindi dapat ikabahala.
+
+- Puwedeng magbago-bago ang pattern, kaya hindi ibig sabihin ng isang kakaibang buwan na pumalya ito.
+- Magtanong sa clinic kung nakakaabala ang pagdurugo. May mga paraan para makatulong.
+- Magpatingin kung namamaga at masakit ang braso, o kung sa tingin mo ay gumalaw ang implant.
+
+**Sources:**
+- NHS, *Side effects and risks of the contraceptive implant* <https://www.nhs.uk/contraception/methods-of-contraception/contraceptive-implant/side-effects-and-risks/>
+- CDC, *U.S. Selected Practice Recommendations for Contraceptive Use (2024)* <https://www.cdc.gov/mmwr/volumes/73/rr/rr7303a1.htm>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `shot`: The birth control shot
+
+**Answer:** The DMPA shot is repeated every 3 months, or 13 weeks. Spotting is common, and after a year of shots many people have no periods.
+
+- It can be up to 2 weeks late, 15 weeks after the last one, without extra protection.
+- Later than that, use condoms until your clinic says you are covered.
+- Tell your clinic if bleeding is heavy or long.
+
+<details><summary>Full text</summary>
+
+The DMPA shot is repeated every 3 months, or 13 weeks. Spotting is common, and after a year of shots many people have no periods. It can be up to 2 weeks late, 15 weeks after the last one, without extra protection. Later than that, use condoms until your clinic says you are covered. Tell your clinic if bleeding is heavy or long.
+
+</details>
+
+**Filipino draft (draft):** *Ang birth control na injectable*. Inuulit ang DMPA injection tuwing 3 buwan, o 13 linggo. Karaniwan ang spotting, at marami ang wala nang regla pagkatapos ng isang taon.
+
+- Puwede itong ibigay hanggang 2 linggong huli, 15 linggo mula sa huling turok, nang walang dagdag na proteksiyon.
+- Kung mas huli pa roon, gumamit ng condom hanggang sabihin ng clinic na protektado ka na ulit.
+- Sabihin sa clinic kung malakas o matagal ang pagdurugo.
+
+**Sources:**
+- CDC, *U.S. Selected Practice Recommendations: injectables (2024)* <https://www.cdc.gov/contraception/hcp/usspr/injectables.html>
+- NHS, *Side effects and risks of the contraceptive injection* <https://www.nhs.uk/contraception/methods-of-contraception/contraceptive-injection/side-effects-and-risks/>
+
+**Reviewer question:** Uses the CDC limit of 2 weeks late (15 weeks) for a repeat DMPA shot, which is stricter than the WHO 4 weeks. The Today screen uses the same dates. Please confirm which one Philippine clinics follow.
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
 ## `discharge`: What discharge is normal?
 
 **Answer:** Normal discharge changes through your cycle: sticky or creamy after a period, clear and stretchy near ovulation, then thicker. Itching, a bad smell or green, grey or yellow color is not normal.
@@ -832,6 +965,58 @@ Burning when you pee, needing to go often or cloudy urine can mean a urinary tra
 
 **Sources:**
 - NHS, *Urinary tract infections (UTIs)* <https://www.nhs.uk/conditions/urinary-tract-infections-utis/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `bv`: Fishy smell and thin discharge
+
+**Answer:** Thin, greyish discharge with a strong fishy smell can be bacterial vaginosis. It is common, and a doctor or clinic treats it with antibiotics.
+
+- It usually does not itch, and many people have no symptoms.
+- Wash with water and plain soap only. Skip douches and perfumed washes.
+- If you are pregnant, tell your doctor or midwife about any change in discharge.
+
+<details><summary>Full text</summary>
+
+Thin, greyish discharge with a strong fishy smell can be bacterial vaginosis. It is common, and a doctor or clinic treats it with antibiotics. It usually does not itch, and many people have no symptoms. Wash with water and plain soap only. Skip douches and perfumed washes. If you are pregnant, tell your doctor or midwife about any change in discharge.
+
+</details>
+
+**Filipino draft (draft):** *Malansang amoy at malabnaw na discharge*. Ang malabnaw at kulay-abong discharge na may malakas na malansang amoy, madalas pagkatapos ng sex, ay puwedeng bacterial vaginosis. Karaniwan ito at ginagamot ng antibiotic mula sa doktor o clinic.
+
+- Kadalasang hindi ito makati o mahapdi, at marami ang walang sintomas.
+- Tubig at simpleng sabon lang ang gamitin. Iwasan ang douche, mabangong panghugas at vaginal deodorant.
+- Kung buntis ka, sabihin sa doktor o midwife ang anumang pagbabago sa discharge.
+
+**Sources:**
+- NHS, *Bacterial vaginosis* <https://www.nhs.uk/conditions/bacterial-vaginosis/>
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `hpv`: HPV and cervical screening
+
+**Answer:** Almost all cervical cancer starts with a long-lasting HPV infection. The vaccine and screening prevent most of it, and found early it can be cured.
+
+- WHO recommends the vaccine for girls aged 9 to 14.
+- WHO recommends screening from age 30, every 5 to 10 years, or from 25 with HIV.
+- See a doctor for bleeding after sex or after menopause.
+
+<details><summary>Full text</summary>
+
+Almost all cervical cancer starts with a long-lasting HPV infection. The vaccine and screening prevent most of it, and found early it can be cured. WHO recommends the vaccine for girls aged 9 to 14. WHO recommends screening from age 30, every 5 to 10 years, or from 25 with HIV. See a doctor for bleeding after sex or after menopause.
+
+</details>
+
+**Filipino draft (draft):** *HPV at cervical screening*. Halos lahat ng cervical cancer ay nagsisimula sa matagal na HPV infection. Napipigilan ng bakuna at regular na screening ang karamihan nito, at nagagamot ito kapag maagang nakita.
+
+- Inirerekomenda ng WHO ang HPV vaccine sa mga batang babae na 9 hanggang 14, bago magsimulang makipagtalik.
+- Inirerekomenda ng WHO ang screening mula edad 30, tuwing 5 hanggang 10 taon, o mula 25 kung may HIV.
+- Magpatingin kung may pagdurugo pagkatapos ng sex, sa pagitan ng regla o pagkatapos ng menopause.
+
+**Sources:**
+- WHO, *Cervical cancer* <https://www.who.int/news-room/fact-sheets/detail/cervical-cancer>
+
+**Reviewer question:** Gives the WHO vaccine and screening ages. Please confirm what the DOH programme offers now.
 
 Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
 
@@ -1260,6 +1445,31 @@ Menopause is 12 months in a row without a period, usually between ages 45 and 55
 - nidirect (NI Government), *Period problems: menopause usually 45 to 55* <https://www.nidirect.gov.uk/conditions/period-problems>
 
 **Reviewer question:** Gives 45 to 55 as the usual age range and says any bleeding after menopause needs a doctor. Please confirm.
+
+Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
+
+## `hotflash`: Easing hot flashes
+
+**Answer:** Light clothing, a cool bedroom, a fan and a cool shower can ease hot flashes. Spicy food, caffeine, hot drinks, smoking and alcohol can set them off.
+
+- Regular exercise and less stress may help too.
+- A talking therapy called CBT can help with hot flashes, sleep and low mood.
+- A doctor can explain treatments such as hormone therapy. Ask before taking herbal products.
+
+<details><summary>Full text</summary>
+
+Light clothing, a cool bedroom, a fan and a cool shower can ease hot flashes. Spicy food, caffeine, hot drinks, smoking and alcohol can set them off. Regular exercise and less stress may help too. A talking therapy called CBT can help with hot flashes, sleep and low mood. A doctor can explain treatments such as hormone therapy. Ask before taking herbal products.
+
+</details>
+
+**Filipino draft (draft):** *Pampagaan sa hot flashes*. Nakakatulong sa hot flashes ang magaan na damit, malamig na kuwarto, bentilador at malamig na shower. Puwede itong ma-trigger ng maanghang na pagkain, caffeine, mainit na inumin, paninigarilyo at alak.
+
+- Puwede ring makatulong ang regular na ehersisyo, tamang timbang at mas kaunting stress.
+- Nakakatulong ang talking therapy na CBT sa hot flashes, tulog at mababang mood.
+- Maipapaliwanag ng doktor ang mga gamutan gaya ng hormone therapy. Magtanong muna bago uminom ng herbal.
+
+**Sources:**
+- NHS, *Things you can do to help menopause and perimenopause symptoms* <https://www.nhs.uk/conditions/menopause-and-perimenopause/things-you-can-do/>
 
 Decision: approved as is / approved with changes / rewrite needed. Initials and date: ________
 

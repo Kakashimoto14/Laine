@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../backup/backup_codec.dart';
 import '../data/vault_service.dart';
 import '../engine/copy.dart';
+import '../engine/dates.dart';
 import '../engine/models.dart';
 import '../engine/privacy_notice.dart';
 import '../engine/reminders.dart';
@@ -170,6 +171,7 @@ class YouSectionScreen extends ConsumerWidget {
                     ],
                   ]),
                 ),
+                if (snap.mode == LifeMode.pill) _MethodCard(method: snap.method, since: snap.packStart),
                 if (snap.mode == LifeMode.pregnant)
                   LaineCard(
                     key: const ValueKey('pregnancy-ending'),
@@ -849,6 +851,67 @@ class _UpdatesCard extends ConsumerWidget {
       ]),
     );
   }
+}
+
+/// Which hormonal method she is on. It decides whether Laine forecasts a bleed at all.
+class _MethodCard extends ConsumerWidget {
+  const _MethodCard({required this.method, required this.since});
+  final HormonalMethod method;
+  final int? since;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.laine;
+    final today = ref.watch(todayProvider);
+    final notifier = ref.read(sessionProvider.notifier);
+    final shot = method == HormonalMethod.shot;
+    return LaineCard(
+      key: const ValueKey('method-card'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const CardTitle('Your method', sub: 'Bleeding works differently on each one, so Laine only predicts it where it can.'),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final m in HormonalMethod.values)
+            LaineChip(key: ValueKey('method-${m.name}'), label: m.label, on: m == method, onTap: () => notifier.setHormonalMethod(m)),
+        ]),
+        if (method.monthlyBleed || shot) ...[
+          const SizedBox(height: 14),
+          Text(
+              since == null
+                  ? 'When was your last shot?'
+                  : '${shot ? 'Last shot' : '${method.cycleName} started'}: ${fmtDay(since!)}',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.ink)),
+          const SizedBox(height: 8),
+          PillButton(
+            key: const ValueKey('method-day'),
+            label: since == null ? 'Add the date' : 'Change the date',
+            icon: Icons.calendar_today_outlined,
+            kind: PillKind.line,
+            onPressed: () async {
+              final day = await showDatePicker(
+                context: context,
+                helpText: shot ? 'Day of your last shot' : 'First day of this ${method.cycleName.toLowerCase()}',
+                initialDate: _localDate(since == null || since! > today ? today : since!),
+                firstDate: _localDate(today - 400),
+                lastDate: _localDate(today),
+              );
+              if (day != null) await notifier.setMethodDay(dayOf(day));
+            },
+          ),
+        ],
+        const SizedBox(height: 14),
+        Text(methodNote(method), key: const ValueKey('method-note'), style: TextStyle(fontSize: 15, height: 1.45, color: c.ink)),
+        const SizedBox(height: 8),
+        Text('Copper IUD, condoms or natural methods do not change your hormones. Choose Cycle tracking for those.',
+            style: TextStyle(fontSize: 14, height: 1.4, color: c.mute)),
+      ]),
+    );
+  }
+}
+
+/// The picker works in local dates; engine days are plain calendar days.
+DateTime _localDate(int day) {
+  final d = dateOfDay(day);
+  return DateTime(d.year, d.month, d.day);
 }
 
 class _StageRow extends StatelessWidget {

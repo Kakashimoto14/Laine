@@ -29,7 +29,7 @@ lib/
   state/     Riverpod session and tab state
   theme/     LaineTheme tokens (Dawn and Dusk)
   ui/        Lock screen, 5-slot shell, Today, Calendar, Insights, You, logger and sheets
-assets/ask/  Bundled Ask Laine library: 49 articles (JSON, v7 draft pending OB-GYN review)
+assets/ask/  Bundled Ask Laine library: 57 articles (JSON, v8 draft pending OB-GYN review)
 assets/backup/ BIP-39 English word list for backup phrases
 test/        Engine, rules, vault, end-to-end flow and widget tests
 android/     Android app (com.laine.app): reminders, biometrics, launcher disguise, isolated updater

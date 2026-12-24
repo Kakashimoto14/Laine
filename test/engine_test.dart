@@ -46,14 +46,14 @@ void main() {
   final reg = run(startsFrom([28, 29, 27, 30, 28, 29]));
   final irr = run(startsFrom([24, 38, 29, 45, 26, 33]));
 
-  group('Prediction engine (prototype parity)', () {
+  group('Prediction engine', () {
     test('1. Regular history gives High or Medium confidence', () {
       expect([Confidence.high, Confidence.medium], contains(reg.confidence));
     });
 
-    test('1b. Regular history matches the JS engine exactly', () {
-      expect([reg.next!.lo - t, reg.next!.hi - t, reg.next!.mid - t], [21, 26, 24]);
-      expect([reg.fertile!.lo - t, reg.fertile!.hi - t], [2, 14]);
+    test('1b. Regular history gives the pinned window (recency-weighted since v0.14.0)', () {
+      expect([reg.next!.lo - t, reg.next!.hi - t, reg.next!.mid - t], [21, 27, 24]);
+      expect([reg.fertile!.lo - t, reg.fertile!.hi - t], [2, 15]);
       expect(reg.confidence, Confidence.high);
       expect(reg.typical, 29);
       expect(reg.n, 6);
@@ -61,7 +61,7 @@ void main() {
 
     test('2. Irregular history widens the interval', () {
       expect(width(irr.next!), greaterThan(width(reg.next!)));
-      expect([irr.next!.lo - t, irr.next!.hi - t, irr.next!.mid - t], [20, 35, 26]);
+      expect([irr.next!.lo - t, irr.next!.hi - t, irr.next!.mid - t], [19, 35, 26]);
       expect(irr.confidence, Confidence.low);
     });
 
@@ -93,7 +93,7 @@ void main() {
     test('7. Teen mode widens the range vs adult', () {
       final teen = run(startsFrom([28, 29, 27, 30, 28, 29]), mode: LifeMode.teen);
       expect(width(teen.next!), greaterThan(width(reg.next!)));
-      expect([teen.next!.lo - t, teen.next!.hi - t], [20, 28]);
+      expect([teen.next!.lo - t, teen.next!.hi - t], [20, 29]);
     });
 
     test('8. Teen mode shows no late alert', () {

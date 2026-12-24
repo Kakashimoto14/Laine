@@ -376,9 +376,37 @@ void main() {
       await tester.drag(find.byKey(const PageStorageKey('insights-scroll')), const Offset(0, -560));
       await tester.pumpAndSettle();
       await _shot(tester, '32_readme_insights_$t');
+      await tester.ensureVisible(find.byKey(const ValueKey('track-record')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '38_track_record_$t');
       await tester.tap(find.byKey(const ValueKey('nav-calendar')));
       await tester.pumpAndSettle();
       await _shot(tester, '33_readme_calendar_$t');
+    });
+
+    testWidgets('birth control $t', (tester) async {
+      _size(tester);
+      final r = regularSnapshot();
+      final snap = VaultSnapshot(mode: LifeMode.pill, method: HormonalMethod.shot, packStart: today - 44, starts: r.starts, logs: r.logs);
+      await tester.pumpWidget(_app(snap, dusk: dusk));
+      await tester.pumpAndSettle();
+      await _shot(tester, '34_shot_today_$t');
+      await tester.pumpWidget(const SizedBox());
+      _size(tester, height: 1700);
+      await tester.pumpWidget(_app(snap, dusk: dusk, home: const YouSectionScreen(section: YouSection.health)));
+      await tester.pumpAndSettle();
+      await _shot(tester, '35_methods_$t');
+      await tester.tap(find.byKey(const ValueKey('method-day')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '36_method_date_$t');
+    });
+
+    testWidgets('kick counter $t', (tester) async {
+      _size(tester, height: 2000);
+      final snap = VaultSnapshot(mode: LifeMode.pregnant, lmpDay: today - 210, kicks: {today: 6, today - 1: 11, today - 2: 12, today - 4: 10});
+      await tester.pumpWidget(_app(snap, dusk: dusk));
+      await tester.pumpAndSettle();
+      await _shot(tester, '37_kicks_$t');
     });
 
     testWidgets('partner view $t', (tester) async {
@@ -410,7 +438,7 @@ void main() {
         sizeBytes: 38 * 1048576,
         notes: 'A Filipino version of every screen. · Faster start on older phones.',
       );
-      const v = AppVersion('0.13.0', 100);
+      const v = AppVersion('0.14.0', 100);
       final states = [
         UpdateState(status: UpdateStatus.available, version: v, manifest: m),
         UpdateState(status: UpdateStatus.downloading, version: v, manifest: m, received: 16 * 1048576),

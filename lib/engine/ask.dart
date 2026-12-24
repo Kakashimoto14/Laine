@@ -214,6 +214,11 @@ const Map<String, String> taglishPhrases = {
   'plan b': 'emergency contraception ec',
   'morning after': 'emergency contraception ec',
   'hot flash': 'hot flashes',
+  'bukol sa suso': 'breast lump',
+  'walang regla': 'amenorrhea missed months',
+  'no period for': 'amenorrhea missed months',
+  'missed 3 periods': 'amenorrhea missed months',
+  'missed three periods': 'amenorrhea missed months',
   // Everyday English phrases whose meaning is more than their words.
   'skipped my period': 'late',
   'missed my period': 'late',

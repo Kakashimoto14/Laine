@@ -14,6 +14,9 @@ lib = json.loads((ROOT / 'assets/ask/library.json').read_text(encoding='utf-8'))
 
 # Specific points we want a clinician to rule on. Plain questions, not conclusions.
 FLAGS = {
+    'shot': 'Uses the CDC limit of 2 weeks late (15 weeks) for a repeat DMPA shot, which is stricter than the WHO 4 weeks. The Today screen uses the same dates. Please confirm which one Philippine clinics follow.',
+    'hpv': 'Gives the WHO vaccine and screening ages. Please confirm what the DOH programme offers now.',
+    'breast': 'Suggests looking and feeling about once a month (NHS). Please confirm this matches local advice.',
     'heavy': 'Thresholds use "a clot bigger than a ₱5 coin" (about 25 mm) as a local stand-in for the NHS "10p coin". Is that the right size to tell Filipino readers?',
     'anemia': 'Names malunggay, monggo and liver as iron-rich foods. Liver is high in vitamin A, which is advised against in pregnancy. Should liver stay, with a pregnancy caution, or be replaced?',
     'ec': 'Says dedicated emergency pills are not registered in the Philippines and points to a doctor, midwife or clinic, or a copper IUD. Please confirm the registration status is still true in 2026 and the advice is safe.',

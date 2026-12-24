@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "status": "Sources linked and claim-checked · Pending OB-GYN review",
   "guardrail": "Laine does not diagnose.",
   "language": "en-PH",
@@ -158,6 +158,38 @@
           "Patuloy na i-log ang unang araw ng regla.",
           "Mag-pregnancy test kung may posibilidad na buntis.",
           "Magpatingin kung paulit-ulit itong nangyayari."
+        ],
+        "status": "draft"
+      }
+    },
+    {
+      "id": "breast",
+      "branch": "Cycle basics",
+      "title": "Checking your breasts",
+      "tags": "breast lump check self-exam nipple bukol suso dede",
+      "body": "Look at and feel your breasts and armpits about once a month, so you know what is normal for you. See a doctor about any new lump or change. Check at a similar time in each cycle, because breasts change through the month. Look for lumps, dimpled or red skin, a new shape, discharge, or a nipple turning in. Most changes are not cancer.",
+      "answer": "Look at and feel your breasts and armpits about once a month, so you know what is normal for you. See a doctor about any new lump or change.",
+      "points": [
+        "Check at a similar time in each cycle, because breasts change through the month.",
+        "Look for lumps, dimpled or red skin, a new shape, discharge, or a nipple turning in.",
+        "Most changes are not cancer."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "How to check your breasts or chest",
+          "url": "https://www.nhs.uk/tests-and-treatments/how-to-check-your-breasts-or-chest/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Pagsuri ng iyong suso",
+        "answer": "Tingnan at kapain ang suso at kilikili mga isang beses kada buwan, para alam mo kung ano ang normal sa iyo. Magpatingin kung may bagong bukol o pagbabago.",
+        "points": [
+          "Nag-iiba ang pakiramdam ng suso sa bawat bahagi ng cycle, kaya magsuri sa parehong panahon bawat buwan.",
+          "Hanapin ang bukol, balat na may lubog o namumula, pagbabago sa laki o hugis, lumalabas sa utong, o utong na lumulubog.",
+          "Karamihan ng pagbabago ay hindi cancer, pero dapat itong suriin ng doktor."
         ],
         "status": "draft"
       }
@@ -481,6 +513,38 @@
           "Karaniwan ang pink o mahinang dugo sa simula o dulo ng regla.",
           "Magpatingin kung kulay abo o mabaho ang discharge.",
           "Kailangang magpatingin agad kung may lagnat at sakit."
+        ],
+        "status": "draft"
+      }
+    },
+    {
+      "id": "noperiod",
+      "branch": "Bleeding and flow",
+      "title": "No period for months",
+      "tags": "amenorrhea amenorrhoea missed three months stopped absent walang regla",
+      "body": "If you have missed 3 periods in a row, see a doctor. If you could be pregnant, take a test first. Stress, weight loss, hard exercise, PMOS (PCOS), thyroid problems, some birth control and breastfeeding can stop periods. See a doctor if periods have not started by age 15. Go sooner with weight changes, tiredness or new facial hair.",
+      "answer": "If you have missed 3 periods in a row, see a doctor. If you could be pregnant, take a test first.",
+      "points": [
+        "Stress, weight loss, hard exercise, PMOS (PCOS), thyroid problems, some birth control and breastfeeding can stop periods.",
+        "See a doctor if periods have not started by age 15.",
+        "Go sooner with weight changes, tiredness or new facial hair."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Missed or late periods",
+          "url": "https://www.nhs.uk/symptoms/missed-or-late-periods/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Ilang buwan nang walang regla",
+        "answer": "Kung 3 sunod-sunod na regla na ang hindi dumating, magpatingin sa doktor. Mag-pregnancy test muna kung may posibilidad na buntis ka.",
+        "points": [
+          "Puwedeng huminto ang regla dahil sa stress, biglang pagpayat, sobrang ehersisyo, PMOS (PCOS), problema sa thyroid, ilang birth control at pagpapasuso.",
+          "Magpatingin kung 15 taong gulang na at wala pang unang regla.",
+          "Magpatingin nang mas maaga kung may pagbabago rin sa timbang, pagkapagod o bagong buhok sa mukha."
         ],
         "status": "draft"
       }
@@ -999,6 +1063,122 @@
       }
     },
     {
+      "id": "iud",
+      "branch": "Contraception",
+      "title": "Periods with an IUD",
+      "tags": "iud coil hormonal copper mirena threads strings spotting t",
+      "body": "With a hormonal IUD, spotting is common for the first 3 to 6 months. After that, periods often get lighter or stop. A copper IUD has no hormones. Cycles continue, but periods can be heavier, longer or more painful at first. See a doctor if heavy or irregular bleeding lasts over 6 months. Get checked for strong belly pain, fever, or threads you cannot feel.",
+      "answer": "With a hormonal IUD, spotting is common for the first 3 to 6 months. After that, periods often get lighter or stop.",
+      "points": [
+        "A copper IUD has no hormones. Cycles continue, but periods can be heavier, longer or more painful at first.",
+        "See a doctor if heavy or irregular bleeding lasts over 6 months.",
+        "Get checked for strong belly pain, fever, or threads you cannot feel."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Side effects and risks of an IUS or hormonal coil",
+          "url": "https://www.nhs.uk/contraception/methods-of-contraception/ius-hormonal-coil/side-effects-and-risks/"
+        },
+        {
+          "org": "NHS",
+          "title": "Side effects of an IUD or copper coil",
+          "url": "https://www.nhs.uk/contraception/methods-of-contraception/iud-coil/side-effects/"
+        },
+        {
+          "org": "CDC",
+          "title": "U.S. Selected Practice Recommendations: intrauterine contraception (2024)",
+          "url": "https://www.cdc.gov/contraception/hcp/usspr/intrauterine-contraception.html"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Regla habang may IUD",
+        "answer": "Sa hormonal IUD, karaniwan ang spotting o hindi regular na pagdurugo sa unang 3 hanggang 6 na buwan. Pagkatapos, madalas na humihina o humihinto ang regla.",
+        "points": [
+          "Walang hormone ang copper IUD kaya tuloy ang cycle, pero puwedeng mas malakas, mas mahaba o mas masakit ang regla, lalo na sa mga unang buwan.",
+          "Magpatingin kung lampas 6 na buwan na ang hindi regular o malakas na pagdurugo.",
+          "Magpatingin agad kung may matinding sakit sa puson, lagnat, mabahong discharge, o hindi mo makapa ang tali."
+        ],
+        "status": "draft"
+      }
+    },
+    {
+      "id": "implant",
+      "branch": "Contraception",
+      "title": "Bleeding with an implant",
+      "tags": "implant rod arm nexplanon irregular spotting",
+      "body": "With an implant, bleeding can become lighter, heavier, longer, irregular or stop. This is very common and usually not a concern. The pattern can keep changing, so one odd month does not mean it failed. Ask your clinic if the bleeding bothers you. There are ways to help. Get checked if the arm is swollen and painful, or if you think the implant has moved.",
+      "answer": "With an implant, bleeding can become lighter, heavier, longer, irregular or stop. This is very common and usually not a concern.",
+      "points": [
+        "The pattern can keep changing, so one odd month does not mean it failed.",
+        "Ask your clinic if the bleeding bothers you. There are ways to help.",
+        "Get checked if the arm is swollen and painful, or if you think the implant has moved."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Side effects and risks of the contraceptive implant",
+          "url": "https://www.nhs.uk/contraception/methods-of-contraception/contraceptive-implant/side-effects-and-risks/"
+        },
+        {
+          "org": "CDC",
+          "title": "U.S. Selected Practice Recommendations for Contraceptive Use (2024)",
+          "url": "https://www.cdc.gov/mmwr/volumes/73/rr/rr7303a1.htm"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Pagdurugo habang may implant",
+        "answer": "Sa implant, puwedeng humina, lumakas, humaba, maging hindi regular o huminto ang pagdurugo. Karaniwan ito at kadalasang hindi dapat ikabahala.",
+        "points": [
+          "Puwedeng magbago-bago ang pattern, kaya hindi ibig sabihin ng isang kakaibang buwan na pumalya ito.",
+          "Magtanong sa clinic kung nakakaabala ang pagdurugo. May mga paraan para makatulong.",
+          "Magpatingin kung namamaga at masakit ang braso, o kung sa tingin mo ay gumalaw ang implant."
+        ],
+        "status": "draft"
+      }
+    },
+    {
+      "id": "shot",
+      "branch": "Contraception",
+      "title": "The birth control shot",
+      "tags": "injectable shot injection dmpa depo depo-provera trust late",
+      "body": "The DMPA shot is repeated every 3 months, or 13 weeks. Spotting is common, and after a year of shots many people have no periods. It can be up to 2 weeks late, 15 weeks after the last one, without extra protection. Later than that, use condoms until your clinic says you are covered. Tell your clinic if bleeding is heavy or long.",
+      "answer": "The DMPA shot is repeated every 3 months, or 13 weeks. Spotting is common, and after a year of shots many people have no periods.",
+      "points": [
+        "It can be up to 2 weeks late, 15 weeks after the last one, without extra protection.",
+        "Later than that, use condoms until your clinic says you are covered.",
+        "Tell your clinic if bleeding is heavy or long."
+      ],
+      "sources": [
+        {
+          "org": "CDC",
+          "title": "U.S. Selected Practice Recommendations: injectables (2024)",
+          "url": "https://www.cdc.gov/contraception/hcp/usspr/injectables.html"
+        },
+        {
+          "org": "NHS",
+          "title": "Side effects and risks of the contraceptive injection",
+          "url": "https://www.nhs.uk/contraception/methods-of-contraception/contraceptive-injection/side-effects-and-risks/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Ang birth control na injectable",
+        "answer": "Inuulit ang DMPA injection tuwing 3 buwan, o 13 linggo. Karaniwan ang spotting, at marami ang wala nang regla pagkatapos ng isang taon.",
+        "points": [
+          "Puwede itong ibigay hanggang 2 linggong huli, 15 linggo mula sa huling turok, nang walang dagdag na proteksiyon.",
+          "Kung mas huli pa roon, gumamit ng condom hanggang sabihin ng clinic na protektado ka na ulit.",
+          "Sabihin sa clinic kung malakas o matagal ang pagdurugo."
+        ],
+        "status": "draft"
+      }
+    },
+    {
       "id": "discharge",
       "branch": "STIs and vaginal health",
       "title": "What discharge is normal?",
@@ -1132,6 +1312,70 @@
           "Uminom ng maraming tubig.",
           "Umihi pagkatapos makipagtalik.",
           "Magpatingin agad kung may lagnat, sakit sa likod o dugo sa ihi."
+        ],
+        "status": "draft"
+      }
+    },
+    {
+      "id": "bv",
+      "branch": "STIs and vaginal health",
+      "title": "Fishy smell and thin discharge",
+      "tags": "bv bacterial vaginosis fishy smell odor amoy malansa",
+      "body": "Thin, greyish discharge with a strong fishy smell can be bacterial vaginosis. It is common, and a doctor or clinic treats it with antibiotics. It usually does not itch, and many people have no symptoms. Wash with water and plain soap only. Skip douches and perfumed washes. If you are pregnant, tell your doctor or midwife about any change in discharge.",
+      "answer": "Thin, greyish discharge with a strong fishy smell can be bacterial vaginosis. It is common, and a doctor or clinic treats it with antibiotics.",
+      "points": [
+        "It usually does not itch, and many people have no symptoms.",
+        "Wash with water and plain soap only. Skip douches and perfumed washes.",
+        "If you are pregnant, tell your doctor or midwife about any change in discharge."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Bacterial vaginosis",
+          "url": "https://www.nhs.uk/conditions/bacterial-vaginosis/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Malansang amoy at malabnaw na discharge",
+        "answer": "Ang malabnaw at kulay-abong discharge na may malakas na malansang amoy, madalas pagkatapos ng sex, ay puwedeng bacterial vaginosis. Karaniwan ito at ginagamot ng antibiotic mula sa doktor o clinic.",
+        "points": [
+          "Kadalasang hindi ito makati o mahapdi, at marami ang walang sintomas.",
+          "Tubig at simpleng sabon lang ang gamitin. Iwasan ang douche, mabangong panghugas at vaginal deodorant.",
+          "Kung buntis ka, sabihin sa doktor o midwife ang anumang pagbabago sa discharge."
+        ],
+        "status": "draft"
+      }
+    },
+    {
+      "id": "hpv",
+      "branch": "STIs and vaginal health",
+      "title": "HPV and cervical screening",
+      "tags": "hpv vaccine cervical cancer pap smear papsmear via screening bakuna",
+      "body": "Almost all cervical cancer starts with a long-lasting HPV infection. The vaccine and screening prevent most of it, and found early it can be cured. WHO recommends the vaccine for girls aged 9 to 14. WHO recommends screening from age 30, every 5 to 10 years, or from 25 with HIV. See a doctor for bleeding after sex or after menopause.",
+      "answer": "Almost all cervical cancer starts with a long-lasting HPV infection. The vaccine and screening prevent most of it, and found early it can be cured.",
+      "points": [
+        "WHO recommends the vaccine for girls aged 9 to 14.",
+        "WHO recommends screening from age 30, every 5 to 10 years, or from 25 with HIV.",
+        "See a doctor for bleeding after sex or after menopause."
+      ],
+      "sources": [
+        {
+          "org": "WHO",
+          "title": "Cervical cancer",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/cervical-cancer"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "HPV at cervical screening",
+        "answer": "Halos lahat ng cervical cancer ay nagsisimula sa matagal na HPV infection. Napipigilan ng bakuna at regular na screening ang karamihan nito, at nagagamot ito kapag maagang nakita.",
+        "points": [
+          "Inirerekomenda ng WHO ang HPV vaccine sa mga batang babae na 9 hanggang 14, bago magsimulang makipagtalik.",
+          "Inirerekomenda ng WHO ang screening mula edad 30, tuwing 5 hanggang 10 taon, o mula 25 kung may HIV.",
+          "Magpatingin kung may pagdurugo pagkatapos ng sex, sa pagitan ng regla o pagkatapos ng menopause."
         ],
         "status": "draft"
       }
@@ -1714,6 +1958,38 @@
           "Karamihan ng sanhi ay hindi malubha.",
           "Huwag hintaying huminto ito.",
           "Dalhin ang report mo sa appointment."
+        ],
+        "status": "draft"
+      }
+    },
+    {
+      "id": "hotflash",
+      "branch": "Perimenopause and menopause",
+      "title": "Easing hot flashes",
+      "tags": "hot flashes flushes night sweats mainit pawis init",
+      "body": "Light clothing, a cool bedroom, a fan and a cool shower can ease hot flashes. Spicy food, caffeine, hot drinks, smoking and alcohol can set them off. Regular exercise and less stress may help too. A talking therapy called CBT can help with hot flashes, sleep and low mood. A doctor can explain treatments such as hormone therapy. Ask before taking herbal products.",
+      "answer": "Light clothing, a cool bedroom, a fan and a cool shower can ease hot flashes. Spicy food, caffeine, hot drinks, smoking and alcohol can set them off.",
+      "points": [
+        "Regular exercise and less stress may help too.",
+        "A talking therapy called CBT can help with hot flashes, sleep and low mood.",
+        "A doctor can explain treatments such as hormone therapy. Ask before taking herbal products."
+      ],
+      "sources": [
+        {
+          "org": "NHS",
+          "title": "Things you can do to help menopause and perimenopause symptoms",
+          "url": "https://www.nhs.uk/conditions/menopause-and-perimenopause/things-you-can-do/"
+        }
+      ],
+      "review": "sources-linked",
+      "checked": "2026-12",
+      "tl": {
+        "title": "Pampagaan sa hot flashes",
+        "answer": "Nakakatulong sa hot flashes ang magaan na damit, malamig na kuwarto, bentilador at malamig na shower. Puwede itong ma-trigger ng maanghang na pagkain, caffeine, mainit na inumin, paninigarilyo at alak.",
+        "points": [
+          "Puwede ring makatulong ang regular na ehersisyo, tamang timbang at mas kaunting stress.",
+          "Nakakatulong ang talking therapy na CBT sa hot flashes, tulog at mababang mood.",
+          "Maipapaliwanag ng doktor ang mga gamutan gaya ng hormone therapy. Magtanong muna bago uminom ng herbal."
         ],
         "status": "draft"
       }

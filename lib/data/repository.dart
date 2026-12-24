@@ -18,7 +18,9 @@ class VaultSnapshot {
     this.mode = LifeMode.cycling,
     this.conditions = const {},
     this.confirmedGaps = const {},
+    this.method = HormonalMethod.pill,
     this.packStart,
+    this.kicks = const {},
     this.lmpDay,
     this.dusk = false,
     this.teenIntimacy = false,
@@ -62,7 +64,14 @@ class VaultSnapshot {
   final LifeMode mode;
   final Set<String> conditions;
   final Set<String> confirmedGaps;
+  /// Hormonal method, used in [LifeMode.pill].
+  final HormonalMethod method;
+
+  /// First day of the pack, patch or ring round, or the day of the last shot.
   final int? packStart;
+
+  /// Baby movements counted, by day.
+  final Map<int, int> kicks;
   final int? lmpDay;
   final bool dusk;
   final bool teenIntimacy;
@@ -167,6 +176,7 @@ class LaineRepository {
     final weights = <(int, double)>[];
     final periRatings = <String, int>{};
     final prenatalChecks = <String>{};
+    final kicks = <int, int>{};
     int? lossDay, packedFor;
     for (final r in measureRows) {
       if (r.type == 'weight') {
@@ -175,6 +185,10 @@ class LaineRepository {
       }
       if (r.type == 'loss') {
         lossDay = r.day;
+        continue;
+      }
+      if (r.type == 'kicks') {
+        if (r.value != null) kicks[r.day] = r.value!.round();
         continue;
       }
       if (r.type == 'packed') {
@@ -227,7 +241,9 @@ class LaineRepository {
       mode: lifeModeFromName(prof.lifeStage),
       conditions: _csv(prof.conditions),
       confirmedGaps: _csv(prof.confirmedGaps),
+      method: hormonalMethodFromName(prof.contraceptionMethod),
       packStart: prof.packStartDay,
+      kicks: kicks,
       lmpDay: prof.lmpDay,
       dusk: prof.theme == 'dusk',
       teenIntimacy: prof.teenIntimacy,
@@ -620,6 +636,12 @@ class LaineRepository {
         if (done) await db.into(db.measurements).insert(MeasurementsCompanion.insert(day: cycleStart, type: 'packed', value: const Value(1)));
       });
 
+  /// Baby movements counted on [day]. Zero removes the entry.
+  Future<void> setKicks(int day, int count) => db.transaction(() async {
+        await (db.delete(db.measurements)..where((t) => t.type.equals('kicks') & t.day.equals(day))).go();
+        if (count > 0) await db.into(db.measurements).insert(MeasurementsCompanion.insert(day: day, type: 'kicks', value: Value(count.toDouble())));
+      });
+
   Future<void> addContraction(DateTime start, DateTime end) => db
       .into(db.contractions)
       .insert(ContractionsCompanion.insert(startMs: start.millisecondsSinceEpoch, endMs: Value(end.millisecondsSinceEpoch)));
@@ -716,6 +738,16 @@ class LaineRepository {
       lifeStage: Value(mode.name),
       lmpDay: lmpDay != null ? Value(lmpDay) : const Value.absent(),
       packStartDay: packStart != null ? Value(packStart) : const Value.absent(),
+      updatedAt: Value(DateTime.now()),
+    ));
+  }
+
+  /// The hormonal method and the day its current round (or shot) began. Null clears the day.
+  Future<void> setHormonalMethod(HormonalMethod method, int? since) async {
+    final p = await _profile();
+    await (db.update(db.profiles)..where((t) => t.id.equals(p.id))).write(ProfilesCompanion(
+      contraceptionMethod: Value(method.name),
+      packStartDay: Value(since),
       updatedAt: Value(DateTime.now()),
     ));
   }

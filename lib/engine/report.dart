@@ -75,6 +75,8 @@ DoctorReport buildDoctorReport({
 
   final rows = <(String, String)>[
     ('Life stage', lifeStageName(mode)),
+    if (mode == LifeMode.pill) ('Birth control', p.method.label),
+    if (p.steady) ('Bleeding days, 90 days', '${logs.where((l) => l.bleeding && today - l.day < 90 && l.day <= today).length}'),
     ('Cycles logged', '${lens.length}'),
     (
       'Typical cycle',

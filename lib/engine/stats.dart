@@ -44,3 +44,21 @@ double sampleSd(List<int> xs) {
 
 /// JavaScript-compatible rounding (half up), so the Dart port matches the verified prototype exactly.
 int jsRound(double x) => (x + 0.5).floor();
+
+/// Student-t cumulative probability, by Simpson integration of cos^(df-1) after x = √df·tan(a).
+double tCdf(double x, double df) {
+  if (x < 0) return 1 - tCdf(-x, df);
+  double area(double to) {
+    const n = 120;
+    final h = to / n;
+    var sum = 0.0;
+    for (var i = 0; i <= n; i++) {
+      // The clamp keeps the last point (a hair past π/2) from turning into NaN.
+      final y = math.pow(math.max(0.0, math.cos(i * h)), df - 1).toDouble();
+      sum += y * (i == 0 || i == n ? 1 : (i.isOdd ? 4 : 2));
+    }
+    return sum * h / 3;
+  }
+
+  return 0.5 + 0.5 * area(math.atan(x / math.sqrt(df))) / area(math.pi / 2);
+}

@@ -59,7 +59,7 @@ class TodayTab extends ConsumerWidget {
       if (s.mode != LifeMode.pregnant && s.lossSupportOn(todayDayNum)) const LossSupportCard(),
       if (p.live && sel <= todayDayNum && !s.lossRecovery(todayDayNum)) ?_usual(model, sel),
       if (!s.lossRecovery(todayDayNum)) _BodyToday(model: model, sel: sel, week: week),
-      if (s.mode == LifeMode.pregnant && week != null) ..._pregnancyCards(context, week),
+      if (s.mode == LifeMode.pregnant && week != null) ..._pregnancyCards(context, week, todayDayNum, s.kicks),
       if (s.mode == LifeMode.pregnant && week != null) PregnancyToolsCard(week: week),
       if (s.mode == LifeMode.postpartum) _warnings(context, postpartumWarnings),
       if (_readyDue(model)) _GetReady(model: model),
@@ -133,7 +133,7 @@ class TodayTab extends ConsumerWidget {
     return out;
   }
 
-  List<Widget> _pregnancyCards(BuildContext context, int week) {
+  List<Widget> _pregnancyCards(BuildContext context, int week, int today, Map<int, int> kicks) {
     final c = context.laine;
     final stage = pregnancyStageFor(week);
     final baby = fetalWeek(week.clamp(4, 40));
@@ -175,7 +175,7 @@ class TodayTab extends ConsumerWidget {
           ),
         ]),
       ),
-      if (kickCounterUnlocked(week)) const _KickCounter(),
+      if (kickCounterUnlocked(week)) _KickCounter(today: today, kicks: kicks),
       _warnings(context, pregnancyWarnings(week)),
     ];
   }
@@ -322,7 +322,7 @@ class _DialHero extends ConsumerWidget {
             : (0.14 + 0.7 * (sel - anchor) / math.max(1, next.mid - anchor)).clamp(0.14, 0.84);
     final tone = bleeding || sel >= next.lo ? Tone.rose : (fertile != null && f!.contains(sel) ? Tone.sage : Tone.peach);
     final range = [
-      '${p.pill ? 'Pill pack' : 'Period'} started ${fmtDay(anchor)}.',
+      '${p.pill ? p.method.cycleName : 'Period'} started ${fmtDay(anchor)}.',
       if (fertile != null) 'Likely fertile ${fmtRange(f!.lo, f.hi)}, an estimate.',
       if (sel <= next.hi) '${p.pill ? 'Bleed' : 'Period'} likely between ${fmtDay(next.lo)} and ${fmtDay(next.hi)}. Most likely ${fmtDay(next.mid)}.',
     ].join(' ');
@@ -379,7 +379,7 @@ class _DialHero extends ConsumerWidget {
           label: range,
           excludeSemantics: true,
           child: Wrap(alignment: WrapAlignment.center, spacing: 16, runSpacing: 6, children: [
-            _DialKey(color: p.pill ? c.thread : c.roseSolid, text: '${p.pill ? 'Pack started' : 'Started'} ${fmtDay(anchor)}'),
+            _DialKey(color: p.pill ? c.thread : c.roseSolid, text: '${p.pill && p.method == HormonalMethod.pill ? 'Pack started' : 'Started'} ${fmtDay(anchor)}'),
             if (fertile != null) _DialKey(color: c.sage, text: 'Fertile ${fmtRange(f!.lo, f.hi)}'),
             if (sel <= next.hi) _DialKey(color: c.rose, ring: true, text: 'Expected ${fmtRange(next.lo, next.hi)}'),
           ]),
@@ -622,19 +622,22 @@ class _FlagCard extends StatelessWidget {
   }
 }
 
-class _KickCounter extends StatefulWidget {
-  const _KickCounter();
+/// Movements today, saved as she taps, with the last days beside it so a change stands out.
+/// There is no target number: what matters is her baby's own usual pattern.
+class _KickCounter extends ConsumerWidget {
+  const _KickCounter({required this.today, required this.kicks});
+  final int today;
+  final Map<int, int> kicks;
 
   @override
-  State<_KickCounter> createState() => _KickCounterState();
-}
-
-class _KickCounterState extends State<_KickCounter> {
-  int _kicks = 0;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.laine;
+    final n = kicks[today] ?? 0;
+    final before = [
+      for (var d = today - 6; d < today; d++)
+        if (kicks[d] != null) (d, kicks[d]!),
+    ];
+    void set(int count) => ref.read(sessionProvider.notifier).setKicks(today, count);
     return LaineCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const CardTitle('Kick counter',
@@ -644,19 +647,29 @@ class _KickCounterState extends State<_KickCounter> {
         Semantics(
           liveRegion: true,
           child: Text.rich(TextSpan(
-            text: '$_kicks',
+            text: '$n',
             style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: c.ink, fontFeatures: const [FontFeature.tabularFigures()]),
             children: [
-              TextSpan(text: '  movements', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: c.mute)),
+              TextSpan(
+                  text: n == 1 ? '  movement today' : '  movements today',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: c.mute)),
             ],
           )),
         ),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          PillButton(label: 'I felt a movement', icon: Icons.add, onPressed: () => setState(() => _kicks++)),
-          PillButton(label: 'Reset', kind: PillKind.line, onPressed: _kicks > 0 ? () => setState(() => _kicks = 0) : null),
+          PillButton(key: const ValueKey('kick-add'), label: 'I felt a movement', icon: Icons.add, onPressed: () => set(n + 1)),
+          PillButton(key: const ValueKey('kick-undo'), label: 'Undo', kind: PillKind.line, onPressed: n > 0 ? () => set(n - 1) : null),
         ]),
-        const SizedBox(height: 8),
+        if (before.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Text('Last days', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.ink)),
+          const SizedBox(height: 4),
+          Wrap(key: const ValueKey('kick-days'), spacing: 16, runSpacing: 4, children: [
+            for (final (d, k) in before) Text('${fmtDay(d)}: $k', style: TextStyle(fontSize: 14, color: c.mute)),
+          ]),
+        ],
+        const SizedBox(height: 10),
         Text(
           'If you notice fewer movements than usual, contact your midwife or hospital the same day.',
           style: TextStyle(fontSize: 13, color: c.mute),
@@ -712,8 +725,10 @@ class _ShortTextState extends State<_ShortText> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(_open ? 'Less' : 'More about today',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.roseInk)),
+              Flexible(
+                child: Text(_open ? 'Less' : 'More about today',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.roseInk)),
+              ),
               Icon(_open ? Icons.expand_less : Icons.expand_more, size: 20, color: c.roseInk),
             ]),
           ),
@@ -750,7 +765,7 @@ class _BodyToday extends StatelessWidget {
         CardTitle(p.live && sel != model.today ? 'What to expect on ${fmtDay(sel)}' : bodyCardTitle(s.mode),
             sub: (u?.longGap ?? false) ? null : h?.eyebrow),
         _ShortText(
-          bodyToday(mode: s.mode, needsData: p.needsData, phase: u?.phase, bleedDay: u?.bleedDay, week: week, longGap: u?.longGap ?? false),
+          bodyToday(mode: s.mode, needsData: p.needsData, phase: u?.phase, bleedDay: u?.bleedDay, week: week, longGap: u?.longGap ?? false, method: p.method),
         ),
         if (p.live && (u != null || p.pill) && !(u?.longGap ?? false)) ...[
           const SizedBox(height: 12),

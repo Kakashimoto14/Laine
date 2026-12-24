@@ -2,8 +2,10 @@
 /// log cycle length (a closed-form two-level hierarchical model), skipped-log detection,
 /// multi-signal ovulation refinement and life-stage edge cases.
 ///
-/// This is a line-by-line port of the verified v2.4 prototype engine (`docs/Laine_blueprint_v2.md`,
-/// Section 1). Pure Dart, no I/O, no network.
+/// It began as a port of the v2.4 prototype (`docs/Laine_blueprint_v2.md`, Section 1). Since
+/// v0.14.0 it weights recent cycles more, plays down one-off outliers, narrows as days pass
+/// without a period, and learns her own luteal length. `test/accuracy_test.dart` measures it.
+/// Pure Dart, no I/O, no network.
 library;
 
 import 'dart:math' as math;
@@ -18,8 +20,17 @@ class Prior {
   static const double mean = 29.3;
   static const double kappa = 1.5;
   static const double alpha = 3;
-  static const double luteal = 12.4;
+
+  /// Ovulation day to the next period. Bull et al. measured a 12.4-day luteal phase, which
+  /// starts the day after ovulation.
+  static const double ovulationToPeriod = 13;
 }
+
+/// Each cycle counts this much of the one after it, so the estimate follows a real change.
+const double recencyWeight = 0.85;
+
+/// Two starts closer than this are almost never two cycles (usually spotting or a slip).
+const int shortestCycle = 15;
 
 const Map<LifeMode, double> _sigmaByMode = {
   LifeMode.cycling: 0.1,
@@ -43,6 +54,7 @@ class PredictInput {
     this.bbt = const [],
     this.lhPositiveDays = const [],
     this.eggWhiteDays = const [],
+    this.method = HormonalMethod.pill,
   });
 
   final int today;
@@ -60,6 +72,9 @@ class PredictInput {
   final List<BbtReading> bbt;
   final List<int> lhPositiveDays;
   final List<int> eggWhiteDays;
+
+  /// Only used in [LifeMode.pill].
+  final HormonalMethod method;
 }
 
 class Fit {
@@ -75,6 +90,8 @@ class Prediction {
     this.paused = false,
     this.needsData = false,
     this.pill = false,
+    this.steady = false,
+    this.method = HormonalMethod.pill,
     this.pausedReason,
     this.next,
     this.ovulation,
@@ -97,6 +114,12 @@ class Prediction {
   final bool paused;
   final bool needsData;
   final bool pill;
+
+  /// On a hormonal method with no monthly bleed to forecast (IUD, implant, shot, no-break pills).
+  final bool steady;
+
+  /// Which hormonal method, when [pill] or [steady] is true.
+  final HormonalMethod method;
   final String? pausedReason;
   final PredictedWindow? next;
   final DayRange? ovulation;
@@ -141,6 +164,7 @@ class Prediction {
   final usable = <Gap>[];
   final skipped = <SkippedGap>[];
   for (final g in gaps) {
+    if (g.len < shortestCycle && !confirmed.contains(g.key)) continue;
     if (g.len > skipMultiple * base && !confirmed.contains(g.key)) {
       skipped.add(SkippedGap(g.from, g.to, base));
     } else {
@@ -150,33 +174,90 @@ class Prediction {
   return (usable: usable, skipped: skipped, base: base);
 }
 
-/// Conjugate Normal-Inverse-Gamma update on log cycle lengths.
+/// How much each cycle counts, oldest first. `mean` favours newer cycles. Both play down a one-off
+/// far from the rest (from 4 cycles, when there is a "rest" to compare with). How much someone
+/// varies does not go out of date, so `spread` uses every cycle alike.
+({List<double> mean, List<double> spread}) cycleWeights(List<int> lengths) {
+  final n = lengths.length;
+  var typical = List<double>.filled(n, 1);
+  if (n >= 4) {
+    final mid = math.log(median(lengths));
+    final off = [for (final l in lengths) (math.log(l) - mid).abs()];
+    final usual = math.max(0.04, 1.4826 * median(off));
+    typical = [for (final o in off) math.min(1, 2.5 * usual / math.max(o, 1e-9))];
+  }
+  return (
+    mean: [for (var i = 0; i < n; i++) typical[i] * math.pow(recencyWeight, n - 1 - i)],
+    spread: typical,
+  );
+}
+
+/// Conjugate Normal-Inverse-Gamma update on log cycle lengths, weighted by [cycleWeights].
 Fit fit(List<int> lengths, double sigma0) {
   final mu0 = math.log(Prior.mean);
   const k0 = Prior.kappa;
   const a0 = Prior.alpha;
   final b0 = sigma0 * sigma0 * (a0 - 1); // prior mean of the variance = sigma0^2
-  final x = lengths.map((l) => math.log(l.toDouble())).toList();
-  final n = x.length;
-  final xbar = n > 0 ? x.reduce((s, v) => s + v) / n : mu0;
-  final ss = x.fold<double>(0, (s, v) => s + (v - xbar) * (v - xbar));
+  final w = cycleWeights(lengths);
+  double sum(double Function(int i) f) => [for (var i = 0; i < lengths.length; i++) f(i)].fold(0, (s, v) => s + v);
+  double x(int i) => math.log(lengths[i]);
+  final n = sum((i) => w.mean[i]);
+  final xbar = n > 0 ? sum((i) => w.mean[i] * x(i)) / n : mu0;
+  final ss = sum((i) => w.spread[i] * (x(i) - xbar) * (x(i) - xbar));
   final kn = k0 + n;
-  final an = a0 + n / 2;
+  final an = a0 + sum((i) => w.spread[i]) / 2;
   final mun = (k0 * mu0 + n * xbar) / kn;
   final bn = b0 + 0.5 * ss + (k0 * n * (xbar - mu0) * (xbar - mu0)) / (2 * kn);
   final scale = math.sqrt((bn * (kn + 1)) / (an * kn));
-  return Fit(mun, scale, 2 * an, n);
+  return Fit(mun, scale, 2 * an, lengths.length);
 }
 
-/// Thermal shift: the first day of 3 consecutive temperatures at least 0.2 °C above the
-/// highest of the previous 6 (the classic "3 over 6" fertility-awareness rule).
+/// The expected window once [waited] days have passed since the last start with no new period:
+/// the same model, with the lengths that did not happen ruled out.
+PredictedWindow windowAfter(Fit f, int last, int waited) {
+  double below(double length) => tCdf((math.log(length) - f.mu) / f.scale, f.df);
+  final gone = math.min(0.999, below(waited - 0.5));
+  int reach(double share) {
+    var d = waited;
+    while (d < waited + 45 && (below(d + 0.5) - gone) / (1 - gone) < share) {
+      d++;
+    }
+    return last + d;
+  }
+
+  return PredictedWindow(reach(0.1), reach(0.9), reach(0.5));
+}
+
+/// Thermal shift: the first of 3 readings in a row at least 0.2 °C above the highest of the
+/// previous 6 (the classic "3 over 6" fertility-awareness rule). One missed morning is fine;
+/// readings scattered over weeks are not a shift, so the 6 must fit in 9 days and the 3 in 4.
 int? thermalShift(List<BbtReading> readings) {
   final t = [...readings]..sort((a, b) => a.day.compareTo(b.day));
   for (var i = 6; i + 2 < t.length; i++) {
+    if (t[i].day - t[i - 6].day > 9 || t[i + 2].day - t[i].day > 3) continue;
     final cover = t.sublist(i - 6, i).map((r) => r.temp).reduce(math.max);
     if ([0, 1, 2].every((k) => t[i + k].temp >= cover + 0.2 - 1e-9)) return t[i].day;
   }
   return null;
+}
+
+/// Her own days from ovulation to the next period, learned from finished cycles that had a
+/// temperature shift or a positive LH test. Pulled toward the population value, as if that had
+/// been seen in two cycles already, so one odd reading cannot move it far.
+({double days, int cycles}) ovulationToPeriod(List<int> starts, List<BbtReading> bbt, List<int> lh) {
+  var sum = 2 * Prior.ovulationToPeriod;
+  var n = 0;
+  for (final g in gapsFrom(starts).gaps) {
+    final shift = thermalShift([for (final r in bbt) if (r.day >= g.from && r.day < g.to) r]);
+    final tests = [for (final d in lh) if (d >= g.from && d < g.to) d];
+    final ov = shift != null ? shift - 1 : (tests.isEmpty ? null : tests.reduce(math.min) + 1);
+    if (ov == null) continue;
+    final days = g.to - ov;
+    if (days < 8 || days > 18) continue; // a misread signal, not a luteal phase
+    sum += days;
+    n++;
+  }
+  return (days: sum / (n + 2), cycles: n);
 }
 
 String _days(int n) => n == 1 ? '1 day' : '$n days';
@@ -194,6 +275,16 @@ Prediction predict(PredictInput s) {
     );
   }
 
+  if (mode == LifeMode.pill && !s.method.monthlyBleed) {
+    return Prediction(
+      paused: true,
+      steady: true,
+      method: s.method,
+      anchor: s.method == HormonalMethod.shot ? s.packStart : null,
+      pausedReason: 'Period predictions are off, because bleeding on ${s.method.phrase} does not follow a monthly cycle.',
+    );
+  }
+
   final g = gapsFrom(s.starts);
   if (g.days.isEmpty) return const Prediction(needsData: true);
   final last = g.days.last;
@@ -205,15 +296,16 @@ Prediction predict(PredictInput s) {
     }
     return Prediction(
       pill: true,
+      method: s.method,
       anchor: start,
       cycleDay: today - start + 1,
       next: PredictedWindow(start + 21, start + 27, start + 23),
       label: 'Withdrawal bleed',
       confidence: Confidence.high,
       fertile: null,
-      reasons: const [
-        'You are on the pill, so bleeding in your pill-free or placebo days is a withdrawal bleed, not a period.',
-        'Ovulation and fertile-window forecasts are turned off because the pill works by stopping ovulation.',
+      reasons: [
+        'You are on ${s.method.phrase}, so bleeding in your ${s.method.breakName} is a withdrawal bleed, not a period.',
+        'Ovulation and fertile-window forecasts are turned off because ${s.method.phrase} works by stopping ovulation.',
       ],
     );
   }
@@ -258,9 +350,16 @@ Prediction predict(PredictInput s) {
             : 'Cycles can vary more with PCOS, so the range is wider on purpose.');
   }
 
-  // Ovulation and fertile window from the calendar alone: luteal phase about 12–14 days.
+  // Ovulation and fertile window from the calendar alone: 12 to 14 days before the period, moved
+  // by her own luteal length once past temperature or LH logs have shown it.
   final curStart = last;
-  var ov = DayRange(next.lo - 14, next.hi - 12);
+  final own = ovulationToPeriod(g.days, s.bbt, s.lhPositiveDays);
+  final late = jsRound(own.days - Prior.ovulationToPeriod);
+  if (own.cycles > 0 && mode != LifeMode.teen) {
+    reasons.add(
+        'In ${own.cycles} past ${own.cycles == 1 ? 'cycle' : 'cycles'} with temperature or LH logs, your period came about ${jsRound(own.days)} days after ovulation. Laine uses that.');
+  }
+  var ov = DayRange(next.lo - 14 - late, next.hi - 12 - late);
   var fertile = DayRange(ov.lo - 5, ov.hi);
   String? signal;
   final lh = s.lhPositiveDays.where((d) => d >= curStart).toList();
@@ -271,7 +370,7 @@ Prediction predict(PredictInput s) {
     final o = shiftDay - 1;
     ov = DayRange(o - 1, o);
     fertile = DayRange(o - 5, shiftDay + 2);
-    next = PredictedWindow(o + 11, o + 15, o + 13);
+    next = PredictedWindow(o + 11 + late, o + 15 + late, o + 13 + late);
     signal = 'bbt';
     reasons.add(
         'Your temperature rose on ${fmtDay(shiftDay)}, which suggests ovulation happened around ${fmtDay(o)}. Both ranges tightened.');
@@ -279,8 +378,8 @@ Prediction predict(PredictInput s) {
     final l = lh.reduce(math.min);
     ov = DayRange(l, l + 2);
     fertile = DayRange(l - 5, l + 2);
-    next = PredictedWindow(math.max(next.lo, l + 11), math.min(next.hi, l + 17), l + 14);
-    if (next.lo > next.hi) next = PredictedWindow(l + 11, l + 17, l + 14);
+    next = PredictedWindow(math.max(next.lo, l + 11 + late), math.min(next.hi, l + 17 + late), l + 14 + late);
+    if (next.lo > next.hi) next = PredictedWindow(l + 11 + late, l + 17 + late, l + 14 + late);
     signal = 'lh';
     reasons.add(
         'A positive LH test on ${fmtDay(l)} usually means ovulation within about 1 to 2 days. The fertile window narrowed.');
@@ -298,22 +397,31 @@ Prediction predict(PredictInput s) {
         'Your fertile window is a calendar estimate, so it is wide on purpose. Logging waking temperature or LH tests narrows it.');
   }
   final width = next.hi - next.lo;
-  var confidence = width <= 5
+  // High: a range of a week or less. Medium: up to ten days.
+  var confidence = width <= 6
       ? Confidence.high
       : width <= 9
           ? Confidence.medium
           : Confidence.low;
   if (lens.length < 3 && signal == null) confidence = Confidence.low;
 
-  // Gentle handling of a period that has not come yet.
+  // Each day without a period rules out the earlier dates, so the range moves with her.
   String? beyond;
-  if (today > next.hi) {
+  final overdue = today > next.hi;
+  if (overdue) {
     final quiet = wide || f.scale > 0.15;
     beyond = quiet
         ? null
         : 'Your period has not started yet. Cycles shift for many reasons, like stress, travel or illness. If you have had unprotected sex, a pregnancy test can help. If it is more than a few weeks late, it is worth checking in with a doctor.';
-    next = PredictedWindow(today, today + math.max(3, width), today + 1);
     confidence = Confidence.low;
+  }
+  if (today >= next.lo && today > last) {
+    if (overdue || signal == null || signal == 'mucus') {
+      next = windowAfter(f, last, today - last);
+    } else {
+      next = PredictedWindow(today, next.hi, math.max(today, next.mid));
+    }
+    if (!overdue) reasons.add('No period logged yet, so the dates before today are ruled out.');
   }
 
   return Prediction(

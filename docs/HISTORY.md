@@ -63,6 +63,12 @@ What each version added. Short notes for users are in [`RELEASE_NOTES.md`](../RE
   - A build gate opens every main screen and sheet in both themes and checks button actions, labels, target size, text colours and 200% text.
   - One type scale with a 13 minimum, and colour tokens tested for contrast on every surface. Rules in [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).
   - Clearer welcome, logger, calendar, article and report layouts.
+- **v0.14.0 (accuracy and birth control):**
+  - Predictor: recent cycles count more, one-off outliers count less, and each day without a period rules out the dates before it. Learns her own ovulation-to-period length from past temperature shifts or LH tests. A temperature shift now needs readings close together, and starts under 15 days apart are not a cycle.
+  - `test/accuracy_test.dart` measures the engine on simulated cycles (Bull et al. 2019). Four days past the expected date, the range now holds the real day about 77% of the time instead of 52%, and the estimate is off by about 3.3 days instead of 7.2. Before that point the old engine was already well calibrated, and the average error is about the same.
+  - "How close Laine was" on Insights replays each past prediction with only what was logged at the time.
+  - Eight hormonal methods instead of one pill mode. Methods with no monthly bleed get no invented date; the shot shows when the next one is due.
+  - Kick counts are saved per day. Eight new articles (57 in total), still pending OB-GYN review.
 - **v0.13.0 (first look):**
   - "Look around with sample data": the whole app on generated entries, in memory only, before a PIN exists. Never available once a vault is set up.
   - A welcome screen with a yarn dial to try, on an example cycle.

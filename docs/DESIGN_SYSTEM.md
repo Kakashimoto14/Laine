@@ -1,6 +1,6 @@
 # Laine design system
 
-Version 0.13.0. The rules here are the ones the app follows today. Those marked **(gate)** fail the build when broken.
+Version 0.14.0. The rules here are the ones the app follows today. Those marked **(gate)** fail the build when broken.
 
 ## What the design is for
 Laine should feel calm, private and dependable. Each screen answers one question first, offers one main action, and says plainly what is an estimate.

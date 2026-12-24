@@ -51,6 +51,7 @@ CheckIn? checkInFor(TodayModel m, int day) {
     history: s.logs,
     starts: s.starts,
     flags: flags,
+    method: s.method,
   ));
 }
 

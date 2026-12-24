@@ -31,6 +31,19 @@ class FakeSession extends SessionNotifier {
   @override
   Future<void> setPacked(int cycleStart, bool done) async => packed.add((cycleStart, done));
 
+  final kicks = <(int, int)>[];
+  final methods = <HormonalMethod>[];
+  final methodDays = <int>[];
+
+  @override
+  Future<void> setKicks(int day, int count) async => kicks.add((day, count));
+
+  @override
+  Future<void> setHormonalMethod(HormonalMethod method) async => methods.add(method);
+
+  @override
+  Future<void> setMethodDay(int day) async => methodDays.add(day);
+
   @override
   Future<void> togglePeriodDay(int day) async => toggled.add(day);
 }

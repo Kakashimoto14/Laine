@@ -128,7 +128,7 @@ const int prolongedBleedDays = 7;
 
 /// Trust-pill label under the hero (the pill adds "See how").
 String trustLabel(Prediction p, int cyclesUsed) {
-  if (p.pill) return 'Pill pack schedule';
+  if (p.pill) return '${p.method.cycleName} schedule';
   if (cyclesUsed < 2 || p.confidence == Confidence.low) return 'Learning your rhythm';
   return 'Based on $cyclesUsed cycles';
 }
@@ -162,6 +162,7 @@ HeroCopy heroFor({
       cta: HeroCta.logPeriod,
     );
   }
+  if (p.steady) return _steadyHero(p, day);
   if (p.paused) {
     if (mode == LifeMode.pregnant && lmpDay != null) {
       final w = pregnancyWeek(lmpDay, day);
@@ -193,7 +194,7 @@ HeroCopy heroFor({
     final cd = day - p.anchor! + 1;
     return HeroCopy(
       tone: Tone.rose,
-      eyebrow: 'Pill pack · Day ${cd > 0 ? cd : '–'}',
+      eyebrow: '${p.method.cycleName} · Day ${cd > 0 ? cd : '–'}',
       head: 'Bleed around ${fmtDay(next.mid)}',
       sub: day < next.lo
           ? 'in ${next.lo - day}–${next.hi - day} days · Window ${fmtRange(next.lo, next.hi)}'
@@ -251,6 +252,59 @@ HeroCopy heroFor({
   );
 }
 
+/// Days from one shot to the next, and how late it can be before cover runs out
+/// (CDC U.S. Selected Practice Recommendations, 2024).
+const int shotEvery = 13 * 7, shotGrace = 14;
+
+/// Methods with no monthly bleed to forecast. Never an invented date: only the next shot, which
+/// is counted from the one she entered.
+HeroCopy _steadyHero(Prediction p, int day) {
+  final m = p.method;
+  final last = p.anchor;
+  if (m == HormonalMethod.shot && last != null && day >= last) {
+    final due = last + shotEvery;
+    final left = due - day;
+    return HeroCopy(
+      tone: Tone.mauve,
+      eyebrow: 'On the shot · Week ${(day - last) ~/ 7 + 1}',
+      head: left >= 0 ? 'Next shot around ${fmtDay(due)}' : 'Your shot is due',
+      sub: left > 0
+          ? 'In ${_days(left)}. Shots are 13 weeks apart.'
+          : -left <= shotGrace
+              ? 'It was due ${fmtDay(due)}. Get it by ${fmtDay(due + shotGrace)} to stay protected.'
+              : 'It was due ${fmtDay(due)}. Use condoms, and ask your clinic about the next step.',
+      cta: HeroCta.logSymptoms,
+    );
+  }
+  return HeroCopy(
+    tone: Tone.mauve,
+    eyebrow: 'On ${m.phrase}',
+    head: 'Bleeding may not be monthly',
+    sub: m == HormonalMethod.shot
+        ? 'Add the date of your last shot under You to see when the next one is due.'
+        : 'So Laine does not guess a date. Log any bleeding and it keeps count for your doctor.',
+    cta: HeroCta.logSymptoms,
+  );
+}
+
+/// What bleeding tends to do on each method, and when to ask about it.
+String methodBleeding(HormonalMethod m) => switch (m) {
+      HormonalMethod.iud =>
+        'Spotting or irregular bleeding is common for the first 3 to 6 months. After that, periods often get lighter or stop. See a doctor if irregular or heavy bleeding lasts longer than 6 months, or if you cannot feel the threads.',
+      HormonalMethod.implant =>
+        'Bleeding can be lighter, heavier, longer, irregular or stop altogether, and it can change over time. That is usually not a concern. Ask your clinic if it bothers you.',
+      HormonalMethod.shot =>
+        'Spotting or light bleeding is common at first, and after a year of shots many people have no periods. Both are usually harmless. Tell your clinic if bleeding is heavy or goes on for long.',
+      HormonalMethod.miniPill =>
+        'Bleeding on the mini-pill can be irregular, light or stop altogether. Take it at the same time each day, because it leaves less room for a late pill. Tell your clinic if bleeding is heavy or goes on for long.',
+      _ =>
+        'With no break between packs there is usually no monthly bleed. Spotting is common in the first months and tends to ease. Tell your clinic if bleeding is heavy or goes on for long.',
+    };
+
+String methodNote(HormonalMethod m) => m.monthlyBleed
+    ? 'Expect a withdrawal bleed in your ${m.breakName}. Fertile days are not shown, because ${m.phrase} stops ovulation.'
+    : methodBleeding(m);
+
 /// The three short lines in the middle of the Today dial, for the day she is looking at.
 class DialWords {
   const DialWords(this.top, this.big, this.sub);
@@ -270,7 +324,7 @@ DialWords dialWords({required HeroCopy h, required Prediction p, required int da
   // An earlier cycle: say where the day sits, never count down to a period that has passed.
   if (p.anchor != null && day < p.anchor!) {
     return u?.cycleDay == null
-        ? DialWords('Looking back at', fmtDay(day), p.pill ? 'Before this pill pack' : 'Before your first logged period')
+        ? DialWords('Looking back at', fmtDay(day), p.pill ? 'Before this ${p.method.cycleName.toLowerCase()}' : 'Before your first logged period')
         : DialWords('Cycle day', '${u!.cycleDay}', fmtDay(day));
   }
   if (u?.phase == UiPhase.period) return DialWords('Period, estimated', 'Day ${u!.cycleDay}', "Still bleeding? Log today's flow");
@@ -301,15 +355,16 @@ const String prolongedBleedCopy =
 /// "Your body today" (teen mode: "Your body is learning").
 String bodyCardTitle(LifeMode mode) => mode == LifeMode.teen ? 'Your body is learning' : 'What to expect today';
 
-String bodyToday({required LifeMode mode, required bool needsData, UiPhase? phase, int? bleedDay, int? week, bool longGap = false}) {
+String bodyToday({required LifeMode mode, required bool needsData, UiPhase? phase, int? bleedDay, int? week, bool longGap = false, HormonalMethod method = HormonalMethod.pill}) {
   if (longGap && mode != LifeMode.pregnant && mode != LifeMode.postpartum && mode != LifeMode.pill) {
     return longGapCopy;
   }
+  if (mode == LifeMode.pill && !method.monthlyBleed) return methodBleeding(method);
   if (needsData) {
     return 'Laine learns your rhythm from what you log. Start with the first day of your last period, and predictions begin from there, all on this phone.';
   }
   if (mode == LifeMode.pill) {
-    return 'On the pill, your hormone levels stay steady and ovulation is usually paused. The bleed in your break week is a withdrawal bleed, not a true period. Taking pills around the same time each day keeps protection steady.';
+    return 'On ${method.phrase}, your hormone levels stay steady and ovulation is usually paused. The bleed in your break week is a withdrawal bleed, not a true period. ${method == HormonalMethod.pill ? 'Taking pills around the same time each day keeps protection steady.' : 'Changing it on time keeps protection steady.'}';
   }
   if (mode == LifeMode.pregnant) {
     final w = week ?? 0;
@@ -389,7 +444,7 @@ class LifeStageInfo {
 const List<LifeStageInfo> lifeStages = [
   LifeStageInfo(LifeMode.cycling, 'Cycle tracking', 'Periods, symptoms and patterns'),
   LifeStageInfo(LifeMode.teen, 'First periods', 'Gentler ranges, simpler words, intimacy hidden'),
-  LifeStageInfo(LifeMode.pill, 'On hormonal birth control', 'Pill reminders, no fertile-window forecasts'),
+  LifeStageInfo(LifeMode.pill, 'On hormonal birth control', 'Pill, patch, ring, IUD, implant or shot'),
   LifeStageInfo(LifeMode.ttc, 'Trying to conceive', 'Temperature, LH tests and mucus'),
   LifeStageInfo(LifeMode.pregnant, 'Pregnancy', 'Week by week, kick counter, warning signs'),
   LifeStageInfo(LifeMode.postpartum, 'After birth', 'Bleeding, mood and recovery'),
@@ -400,7 +455,7 @@ String lifeStageName(LifeMode m) => lifeStages.firstWhere((s) => s.mode == m).na
 
 /// Centered tag shown above page content for non-default life stages.
 const Map<LifeMode, String> modeTag = {
-  LifeMode.pill: 'Pill mode',
+  LifeMode.pill: 'Birth control',
   LifeMode.pregnant: 'Pregnancy',
   LifeMode.teen: 'First periods',
   LifeMode.postpartum: 'After birth',
