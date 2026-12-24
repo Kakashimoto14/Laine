@@ -322,7 +322,7 @@ class _DialHero extends ConsumerWidget {
             : (0.14 + 0.7 * (sel - anchor) / math.max(1, next.mid - anchor)).clamp(0.14, 0.84);
     final tone = bleeding || sel >= next.lo ? Tone.rose : (fertile != null && f!.contains(sel) ? Tone.sage : Tone.peach);
     final range = [
-      'Period started ${fmtDay(anchor)}.',
+      '${p.pill ? 'Pill pack' : 'Period'} started ${fmtDay(anchor)}.',
       if (fertile != null) 'Likely fertile ${fmtRange(f!.lo, f.hi)}, an estimate.',
       if (sel <= next.hi) '${p.pill ? 'Bleed' : 'Period'} likely between ${fmtDay(next.lo)} and ${fmtDay(next.hi)}. Most likely ${fmtDay(next.mid)}.',
     ].join(' ');
@@ -350,7 +350,7 @@ class _DialHero extends ConsumerWidget {
           key: const ValueKey('yarn-dial'),
           length: length,
           day: at >= 1 && at <= length ? at : null,
-          bled: math.max(1, bled),
+          bled: p.pill ? bled : math.max(1, bled),
           fertile: fertile,
           expected: (next.lo - anchor + 1, next.hi - anchor + 1),
           level: level,
@@ -379,7 +379,7 @@ class _DialHero extends ConsumerWidget {
           label: range,
           excludeSemantics: true,
           child: Wrap(alignment: WrapAlignment.center, spacing: 16, runSpacing: 6, children: [
-            _DialKey(color: c.roseSolid, text: 'Started ${fmtDay(anchor)}'),
+            _DialKey(color: p.pill ? c.thread : c.roseSolid, text: '${p.pill ? 'Pack started' : 'Started'} ${fmtDay(anchor)}'),
             if (fertile != null) _DialKey(color: c.sage, text: 'Fertile ${fmtRange(f!.lo, f.hi)}'),
             if (sel <= next.hi) _DialKey(color: c.rose, ring: true, text: 'Expected ${fmtRange(next.lo, next.hi)}'),
           ]),

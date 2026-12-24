@@ -270,7 +270,7 @@ DialWords dialWords({required HeroCopy h, required Prediction p, required int da
   // An earlier cycle: say where the day sits, never count down to a period that has passed.
   if (p.anchor != null && day < p.anchor!) {
     return u?.cycleDay == null
-        ? DialWords('Looking back at', fmtDay(day), 'Before your first logged period')
+        ? DialWords('Looking back at', fmtDay(day), p.pill ? 'Before this pill pack' : 'Before your first logged period')
         : DialWords('Cycle day', '${u!.cycleDay}', fmtDay(day));
   }
   if (u?.phase == UiPhase.period) return DialWords('Period, estimated', 'Day ${u!.cycleDay}', "Still bleeding? Log today's flow");

@@ -89,6 +89,15 @@ void main() {
     });
   });
 
+  testWidgets('on the pill, the first day of a pack is never called a period', (tester) async {
+    final sem = tester.ensureSemantics();
+    await pumpShell(tester, VaultSnapshot(mode: LifeMode.pill, starts: [today - 40], packStart: today - 5));
+    final n = tester.getSemantics(find.byKey(const ValueKey('hero-range')));
+    expect(n.label, contains('Pill pack started'));
+    expect(n.label, isNot(contains('Period')));
+    sem.dispose();
+  });
+
   group('Yarn dial', () {
     Offset onRing(Rect r, double turn) =>
         r.center + Offset(math.sin(turn * 2 * math.pi), -math.cos(turn * 2 * math.pi)) * (r.width * 0.418);
