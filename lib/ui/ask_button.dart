@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,7 +21,6 @@ class AskButton extends ConsumerStatefulWidget {
   static const double clearance = 120;
 
   /// The hour of day, so a test or a render can choose day or night.
-  @visibleForTesting
   static int Function() hour = () => DateTime.now().hour;
 
   @override
