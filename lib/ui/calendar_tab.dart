@@ -7,7 +7,6 @@ import '../engine/copy.dart' show Tone, isLongGap, periodLikelyUnlogged;
 import '../engine/dates.dart';
 import '../engine/models.dart';
 import '../engine/rhythm.dart';
-import '../engine/predictor.dart' show PredictedWindow;
 import '../engine/rules.dart' show moodWeightLabels;
 import '../state/session.dart';
 import '../state/ui_state.dart';
