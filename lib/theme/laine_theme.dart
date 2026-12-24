@@ -126,7 +126,7 @@ class LaineColors extends ThemeExtension<LaineColors> {
   Color get inputBorder => isDusk ? const Color(0xFF957A93) : const Color(0xFFA5688A);
 
   /// The Today dial: thread on ordinary days, on likely fertile days, and the liquid's two layers.
-  Color get thread => isDusk ? const Color(0xFFF08E75) : const Color(0xFFFFA08B);
+  Color get thread => isDusk ? const Color(0xFFA85C48) : const Color(0xFFFFA08B);
   Color get threadFertile => isDusk ? const Color(0xFFB9A3FF) : const Color(0xFFA78BFA);
   (Color, Color) liquid(Tone t) => switch (t) {
         Tone.rose => isDusk ? (const Color(0xFF5A2A3C), const Color(0xFF74334B)) : (const Color(0xFFFFD0DB), const Color(0xFFFFB3C6)),

@@ -116,7 +116,7 @@ class InsightsTab extends ConsumerWidget {
         if (learning) _RhythmProgress(cycles: lens.length),
         if (!learning) LaineCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const CardTitle('Cycle history', sub: 'Each thread is one cycle. The dark start is your period.'),
+            const CardTitle('Cycle history', sub: 'Each thread is one cycle. It starts with your period.'),
             if (gaps.isEmpty)
               Text('Log two periods to see your first cycle.', style: TextStyle(fontSize: 15, color: c.mute))
             else

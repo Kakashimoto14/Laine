@@ -404,6 +404,24 @@ void main() {
       await _shot(tester, '24_flo_switch_$t');
     });
 
+    testWidgets('greeting $t', (tester) async {
+      _size(tester, height: 1600);
+      final base = regularSnapshot(endOffset: 24);
+      final logs = {...base.logs};
+      for (final s in base.starts.sublist(0, base.starts.length - 1)) {
+        logs[s + 24] = DayLog(day: s + 24, symptoms: const ['Bloating', 'Breast tenderness', 'Irritable', 'Acne']);
+      }
+      logs[today] = DayLog(day: today, symptoms: const ['Bloating']);
+      final snap = VaultSnapshot(mode: base.mode, starts: base.starts, logs: logs);
+      await tester.pumpWidget(_app(snap, dusk: dusk));
+      // Partway through her first wave.
+      for (var i = 0; i < 9; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await _shot(tester, '26_today_usual_wave_$t');
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('companion $t', (tester) async {
       _size(tester, height: 700);
       await tester.pumpWidget(MaterialApp(
