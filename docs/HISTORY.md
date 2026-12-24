@@ -1,0 +1,90 @@
+# Milestone history
+
+What each version added. Short notes for users are in [`RELEASE_NOTES.md`](../RELEASE_NOTES.md).
+
+- **M1:**
+  - Encrypted Drift vault with an isolated decoy.
+  - Pure Dart engine and clinical rules with unit tests.
+  - Dawn and Dusk design tokens.
+  - Lock screen to Today screen vertical slice.
+  - APK CI.
+- **M2:**
+  - Hardware smoke-test fixes: week strip spacing, fully opaque sheets with close buttons, seamless hero glow, softer keypad shadows.
+  - 5-slot navigation with the "+" logger, and complete Today, Calendar (with Edit period dates), Insights and You tabs.
+  - 72-symptom logger saved to the encrypted vault, with predictions recalculated on save.
+  - Ask Laine offline from a bundled library, English and Filipino crisis routing.
+  - One-page doctor report with copy, and an offline PDF saved or shared through Android's FileProvider and system save screen.
+  - Live privacy monitor that reads the installed app's permissions from Android and the active cipher from the database.
+- **M3:**
+  - Ask Laine guided chat: 11 quick-start topics, six multi-step decision trees, English and Taglish free text, crisis routing first, 47 articles across 13 branches.
+  - Local reminders (pill, period coming soon, daily check-in) with neutral lock-screen text by default.
+  - Biometric unlock for the real vault, with the PIN keypad always available.
+  - "Notes" launcher disguise.
+  - 12-word encrypted backup and restore.
+  - Native in-app updater from GitHub Releases with SHA-256 verification, and signed releases.
+  - M2 device QA fixes: Discretion layout, flow and symptom icons, sun icon for Today, no hearts.
+- **M4:**
+  - Live Partner Mode, end-to-end encrypted, with privacy scopes, Care Signals and a partner dashboard.
+  - Laine Check-In after each log.
+  - Faster, shorter Ask Laine with a typing reveal and smart starters.
+  - "See your cycle" and "How baby looks now" visual guides.
+  - Switch from Flo (quick-tap or file import), a warm first run, and a simpler You tab.
+- **M5:**
+  - Hero overlap and date-sync fixes, Back to Today, long-gap handling.
+  - 3D WebP cycle scrubber with tappable pins.
+  - Daily Insight Stories and a Guided Symptom Pattern Check that feeds the OB-GYN report.
+  - Contraction timer, pregnancy weight log and compassionate pregnancy-loss support.
+  - Custom symptom tags in the logger and Insights.
+  - v0.5.1: quick-tap fix with live preview, pinned action bars, new logo and icon, and the Laine companion.
+- **M6:**
+  - New minimalist cycle-ring logo, and an animated robot companion whose mouth follows Ask Laine's words.
+  - Ask Laine understands Filipino and Taglish.
+  - Health library with sources, honest review status, saved articles and reading progress.
+  - Prediction transparency, cycle-to-cycle insights, and security, content-review and competitor docs.
+- **v0.7.2 (Security, Data-Safety & Clinical-Safety Remediation):**
+  - PIN-wrapped DEK hierarchy (6-digit default PIN, transparent legacy upgrade, Change PIN & Remove Decoy PIN), monotonic uptime lockout, `FLAG_SECURE` screenshot protection, hardened `Biometrics.kt` & `Reminders.kt`, and decoy-safe wipe/UI isolation.
+  - Partner Mode v2: 128-bit Crockford Base32 invite codes, HKDF + header AAD handshake, room rotation on re-invite, monotonic sequence anti-rollback, hardened Supabase relay SQL and `PartnerRelay.kt`.
+  - Clinical safety & library v7 (49 articles): pregnancy-bleeding urgent escalation (`preg_bleed`), PMB and 90-day bleed recency fixes, 5-1-1 contraction validation, expanded English/Filipino crisis routing, Taglish emergency routing, PMOS (PCOS) terminology, new `miscarriage` and `ectopic` articles, and verified-badge honesty.
+- **v0.7.3:** UI/UX polish, WCAG AA contrast, saved preferences and accessibility fixes.
+- **v0.7.4 (stability hotfix):**
+  - "Today" refreshes at midnight, on resume and on unlock.
+  - The real and decoy PINs always share one length (the lock screen accepts only one).
+  - No double borders on boxed text fields.
+  - The live Partner relay now runs the hardened SQL: 30-day room expiry, strict input checks, no shared attempt counter, RPCs callable by `anon` only.
+- **v0.8.0 (reliability):**
+  - Writes go through one queue: in order, and lock, wipe and restore wait for them.
+  - Writes read only cycle starts and bleeding days instead of the whole vault.
+  - Schema v7 adds indexes (no data changes).
+  - One shared late-cycle phase rule for Today, Partner Mode and Insights, with a luteal phase in the statistics.
+  - The PDF prints ₱ as "PHP".
+  - Renders now cover lock, PIN setup, onboarding, partner view, pregnancy, report, backup and Flo switch.
+- **v0.9.0 (design and accessibility):**
+  - All 35 custom buttons expose their tap action to assistive tech. Before, they were announced but had no action.
+  - A build gate opens every main screen and sheet in both themes and checks button actions, labels, target size, text colours and 200% text.
+  - One type scale with a 13 minimum, and colour tokens tested for contrast on every surface. Rules in [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).
+  - Clearer welcome, logger, calendar, article and report layouts.
+- **v0.14.0 (accuracy and birth control):**
+  - Predictor: recent cycles count more, one-off outliers count less, and each day without a period rules out the dates before it. Learns her own ovulation-to-period length from past temperature shifts or LH tests. A temperature shift now needs readings close together, and starts under 15 days apart are not a cycle.
+  - `test/accuracy_test.dart` measures the engine on simulated cycles (Bull et al. 2019). Four days past the expected date, the range now holds the real day about 77% of the time instead of 52%, and the estimate is off by about 3.3 days instead of 7.2. Before that point the old engine was already well calibrated, and the average error is about the same.
+  - "How close Laine was" on Insights replays each past prediction with only what was logged at the time.
+  - Eight hormonal methods instead of one pill mode. Methods with no monthly bleed get no invented date; the shot shows when the next one is due.
+  - Kick counts are saved per day. Eight new articles (57 in total), still pending OB-GYN review.
+- **v0.13.0 (first look):**
+  - "Look around with sample data": the whole app on generated entries, in memory only, before a PIN exists. Never available once a vault is set up.
+  - A welcome screen with a yarn dial to try, on an example cycle.
+  - A shorter README with screenshots; the technical detail moved to `ARCHITECTURE.md`, `DEVELOPMENT.md` and this file.
+- **v0.12.0 (yarn dial, Laine always there):**
+  - Today opens on a dial of the whole cycle. A ball of yarn marks the day and can be dragged (or stepped with buttons, or moved as a slider by a screen reader). It replaces the week strip and the ribbon on Today.
+  - Ask Laine floats at the bottom right on every tab and You page. Laine is a small robot with a yarn-ball head who waves now and then, and is still in between.
+  - "Usual for you around now" counts what was logged at the same point of the last six cycles; one tap saves it. The logger offers "Same as yesterday". A short get-ready list appears in the two weeks before a period.
+  - Calendar: joined period bars and the next three expected periods with their ranges. Insights: each cycle as a thread.
+  - White and raspberry colours with lilac for likely fertile days, and Gabarito (OFL) for headings and buttons.
+- **v0.11.0 (redesign, updater):**
+  - Every page re-laid out: large left-aligned titles, borderless panels, grouped lists, one bundled typeface (Figtree, OFL).
+  - The cycle ribbon replaces the arc on Today and in Partner Mode. Each kind of day has its own shape as well as its own colour.
+  - Updater: continues interrupted downloads, retries by itself, checks free space, keeps the verified file, and checks the app id, version and signing key before Android's installer opens. "Not now" lasts three days. "What's new" works offline.
+- **v0.10.0 (Ask Laine 2, less clutter):**
+  - Personal answers from the log on the phone, follow-up questions, "Or:" alternatives, and more crisis and urgent phrases. No AI model and no download.
+  - Two question sets in `test/fixtures`, one of them held out, with minimum scores enforced on every build.
+  - One home for each feature. The More sheet, Today's shortcut tiles and the locked kick-counter card are gone.
+- **Next:** see [`NEXT_MILESTONE_PLAN.md`](NEXT_MILESTONE_PLAN.md): timing unlock and a TalkBack pass on the Redmi, usability sessions, then a release candidate. OB-GYN sign-off on the library and physical-device QA are still required.

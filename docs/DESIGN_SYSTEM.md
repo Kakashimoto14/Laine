@@ -1,6 +1,6 @@
 # Laine design system
 
-Version 0.12.0. The rules here are the ones the app follows today. Those marked **(gate)** fail the build when broken.
+Version 0.14.0. The rules here are the ones the app follows today. Those marked **(gate)** fail the build when broken.
 
 ## What the design is for
 Laine should feel calm, private and dependable. Each screen answers one question first, offers one main action, and says plainly what is an estimate.
@@ -36,6 +36,9 @@ Laine is French for wool, so yarn is the one motif. It always does a job:
 - **Laine** (`lib/ui/bot`, `lib/ui/ask_button.dart`): a little robot with a yarn-ball head, floating at the bottom right. She greets, waves about every 12 seconds, and is fully still in between, in the background and with reduced motion.
 
 In disguise mode the lock screen shows no yarn and no name. `lib/ui/cycle_ribbon.dart` remains for the partner view.
+
+## Sample data
+"Look around with sample data" on the welcome screen opens the real app on generated entries, held in memory only. The welcome screen uses the real dial on an example cycle, so the first thing she touches is the product. The peach bar stays on every tab, so made-up entries are never mistaken for real ones, and it holds the way out. Anything that needs the real vault says so instead of showing a dead switch.
 
 ## Type
 Figtree for text and Gabarito for headings and buttons, both bundled in `assets/fonts` (SIL Open Font License), so text looks the same offline. The peso sign falls back to the phone's font.

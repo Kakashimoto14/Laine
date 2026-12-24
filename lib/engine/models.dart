@@ -4,6 +4,37 @@ library;
 
 enum LifeMode { cycling, teen, pill, ttc, pregnant, postpartum, peri }
 
+/// Hormonal birth control, as far as bleeding goes. A copper IUD has no hormones, so cycles go on
+/// and it needs no entry here.
+enum HormonalMethod {
+  pill('Pill with a break', 'the pill', 'pill-free or placebo days', 'Pill pack'),
+  patch('Patch', 'the patch', 'patch-free week', 'Patch cycle'),
+  ring('Ring', 'the ring', 'ring-free week', 'Ring cycle'),
+  nonStop('Pill, no break', 'pills without a break', null),
+  miniPill('Mini-pill', 'the mini-pill', null),
+  iud('Hormonal IUD', 'a hormonal IUD', null),
+  implant('Implant', 'the implant', null),
+  shot('Shot (every 3 months)', 'the shot', null);
+
+  const HormonalMethod(this.label, this.phrase, this.breakName, [this.cycleName = '']);
+  final String label;
+
+  /// Fits "on …" and "with …".
+  final String phrase;
+
+  /// The hormone-free days that bring a withdrawal bleed, for 28-day methods.
+  final String? breakName;
+
+  /// What one 28-day round is called: "Pill pack".
+  final String cycleName;
+
+  bool get monthlyBleed => breakName != null;
+
+}
+
+HormonalMethod hormonalMethodFromName(String? name) =>
+    HormonalMethod.values.firstWhere((m) => m.name == name, orElse: () => HormonalMethod.pill);
+
 LifeMode lifeModeFromName(String? name) =>
     LifeMode.values.firstWhere((m) => m.name == name, orElse: () => LifeMode.cycling);
 

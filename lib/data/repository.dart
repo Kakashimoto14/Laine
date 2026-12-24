@@ -18,7 +18,9 @@ class VaultSnapshot {
     this.mode = LifeMode.cycling,
     this.conditions = const {},
     this.confirmedGaps = const {},
+    this.method = HormonalMethod.pill,
     this.packStart,
+    this.kicks = const {},
     this.lmpDay,
     this.dusk = false,
     this.teenIntimacy = false,
@@ -62,7 +64,14 @@ class VaultSnapshot {
   final LifeMode mode;
   final Set<String> conditions;
   final Set<String> confirmedGaps;
+  /// Hormonal method, used in [LifeMode.pill].
+  final HormonalMethod method;
+
+  /// First day of the pack, patch or ring round, or the day of the last shot.
   final int? packStart;
+
+  /// Baby movements counted, by day.
+  final Map<int, int> kicks;
   final int? lmpDay;
   final bool dusk;
   final bool teenIntimacy;
@@ -167,6 +176,7 @@ class LaineRepository {
     final weights = <(int, double)>[];
     final periRatings = <String, int>{};
     final prenatalChecks = <String>{};
+    final kicks = <int, int>{};
     int? lossDay, packedFor;
     for (final r in measureRows) {
       if (r.type == 'weight') {
@@ -175,6 +185,10 @@ class LaineRepository {
       }
       if (r.type == 'loss') {
         lossDay = r.day;
+        continue;
+      }
+      if (r.type == 'kicks') {
+        if (r.value != null) kicks[r.day] = r.value!.round();
         continue;
       }
       if (r.type == 'packed') {
@@ -227,7 +241,9 @@ class LaineRepository {
       mode: lifeModeFromName(prof.lifeStage),
       conditions: _csv(prof.conditions),
       confirmedGaps: _csv(prof.confirmedGaps),
+      method: hormonalMethodFromName(prof.contraceptionMethod),
       packStart: prof.packStartDay,
+      kicks: kicks,
       lmpDay: prof.lmpDay,
       dusk: prof.theme == 'dusk',
       teenIntimacy: prof.teenIntimacy,
@@ -620,6 +636,12 @@ class LaineRepository {
         if (done) await db.into(db.measurements).insert(MeasurementsCompanion.insert(day: cycleStart, type: 'packed', value: const Value(1)));
       });
 
+  /// Baby movements counted on [day]. Zero removes the entry.
+  Future<void> setKicks(int day, int count) => db.transaction(() async {
+        await (db.delete(db.measurements)..where((t) => t.type.equals('kicks') & t.day.equals(day))).go();
+        if (count > 0) await db.into(db.measurements).insert(MeasurementsCompanion.insert(day: day, type: 'kicks', value: Value(count.toDouble())));
+      });
+
   Future<void> addContraction(DateTime start, DateTime end) => db
       .into(db.contractions)
       .insert(ContractionsCompanion.insert(startMs: start.millisecondsSinceEpoch, endMs: Value(end.millisecondsSinceEpoch)));
@@ -720,6 +742,16 @@ class LaineRepository {
     ));
   }
 
+  /// The hormonal method and the day its current round (or shot) began. Null clears the day.
+  Future<void> setHormonalMethod(HormonalMethod method, int? since) async {
+    final p = await _profile();
+    await (db.update(db.profiles)..where((t) => t.id.equals(p.id))).write(ProfilesCompanion(
+      contraceptionMethod: Value(method.name),
+      packStartDay: Value(since),
+      updatedAt: Value(DateTime.now()),
+    ));
+  }
+
   Future<void> setDusk(bool dusk) async {
     final p = await _profile();
     await (db.update(db.profiles)..where((t) => t.id.equals(p.id))).write(ProfilesCompanion(
@@ -764,17 +796,43 @@ class LaineRepository {
           starts.add(start);
         }
         const flows = [FlowLevel.medium, FlowLevel.heavy, FlowLevel.medium, FlowLevel.light, FlowLevel.spotting];
+        // Day offset from the start of a period: what tends to be logged then (code, severity).
+        // Regular enough for Insights to find patterns, mild enough not to raise a health flag.
+        const usual = <int, List<(String, int?)>>{
+          0: [('Cramps', 2), ('Fatigue', 1)],
+          1: [('Cramps', 1), ('Back pain', 1)],
+          2: [('Fatigue', 1)],
+          6: [('Calm', null)],
+          8: [('Energetic', null)],
+          9: [('Energetic', null), ('Exercise', null)],
+          10: [('Happy', null)],
+          12: [('Happy', null)],
+          15: [('Calm', null)],
+          18: [('Calm', null)],
+          -5: [('Cravings', null)],
+          -3: [('Bloating', 1), ('Cravings', null)],
+          -2: [('Bloating', 2), ('Irritable', 1)],
+          -1: [('Irritable', 1)],
+        };
         for (final s in starts) {
-          for (var i = 0; i < flows.length; i++) {
+          for (final MapEntry(key: offset, value: symptoms) in usual.entries) {
+            final day = s + offset;
+            if (day > today) continue;
             await db.into(db.dayLogs).insert(DayLogsCompanion.insert(
-              day: s + i,
-              flow: Value(flows[i].name),
-              pain: Value(i < 2 ? 5 : 1),
+              day: day,
+              flow: Value(offset >= 0 && offset < flows.length ? flows[offset].name : 'none'),
+              pain: Value(offset == 0 ? 4 : (offset == 1 ? 2 : 0)),
+              moodWeight: Value(offset < 0 && offset > -4 ? 1 : 0),
             ));
+            for (final (code, severity) in symptoms) {
+              await db.into(db.symptomEntries).insert(
+                    SymptomEntriesCompanion.insert(day: day, symptomCode: code, severity: Value(severity)),
+                  );
+            }
           }
-          await db.into(db.symptomEntries).insert(SymptomEntriesCompanion.insert(day: s, symptomCode: 'Cramps'));
-          await db.into(db.symptomEntries).insert(SymptomEntriesCompanion.insert(day: s + 1, symptomCode: 'Cramps'));
-          await db.into(db.symptomEntries).insert(SymptomEntriesCompanion.insert(day: s - 2, symptomCode: 'Bloating'));
+          for (var i = 3; i < flows.length; i++) {
+            await db.into(db.dayLogs).insert(DayLogsCompanion.insert(day: s + i, flow: Value(flows[i].name)));
+          }
         }
         await _replaceStarts(starts);
       });

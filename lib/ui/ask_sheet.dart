@@ -229,7 +229,7 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
         pregnancyWeek: week,
         quiet: s.lossRecovery(today),
       ),
-      bodyText: bodyToday(mode: s.mode, needsData: p.needsData, phase: phase, bleedDay: bleedDay, week: week),
+      bodyText: bodyToday(mode: s.mode, needsData: p.needsData, phase: phase, bleedDay: bleedDay, week: week, method: p.method),
     );
   }
 

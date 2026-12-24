@@ -5,10 +5,13 @@
 // test environment with the real Roboto and Material Icons fonts, at a Redmi Note 14 Pro
 // 5G-class size (393 × 873 dp). This is not on-device testing.
 import 'dart:io';
+import 'dart:ui' show ImageByteFormat;
 
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:laine/data/database.dart' show openSampleDatabase;
 import 'package:laine/data/repository.dart';
 import 'package:laine/engine/catalog.dart' show LogCategory;
 import 'package:laine/engine/models.dart';
@@ -82,6 +85,17 @@ Future<void> _shot(WidgetTester tester, String name) async {
   });
   await tester.pump();
   await expectLater(find.byKey(const ValueKey('qa-root')), matchesGoldenFile('screens/$name.png'));
+  // LAINE_2X=1 also writes double-size copies to build/screens_2x, for the README and portfolio.
+  if (Platform.environment['LAINE_2X'] == '1') {
+    final box = tester.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('qa-root')));
+    await tester.runAsync(() async {
+      final image = await box.toImage(pixelRatio: 2);
+      final png = await image.toByteData(format: ImageByteFormat.png);
+      File('build/screens_2x/$name.png')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(png!.buffer.asUint8List());
+    });
+  }
 }
 
 Widget _app(VaultSnapshot snap, {required bool dusk, Widget home = const HomeShell(), FakeSession? fake, double textScale = 1}) => ProviderScope(
@@ -325,6 +339,76 @@ void main() {
       await _shot(tester, '18_onboarding_$t');
     });
 
+    // v0.13.0: the sample a visitor can open before setting anything up.
+    testWidgets('sample $t', (tester) async {
+      _size(tester);
+      final s = (await tester.runAsync(() async {
+        final db = openSampleDatabase();
+        final r = LaineRepository(db);
+        await r.loadSampleHistory(today);
+        final snap = await r.load();
+        await db.close();
+        return snap;
+      }))!;
+      final fake = _LockedSession(SessionState(phase: SessionPhase.unlocked, sample: true, snapshot: s, dusk: dusk, selected: today));
+      await tester.pumpWidget(_app(s, dusk: dusk, fake: fake));
+      await tester.pumpAndSettle();
+      await _shot(tester, '27_sample_today_$t');
+      await tester.tap(find.byKey(const ValueKey('nav-insights')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '28_sample_insights_$t');
+      await tester.tap(find.byKey(const ValueKey('nav-calendar')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '29_sample_calendar_$t');
+      await tester.pumpWidget(const SizedBox());
+      _size(tester, height: 1100);
+      await tester.pumpWidget(_app(s, dusk: dusk, fake: _LockedSession(fake.initial), home: const YouSectionScreen(section: YouSection.privacy)));
+      await tester.pumpAndSettle();
+      await _shot(tester, '30_sample_privacy_$t');
+      // The README pictures (docs/images): the same entries, as they look in her own space.
+      await tester.pumpWidget(const SizedBox());
+      _size(tester);
+      await tester.pumpWidget(_app(s, dusk: dusk));
+      await tester.pumpAndSettle();
+      await _shot(tester, '31_readme_today_$t');
+      await tester.tap(find.byKey(const ValueKey('nav-insights')));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byKey(const PageStorageKey('insights-scroll')), const Offset(0, -560));
+      await tester.pumpAndSettle();
+      await _shot(tester, '32_readme_insights_$t');
+      await tester.ensureVisible(find.byKey(const ValueKey('track-record')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '38_track_record_$t');
+      await tester.tap(find.byKey(const ValueKey('nav-calendar')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '33_readme_calendar_$t');
+    });
+
+    testWidgets('birth control $t', (tester) async {
+      _size(tester);
+      final r = regularSnapshot();
+      final snap = VaultSnapshot(mode: LifeMode.pill, method: HormonalMethod.shot, packStart: today - 44, starts: r.starts, logs: r.logs);
+      await tester.pumpWidget(_app(snap, dusk: dusk));
+      await tester.pumpAndSettle();
+      await _shot(tester, '34_shot_today_$t');
+      await tester.pumpWidget(const SizedBox());
+      _size(tester, height: 1700);
+      await tester.pumpWidget(_app(snap, dusk: dusk, home: const YouSectionScreen(section: YouSection.health)));
+      await tester.pumpAndSettle();
+      await _shot(tester, '35_methods_$t');
+      await tester.tap(find.byKey(const ValueKey('method-day')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '36_method_date_$t');
+    });
+
+    testWidgets('kick counter $t', (tester) async {
+      _size(tester, height: 2000);
+      final snap = VaultSnapshot(mode: LifeMode.pregnant, lmpDay: today - 210, kicks: {today: 6, today - 1: 11, today - 2: 12, today - 4: 10});
+      await tester.pumpWidget(_app(snap, dusk: dusk));
+      await tester.pumpAndSettle();
+      await _shot(tester, '37_kicks_$t');
+    });
+
     testWidgets('partner view $t', (tester) async {
       _size(tester, height: 1800);
       await tester.pumpWidget(_partnerApp(dusk: dusk));
@@ -347,14 +431,14 @@ void main() {
     testWidgets('update states $t', (tester) async {
       _size(tester, height: 1700);
       final m = UpdateManifest(
-        versionName: '0.12.0',
+        versionName: '0.14.0',
         versionCode: 9000,
         apkUrl: latestApkUrl,
         sha256: 'a' * 64,
         sizeBytes: 38 * 1048576,
         notes: 'A Filipino version of every screen. · Faster start on older phones.',
       );
-      const v = AppVersion('0.12.0', 100);
+      const v = AppVersion('0.14.0', 100);
       final states = [
         UpdateState(status: UpdateStatus.available, version: v, manifest: m),
         UpdateState(status: UpdateStatus.downloading, version: v, manifest: m, received: 16 * 1048576),

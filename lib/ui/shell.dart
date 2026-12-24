@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/vault_service.dart' show VaultKind;
 import '../engine/copy.dart';
 import '../engine/dates.dart';
+import '../state/onboarding_state.dart';
 import '../state/partner_state.dart';
 import '../state/session.dart';
 import '../state/update_state.dart';
@@ -47,6 +48,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ref.watch(partnerOwnerProvider.select((s) => s.linked));
     }
     final tab = ref.watch(tabProvider);
+    final sample = ref.watch(sessionProvider.select((s) => s.sample));
     ref.listen(sessionProvider.select((s) => s.toastSeq), (_, _) {
       final msg = ref.read(sessionProvider).toast;
       if (msg == null) return;
@@ -54,10 +56,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     });
 
     return PopScope(
-      canPop: tab == AppTab.today,
+      canPop: tab == AppTab.today && !sample,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && tab != AppTab.today) {
           ref.read(tabProvider.notifier).go(AppTab.today);
+        } else if (!didPop && sample) {
+          ref.read(sessionProvider.notifier).leaveSample();
         }
       },
       child: Scaffold(
@@ -65,6 +69,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         body: SafeArea(
           bottom: false,
           child: Column(children: [
+            if (sample) const _SampleBar(),
             const _TopBar(),
             Expanded(
               child: IndexedStack(
@@ -82,6 +87,44 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         // Laine herself, always in reach on every tab.
         floatingActionButton: const AskButton(),
         bottomNavigationBar: const _BottomBar(),
+      ),
+    );
+  }
+}
+
+/// Always on screen while looking around, so made-up entries are never mistaken for real ones.
+class _SampleBar extends ConsumerWidget {
+  const _SampleBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.laine;
+    return Container(
+      key: const ValueKey('sample-bar'),
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+      decoration: BoxDecoration(color: c.peachTint, borderRadius: BorderRadius.circular(LaineRadius.control)),
+      // Wraps at large text sizes instead of squeezing the words.
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Text('Sample data. Nothing is saved.',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.peachInk)),
+          ),
+          TextButton(
+            key: const ValueKey('sample-start'),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: c.peachInk),
+            onPressed: () {
+              ref.read(onboardingProvider.notifier).go(OnboardingStep.lifeStage);
+              ref.read(sessionProvider.notifier).leaveSample();
+            },
+            child: const Text('Start mine', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+          ),
+        ],
       ),
     );
   }
@@ -135,7 +178,9 @@ class _TopBar extends ConsumerWidget {
             constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.42),
             child: _ModeTag(label: tag),
           ),
-        _BarIcon(icon: Icons.lock_outline, label: 'Hide and lock the app', onTap: () => ref.read(sessionProvider.notifier).lock()),
+        // Nothing to lock in the sample; its bar has the way out.
+        if (!ref.watch(sessionProvider.select((s) => s.sample)))
+          _BarIcon(icon: Icons.lock_outline, label: 'Hide and lock the app', onTap: () => ref.read(sessionProvider.notifier).lock()),
       ]),
     );
   }

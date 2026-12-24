@@ -10,6 +10,7 @@ import '../engine/models.dart';
 import '../engine/predictor.dart';
 import '../engine/rules.dart';
 import '../engine/stats.dart' show sampleSd;
+import '../engine/track_record.dart';
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
 import 'ask_button.dart';
@@ -57,7 +58,10 @@ class InsightsTab extends ConsumerWidget {
     if (!p.live) {
       children.add(LaineCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Insights return when cycle tracking resumes, or once you have logged a period.',
+          Text(
+              p.steady
+                  ? 'Cycle averages are off on ${p.method.phrase}, because bleeding on it does not follow a monthly cycle. Your symptom history and doctor report below keep working.'
+                  : 'Insights return when cycle tracking resumes, or once you have logged a period.',
               style: TextStyle(fontSize: 15, height: 1.45, color: c.ink)),
         ]),
       ));
@@ -129,6 +133,7 @@ class InsightsTab extends ConsumerWidget {
               ),
           ]),
         ),
+        if (m.record.ready) _TrackRecordCard(record: m.record),
         if (!learning || pats.isNotEmpty)
           PageHeading(
             'What keeps coming back',
@@ -234,6 +239,109 @@ String cycleHeadline(List<int> lens) {
   if (lens.length < 3) return 'Your cycle so far';
   final sd = sampleSd(lens);
   return sd <= 2.5 ? 'Your cycles are steady' : (sd <= 5 ? 'Your cycles vary a little' : 'Your cycles vary a lot');
+}
+
+/// "1 day early", "on the day": how a period landed against the most likely date.
+String landedWords(int off) => off == 0 ? 'on the day' : '${off.abs()} ${off.abs() == 1 ? 'day' : 'days'} ${off < 0 ? 'early' : 'late'}';
+
+/// Laine's own marks. Each past cycle is predicted again with only what was logged before it, so
+/// she can judge for herself how far to trust the next date.
+class _TrackRecordCard extends StatelessWidget {
+  const _TrackRecordCard({required this.record});
+  final TrackRecord record;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    final rows = record.rows;
+    final big = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
+    final num = TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink);
+    // One scale for every row, wide enough for the widest range and the furthest miss.
+    final span = [
+      for (final r in rows) ...[r.window.mid - r.window.lo, r.window.hi - r.window.mid, math.min(r.off.abs(), 14)],
+    ].reduce(math.max) + 1;
+    return LaineCard(
+      key: const ValueKey('track-record'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const CardTitle('How close Laine was', sub: 'Each past period, predicted from only what you had logged before it.'),
+        Text.rich(
+          TextSpan(text: '${record.close} of ${rows.length}', children: [
+            TextSpan(
+                text: '  within 2 days of the date',
+                style: TextStyle(fontFamily: LaineType.family, fontSize: 15, fontWeight: FontWeight.w500, letterSpacing: 0, color: c.mute)),
+          ]),
+          key: const ValueKey('track-close'),
+          style: TextStyle(fontFamily: LaineType.display, fontSize: 30, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -0.8, color: c.ink),
+        ),
+        const SizedBox(height: 10),
+        for (final r in rows)
+          Semantics(
+            container: true,
+            label: '${fmtDay(r.actual)}: ${landedWords(r.off)}${r.inRange ? '' : ', outside the range'}. Predicted ${fmtRange(r.window.lo, r.window.hi)}.',
+            excludeSemantics: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: big
+                  ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Text('${fmtDay(r.actual)}: ${landedWords(r.off)}', style: num),
+                      SizedBox(height: 28, child: CustomPaint(painter: _LandedPainter(r, span, c))),
+                    ])
+                  : Row(children: [
+                      SizedBox(width: 60, child: Text(fmtDay(r.actual), style: TextStyle(fontSize: 13, color: c.mute))),
+                      Expanded(child: SizedBox(height: 28, child: CustomPaint(painter: _LandedPainter(r, span, c)))),
+                      const SizedBox(width: 10),
+                      SizedBox(width: 92, child: Text(landedWords(r.off), textAlign: TextAlign.right, style: num)),
+                    ]),
+            ),
+          ),
+        const SizedBox(height: 8),
+        Text(
+          'Band: the range Laine gave. Line: its most likely date. Yarn: when your period came. '
+          '${record.inRange} of ${rows.length} landed inside the range.',
+          style: TextStyle(fontSize: 13, height: 1.4, color: c.mute),
+        ),
+      ]),
+    );
+  }
+}
+
+class _LandedPainter extends CustomPainter {
+  const _LandedPainter(this.row, this.span, this.colors);
+  final PastPrediction row;
+  final int span;
+  final LaineColors colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const r = 9.0;
+    final y = size.height / 2, unit = (size.width / 2 - r - 2) / span;
+    double x(int day) => size.width / 2 + (day - row.window.mid).clamp(-span, span) * unit;
+    canvas.drawLine(
+        Offset(r, y),
+        Offset(size.width - r, y),
+        Paint()
+          ..color = colors.line
+          ..strokeWidth = 2);
+    canvas.drawLine(
+        Offset(x(row.window.lo), y),
+        Offset(x(row.window.hi), y),
+        Paint()
+          ..color = colors.thread
+          ..strokeWidth = 11
+          ..strokeCap = StrokeCap.round);
+    canvas.drawLine(
+        Offset(x(row.window.mid), y - 11),
+        Offset(x(row.window.mid), y + 11),
+        Paint()
+          ..color = colors.ink
+          ..strokeWidth = 2);
+    final at = Offset(x(row.actual), y);
+    canvas.drawCircle(at, r + 2, Paint()..color = colors.card);
+    paintYarn(canvas, at, r);
+  }
+
+  @override
+  bool shouldRepaint(_LandedPainter old) => old.row != row || old.span != span || old.colors != colors;
 }
 
 class _CycleBars extends StatelessWidget {

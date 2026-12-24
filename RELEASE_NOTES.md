@@ -2,6 +2,17 @@
 
 The in-app updater shows the section for the version being installed (one line per item).
 
+## v0.14.0
+- See how close Laine was: every past prediction next to the day your period came.
+- When a period is late, the expected dates now move with you.
+- Birth control: choose IUD, implant, shot, patch, ring or mini-pill, and see when your next shot is due.
+- Kick counts are saved, with the last days beside them.
+- 8 new articles, from breast checks to HPV.
+
+## v0.13.0
+- New here? Look around the whole app with sample data first. No PIN needed, and nothing is saved.
+- A new welcome screen with a dial you can try right away.
+
 ## v0.12.0
 - New Today: drag the yarn around your cycle to see any day.
 - Laine is now a little yarn robot, always at the bottom right.

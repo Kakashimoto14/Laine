@@ -137,11 +137,28 @@ String? symptomIn(String text) {
   return null;
 }
 
+/// The library article about a method with no monthly bleed.
+String methodArticle(HormonalMethod m) => switch (m) {
+      HormonalMethod.iud => 'iud',
+      HormonalMethod.implant => 'implant',
+      HormonalMethod.shot => 'shot',
+      _ => 'pill',
+    };
+
 /// Why there is no forecast, in words, or null when there is one.
 PersonalAnswer? _noForecast(String id, MyData d, bool fil) {
   if (d.forecasts) return null;
   if (d.prediction.needsData) {
     return PersonalAnswer(id, fil ? 'I-log muna ang huli mong regla para makapagsimula akong magtantiya.' : 'Log your last period first, and I can start predicting from day one.');
+  }
+  if (d.prediction.steady) {
+    final phrase = d.prediction.method.phrase;
+    return PersonalAnswer(
+        id,
+        fil
+            ? 'Hindi ako nagtatantiya ng regla habang gumagamit ka ng hormonal birth control na walang buwanang pagdurugo.'
+            : 'I do not guess period dates while you are on $phrase, because bleeding on it does not follow a monthly cycle.',
+        articles: [methodArticle(d.prediction.method)]);
   }
   return PersonalAnswer(
       id,
@@ -204,7 +221,7 @@ PersonalAnswer _cycleDay(MyData d, bool fil) {
   final none = _noForecast('my-day', d, fil);
   if (none != null) return none;
   final cd = d.prediction.cycleDay;
-  if (d.prediction.pill) return PersonalAnswer('my-day', fil ? 'Nasa ika-$cd araw ka ng pill pack mo.' : "You're on day $cd of your pill pack.");
+  if (d.prediction.pill) return PersonalAnswer('my-day', fil ? 'Nasa ika-$cd araw ka ng ${d.prediction.method.cycleName.toLowerCase()} mo.' : "You're on day $cd of your ${d.prediction.method.cycleName.toLowerCase()}.");
   final phase = switch (d.phase) {
     UiPhase.period => 'your period',
     UiPhase.follicular => 'the follicular phase, the days before ovulation',

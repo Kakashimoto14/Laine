@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../backup/backup_codec.dart';
 import '../data/app_prefs.dart';
+import '../data/database.dart' show LaineDatabase, openSampleDatabase;
 import '../data/flo_importer.dart';
 import '../data/repository.dart';
 import '../data/vault_service.dart';
@@ -18,6 +19,7 @@ import '../engine/predictor.dart';
 import '../engine/reminders.dart';
 import '../engine/report.dart';
 import '../engine/rules.dart';
+import '../engine/track_record.dart';
 import '../partner/partner_crypto.dart' show PartnerRoom;
 import '../ui/native.dart' as native;
 import 'onboarding_state.dart' show onboardingProvider;
@@ -43,6 +45,7 @@ class SessionState {
     this.blockScreenshots = false,
     this.pinLength = 6,
     this.partnerOnly = false,
+    this.sample = false,
     this.bootError,
   });
 
@@ -77,6 +80,11 @@ class SessionState {
   /// Chosen "I'm a partner" mode: unlocks straight into the partner dashboard behind PIN lock.
   final bool partnerOnly;
 
+  /// Looking around with made-up entries before setting Laine up. [kind] is null then, so
+  /// everything that belongs to the real vault (partner sync, reminders, backups, the update
+  /// check) stays off, and nothing is written to the phone.
+  final bool sample;
+
   /// Set when device keystore could not be read on boot (non-destructive; never wipes keys).
   final String? bootError;
 
@@ -94,6 +102,7 @@ class SessionState {
     bool? blockScreenshots,
     int? pinLength,
     bool? partnerOnly,
+    bool? sample,
     String? bootError,
     bool clearBootError = false,
     bool clearVault = false,
@@ -113,6 +122,7 @@ class SessionState {
         blockScreenshots: blockScreenshots ?? this.blockScreenshots,
         pinLength: pinLength ?? this.pinLength,
         partnerOnly: partnerOnly ?? this.partnerOnly,
+        sample: clearVault ? false : sample ?? this.sample,
         bootError: clearBootError ? null : (bootError ?? this.bootError),
       );
 }
@@ -229,6 +239,46 @@ class SessionNotifier extends Notifier<SessionState> {
     if (mode != null && mode != LifeMode.cycling) await setLifeStage(mode);
     if (history != null && !history.isEmpty) await importHistory(history);
     if (biometric) await setBiometric(true);
+  }
+
+  // ---- Look around with sample data -----------------------------------------
+
+  LaineDatabase? _sampleDb;
+  bool _openingSample = false;
+
+  /// Opens the whole app on generated entries, before a PIN or a vault exists. The data lives in
+  /// memory only. Not possible once Laine is set up, so it can never sit beside real entries.
+  Future<void> openSample() async {
+    if (state.phase != SessionPhase.setup || _openingSample) return;
+    _openingSample = true;
+    final db = openSampleDatabase();
+    try {
+      final r = LaineRepository(db);
+      _refreshDay();
+      final today = ref.read(todayProvider);
+      if (state.dusk) await r.setDusk(true);
+      await r.loadSampleHistory(today);
+      final snap = await r.load();
+      _sampleDb = db;
+      _repo = r;
+      ref.read(tabProvider.notifier).go(AppTab.today);
+      state = state.copyWith(phase: SessionPhase.unlocked, sample: true, snapshot: snap, selected: today);
+    } finally {
+      _openingSample = false;
+      if (_sampleDb != db) await db.close();
+    }
+  }
+
+  /// Back to the welcome screen. Everything in the sample is gone.
+  Future<void> leaveSample() async {
+    if (!state.sample) return;
+    final db = _sampleDb;
+    _sampleDb = null;
+    _repo = null;
+    ref.read(tabProvider.notifier).go(AppTab.today);
+    state = state.copyWith(phase: SessionPhase.setup, clearVault: true);
+    await _drainWrites();
+    await db?.close();
   }
 
   /// Switches out of Partner-only mode into full cycle tracking (keeping the existing PIN/vault).
@@ -463,6 +513,7 @@ class SessionNotifier extends Notifier<SessionState> {
   void pauseAutoLock() => _pauseUntil = DateTime.now().add(const Duration(minutes: 2));
 
   void onAppHidden() {
+    if (state.sample) return; // made-up entries: nothing to protect, so she keeps her place
     final pause = _pauseUntil;
     if (pause != null && DateTime.now().isBefore(pause)) {
       _graceLock?.cancel();
@@ -485,6 +536,7 @@ class SessionNotifier extends Notifier<SessionState> {
 
   /// Locks immediately: the database is closed and nothing from it stays in app state.
   Future<void> lock() async {
+    if (state.sample) return leaveSample();
     _graceLock?.cancel();
     _pauseUntil = null;
     if (state.phase != SessionPhase.unlocked) return;
@@ -501,6 +553,7 @@ class SessionNotifier extends Notifier<SessionState> {
   ///   wipes all local caches/reminders/notifications/clipboard, wipes both DBs & keystore,
   ///   and resets all in-memory providers (including onboarding Flo history) to first-run setup.
   Future<void> deleteEverything() async {
+    if (state.sample) return leaveSample();
     if (state.kind == VaultKind.decoy) {
       _repo = null;
       await _drainWrites();
@@ -617,7 +670,12 @@ class SessionNotifier extends Notifier<SessionState> {
       if (_repo != r) return; // locked meanwhile: saved, nothing on screen to refresh
       final snap = await r.load();
       if (_repo != r) return;
-      state = state.copyWith(snapshot: snap, dusk: snap.dusk, periRatings: snap.periRatings, toast: toast);
+      state = state.copyWith(
+        snapshot: snap,
+        dusk: snap.dusk,
+        periRatings: snap.periRatings,
+        toast: state.sample && toast != null && toast.startsWith('Saved on this phone') ? 'Sample updated · nothing is saved' : toast,
+      );
       await _syncReminders();
     });
     // Keep the queue moving after a failed write; the caller still sees the error.
@@ -649,11 +707,29 @@ class SessionNotifier extends Notifier<SessionState> {
       (r) => r.setLifeStage(
         mode,
         lmpDay: mode == LifeMode.pregnant && snap?.lmpDay == null ? (snap?.starts.lastOrNull ?? today - 70) : null,
-        packStart: mode == LifeMode.pill && snap?.packStart == null ? (snap?.starts.lastOrNull ?? today) : null,
+        packStart: mode == LifeMode.pill && (snap?.method.monthlyBleed ?? true) && snap?.packStart == null ? (snap?.starts.lastOrNull ?? today) : null,
       ),
       toast: 'Life stage updated',
     );
   }
+
+  /// Switching method starts a new round today, except the shot, whose date she enters.
+  Future<void> setHormonalMethod(HormonalMethod method) {
+    final snap = state.snapshot;
+    if (snap == null || method == snap.method) return Future.value();
+    final keep = method.monthlyBleed && snap.method.monthlyBleed;
+    final since = keep ? snap.packStart : (method.monthlyBleed ? ref.read(todayProvider) : null);
+    return _mutate((r) => r.setHormonalMethod(method, since), toast: '${method.label} saved');
+  }
+
+  /// First day of the pack, patch or ring, or the day of the last shot.
+  Future<void> setMethodDay(int day) {
+    final snap = state.snapshot;
+    if (snap == null) return Future.value();
+    return _mutate((r) => r.setHormonalMethod(snap.method, day), toast: 'Date saved');
+  }
+
+  Future<void> setKicks(int day, int count) => _mutate((r) => r.setKicks(day, count));
 
   Future<void> setDusk(bool dusk) {
     state = state.copyWith(dusk: dusk);
@@ -722,13 +798,17 @@ class TodayModel {
       mode: s.mode,
       conditions: s.conditions,
       confirmedGaps: s.confirmedGaps,
+      method: s.method,
       packStart: s.packStart,
       bbt: s.bbt,
       lhPositiveDays: s.lhPositive,
       eggWhiteDays: s.eggWhite,
     ));
     final skipped = p.skipped.map((g) => g.key).toSet();
-    final lens = gapsFrom(s.starts).gaps.where((g) => !skipped.contains(g.key)).map((g) => g.len).toList();
+    final lens = [
+      for (final g in gapsFrom(s.starts).gaps)
+        if (!skipped.contains(g.key) && (g.len >= shortestCycle || s.confirmedGaps.contains(g.key))) g.len,
+    ];
     // Compute months since last period prior to any recent (<=30d) bleed so postmenopausal
     // bleeding (12+ months without a period followed by a new bleed) triggers the pmb alert.
     final priorStarts = s.starts.where((d) => today - d > 30).toList();
@@ -754,6 +834,14 @@ class TodayModel {
   final List<Flag> flags;
   final List<int> cycleLengths;
   final PmddSummary pmdd;
+
+  /// How close past predictions were, replayed from what was logged at the time.
+  late final TrackRecord record = trackRecord(
+    starts: snapshot.starts,
+    mode: snapshot.mode,
+    conditions: snapshot.conditions,
+    confirmedGaps: snapshot.confirmedGaps,
+  );
 
   /// The doctor report's "Things to ask about" (includes the PMDD bullet when notable).
   List<String> get doctorAsks => report.asks;

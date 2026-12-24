@@ -3,6 +3,14 @@
 **Research Date:** 20 December 2026  
 **Sources:** Current December 2026 public product announcements, Mozilla *Privacy Not Included* July 2026 testing, App Store / Google Play listings, and peer-reviewed clinical/privacy reporting. *(This document replaces the earlier brief snapshot with a full, multi-category competitive assessment including privacy-first and OS-native competitors omitted previously.)*
 
+> **Update, 24 December 2026 (v0.14.0).** The matrix below describes v0.7.1. What changed since, and why:
+>
+> - **What people complain about.** One [breakdown of Flo's 1 to 3 star reviews](https://unstar.app/blog/is-flo-legit-safe-period-tracker-app-reviews-2026) puts data sharing first (28%), then the paywall (24%), then lost data, predictions that stop updating and support (16% each). It is a third-party blog, so treat the shares as rough. Laine already had no account, no paywall and an encrypted backup. v0.14.0 works on the predictions.
+> - **What research asks of trackers.** A [2026 review of 40 studies](https://mhealth.jmir.org/2026/1/e92968) links wrong predictions, above all for irregular cycles, to frustration, anxiety and quitting. It asks apps to show ranges and explain how they work. Laine shows a range, and now also shows how its own past predictions turned out.
+> - **What a calendar can do.** In [186,106 Clue users](https://pmc.ncbi.nlm.nih.gov/articles/PMC8714275), the best models beat a plain average by about 0.1 days early in a cycle. The large gains came once a period was overdue. That is where v0.14.0 improves too.
+> - **Closed gaps:** hormonal IUD, implant, shot, mini-pill, patch, ring and no-break pills (2.3, item 3); a saved kick counter; articles on BV, HPV, breast checks and each long-acting method.
+> - **Still open:** clinical review of the library, wearable temperature, Play Store and iOS releases, an independent security audit, and a menopause mode.
+
 ---
 
 ## 1. Current Competitive Landscape (December 2026)

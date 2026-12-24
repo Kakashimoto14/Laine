@@ -101,7 +101,7 @@ void main() {
   group('Library quality', () {
     test('Every article shows sources and an honest review state', () {
       final lib = _lib();
-      expect(lib, hasLength(49));
+      expect(lib, hasLength(57));
       expect({for (final a in lib) a.branch}, hasLength(13));
       final raw = jsonDecode(File(libraryAssetPath).readAsStringSync()) as Map<String, dynamic>;
       expect(raw['status'], contains('Pending OB-GYN review'));
@@ -130,7 +130,7 @@ void main() {
       expect(rel.first.branch, cramps.branch);
       expect(rel.map((a) => a.id), isNot(contains('cramps')));
       expect(searchLibrary('regla', lib), isNotEmpty);
-      expect(searchLibrary('', lib), hasLength(49));
+      expect(searchLibrary('', lib), hasLength(57));
       expect(searchLibrary('endometriosis', lib).first.id, 'endo');
     });
 
@@ -239,7 +239,7 @@ void main() {
       final fake = await pumpOpen(tester, showLibrary);
       // Browse first: a featured article and topic tiles; search switches to a list.
       await waitFor(tester, find.byKey(const ValueKey('library-featured')));
-      expect(find.textContaining('49 articles'), findsOneWidget);
+      expect(find.textContaining('57 articles'), findsOneWidget);
       expect(find.byKey(const ValueKey('library-branch-Pain')), findsOneWidget);
       await tester.enterText(find.byKey(const ValueKey('library-search')), 'puson');
       await tester.pumpAndSettle();
