@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,7 +19,11 @@ class AskButton extends ConsumerStatefulWidget {
   const AskButton({super.key});
 
   /// Room to leave under scrolling content, so she never covers the last row.
-  static const double clearance = 104;
+  static const double clearance = 120;
+
+  /// The hour of day, so a test or a render can choose day or night.
+  @visibleForTesting
+  static int Function() hour = () => DateTime.now().hour;
 
   @override
   ConsumerState<AskButton> createState() => _AskButtonState();
@@ -29,7 +34,7 @@ class _AskButtonState extends ConsumerState<AskButton> {
   Timer? _timer;
 
   static bool get _night {
-    final h = DateTime.now().hour;
+    final h = AskButton.hour();
     return h >= 23 || h < 5;
   }
 
@@ -86,22 +91,25 @@ class _AskButtonState extends ConsumerState<AskButton> {
               HapticFeedback.selectionClick();
               _open();
             },
+            // She stands in front of her circle, so her needles and her waving arm stay visible.
             child: SizedBox(
-              width: 72,
-              height: 80,
+              width: 76,
+              height: 94,
               child: Stack(alignment: Alignment.topCenter, children: [
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: c.bg,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: c.rose, width: 2),
-                    boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 5))],
+                Positioned(
+                  bottom: 9,
+                  child: Container(
+                    width: 70,
+                    height: 70,
+                    decoration: BoxDecoration(
+                      color: c.roseTint,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: c.bg, width: 3),
+                      boxShadow: [BoxShadow(color: c.shadow, blurRadius: 14, offset: const Offset(0, 5))],
+                    ),
                   ),
-                  alignment: const Alignment(0, -0.3),
-                  child: LaineCompanion(controller: _bot, size: 60, greet: !_night, idleFor: const Duration(milliseconds: 2600), interactive: false),
                 ),
+                LaineCompanion(controller: _bot, size: 76, greet: !_night, idleFor: const Duration(milliseconds: 2600), interactive: false),
                 Positioned(
                   bottom: 0,
                   child: Container(

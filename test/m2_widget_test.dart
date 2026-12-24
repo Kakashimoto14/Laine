@@ -77,9 +77,9 @@ void main() {
       for (final c in all) {
         expect(c.toARGB32() & 0xFFFFFF, isNot(0x000000));
       }
-      expect(d.rose.toARGB32(), 0xFFC9526B);
-      expect(d.roseSolid.toARGB32(), 0xFFB9475F);
-      expect(d.sageSolid.toARGB32(), 0xFF2C7A70);
+      expect(d.rose.toARGB32(), 0xFFE11D5B);
+      expect(d.roseSolid.toARGB32(), 0xFFD91652);
+      expect(d.sageSolid.toARGB32(), 0xFF6B45C0);
     });
   });
 
@@ -123,7 +123,7 @@ void main() {
       final fake = await pumpShell(tester, regularSnapshot());
       await tester.tap(find.byKey(const ValueKey('nav-fab')));
       await tester.pumpAndSettle();
-      expect(find.text('0 selected'), findsOneWidget);
+      expect(find.text('Save log'), findsOneWidget);
 
       final moodChip = find.widgetWithText(LaineChip, 'Mood').first;
       await tester.ensureVisible(moodChip);
@@ -132,18 +132,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('mood-weight-0')));
       await tester.pumpAndSettle();
-      expect(find.text('0 selected'), findsOneWidget, reason: 'None (0) is not a logged item');
+      expect(find.text('Save log'), findsOneWidget, reason: 'None (0) is not a logged item');
 
       await tester.tap(find.byKey(const ValueKey('tile-sym:Calm')));
       await tester.pumpAndSettle();
-      expect(find.text('1 selected'), findsOneWidget);
+      expect(find.text('Save 1 to today'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('mood-weight-2')));
       await tester.pumpAndSettle();
-      expect(find.text('2 selected'), findsOneWidget);
+      expect(find.text('Save 2 to today'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('mood-weight-0')));
       await tester.pumpAndSettle();
-      expect(find.text('1 selected'), findsOneWidget);
+      expect(find.text('Save 1 to today'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('logger-save')));
       await tester.pumpAndSettle();

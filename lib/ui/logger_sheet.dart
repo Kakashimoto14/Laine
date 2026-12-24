@@ -385,11 +385,14 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
           padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.viewPaddingOf(context).bottom),
           child: Semantics(
             liveRegion: true,
-            child: PillButton(
+            child: SizedBox(
+              width: double.infinity,
+              child: PillButton(
               key: const ValueKey('logger-save'),
               big: true,
               label: _saving ? 'Saving…' : (_draft.count == 0 ? 'Save log' : 'Save ${_draft.count} to ${_day == today ? 'today' : fmtDay(_day)}'),
               onPressed: _saving ? null : _save,
+              ),
             ),
           ),
         ),

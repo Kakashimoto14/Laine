@@ -6,6 +6,7 @@ import 'package:laine/ui/ask_sheet.dart';
 import 'package:laine/ui/glyphs.dart';
 import 'package:laine/ui/logger_sheet.dart';
 import 'package:laine/ui/shell.dart';
+import 'package:laine/ui/yarn_face.dart';
 import 'package:laine/ui/today_screen.dart' show CrisisCard;
 import 'package:material_ui/material_ui.dart';
 
@@ -75,19 +76,24 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Logger: Light/Medium/Heavy drops, waves for Flooding, calm Cramps and Bloating', (tester) async {
+    testWidgets('Logger: a fuller glass for a heavier flow, waves for Flooding, yarn faces for Cramps and Bloating', (tester) async {
       await pumpShell(tester, regularSnapshot(), size: const Size(390, 2400));
       showLogger(tester.element(find.byType(HomeShell)), day: today);
       await tester.pumpAndSettle();
       GlyphKind glyphOf(String tile) => tester
           .widget<Glyph>(find.descendant(of: find.byKey(ValueKey('icon-$tile')).first, matching: find.byType(Glyph)))
           .kind;
-      expect(glyphOf('flow:light'), GlyphKind.dropLight);
-      expect(glyphOf('flow:medium'), GlyphKind.dropMedium);
-      expect(glyphOf('flow:heavy'), GlyphKind.dropHeavy);
+      double fill(String tile) => tester
+          .widget<FlowGlass>(find.descendant(of: find.byKey(ValueKey('tile-$tile')).first, matching: find.byType(FlowGlass)))
+          .level;
+      expect(fill('flow:spotting'), lessThan(fill('flow:light')));
+      expect(fill('flow:light'), lessThan(fill('flow:medium')));
+      expect(fill('flow:medium'), lessThan(fill('flow:heavy')));
       expect(glyphOf('flooding'), GlyphKind.flood);
-      expect(glyphOf('sym:Cramps'), GlyphKind.cramp);
-      expect(glyphOf('sym:Bloating'), GlyphKind.bloat);
+      for (final x in ['Cramps', 'Bloating']) {
+        expect(tester.widget<YarnFace>(find.byKey(ValueKey('icon-sym:$x')).first).look, yarnLooks[x]);
+      }
+      expect(yarnLooks.keys, everyElement(isNot(contains('harm'))), reason: 'never a cartoon for self-harm');
       expect(find.byIcon(Icons.flood), findsNothing);
       expect(find.byIcon(Icons.healing), findsNothing);
       expect(find.byIcon(Icons.air), findsNothing);

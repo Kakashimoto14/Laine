@@ -51,8 +51,8 @@ class TodayTab extends ConsumerWidget {
     final week = s.mode == LifeMode.pregnant && s.lmpDay != null ? pregnancyWeek(s.lmpDay!, todayDayNum) : null;
 
     final children = <Widget>[
-      if (sel != todayDayNum && !p.live) Center(child: _BackToToday(today: todayDayNum)),
-      if (p.live) _DialHero(model: model, sel: sel) else _Hero(model: model, sel: sel),
+      if (sel != todayDayNum && (!p.live || s.lossRecovery(todayDayNum))) Center(child: _BackToToday(today: todayDayNum)),
+      if (p.live && !s.lossRecovery(todayDayNum)) _DialHero(model: model, sel: sel) else _Hero(model: model, sel: sel),
       ..._alerts(context, ref, model, sel),
       const PartnerTodayCard(),
       const UpdateCard(),
@@ -534,11 +534,12 @@ class _TrustRow extends StatelessWidget {
               child: Row(children: [
                 Icon(Icons.verified_user_outlined, size: 18, color: c.sageInk),
                 const SizedBox(width: 8),
-                Expanded(
+                // "See how" follows the words, clear of the corner where Laine floats.
+                Flexible(
                   child: Text(label,
                       key: const ValueKey('trust-pill'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: c.mute)),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Text('See how', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.roseInk)),
               ]),
             ),
@@ -916,7 +917,7 @@ class _GetReady extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         CardTitle('Get ready for ${fmtDay(p.next!.mid)}'),
-        _CheckRow(key: const ValueKey('ready-pads'), label: 'Pack pads or your usual', on: packed, onTap: () => n.setPacked(anchor, !packed)),
+        _CheckRow(key: const ValueKey('ready-pads'), label: 'Pack pads', on: packed, onTap: () => n.setPacked(anchor, !packed)),
         if (canRemind)
           _CheckRow(
             key: const ValueKey('ready-reminder'),

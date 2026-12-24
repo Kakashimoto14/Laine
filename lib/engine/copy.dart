@@ -265,7 +265,7 @@ DialWords dialWords({required HeroCopy h, required Prediction p, required int da
   final what = p.pill ? 'bleed' : 'period';
   final u = h.phase;
   if (bleeding && u?.bleedDay != null) {
-    return DialWords('Period', 'Day ${u!.bleedDay}', u.bleedDay! > prolongedBleedDays ? 'Longer than usual, see below' : 'Next one around ${fmtDay(next.mid)}');
+    return DialWords('Period', 'Day ${u!.bleedDay}', u.bleedDay! > prolongedBleedDays ? 'A longer period' : 'Next one around ${fmtDay(next.mid)}');
   }
   // An earlier cycle: say where the day sits, never count down to a period that has passed.
   if (p.anchor != null && day < p.anchor!) {

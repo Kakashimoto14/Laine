@@ -7,8 +7,8 @@ import 'bot_state.dart';
 
 /// Draws Laine on a 120-unit grid: a little robot whose head is a ball of yarn (Laine is French
 /// for wool), with a dark visor and glowing digital eyes and mouth, two knitting needles as
-/// antennas, a small white body and a loose thread. She waves an arm when she greets or hops. Rendering
-/// only: it reads a pose and never decides an expression. Gradients and shapes only, no
+/// antennas, a small white body and a loose thread. She waves an arm when she
+/// greets or hops. Rendering only: it reads a pose and never decides an expression. Gradients and shapes only, no
 /// blur. Below 44 px it drops the arms and fine lines so the face stays readable.
 class LaineBotPainter extends CustomPainter {
   LaineBotPainter(this.pose, {this.dusk = false, this.showThink = false}) : super(repaint: pose);
@@ -132,9 +132,9 @@ class LaineBotPainter extends CustomPainter {
       }
     }
 
-    // Two knitting needles as antennas; their tips light up while listening.
+    // Two crossed knitting needles as antennas; their tips light up while listening.
     for (final s in const [-1.0, 1.0]) {
-      final tip = Offset(60 + 25 * s, 9), root = Offset(60 + 8 * s, 34);
+      final tip = Offset(60 + 33 * s, 5), root = Offset(60 - 8 * s, 46);
       canvas.drawLine(
           root,
           tip,

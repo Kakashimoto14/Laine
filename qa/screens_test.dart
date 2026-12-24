@@ -17,6 +17,7 @@ import 'package:laine/state/partner_state.dart';
 import 'package:laine/state/session.dart';
 import 'package:laine/state/update_state.dart';
 import 'package:laine/theme/laine_theme.dart';
+import 'package:laine/ui/ask_button.dart';
 import 'package:laine/ui/ask_sheet.dart';
 import 'package:laine/ui/bot/laine_bot.dart';
 import 'package:laine/ui/flo_wizard.dart';
@@ -67,6 +68,8 @@ Future<void> _loadFonts() async {
     gabarito.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Gabarito-$w.ttf').readAsBytesSync())));
   }
   await gabarito.load();
+  // Renders show Laine awake, whatever the time on the build machine.
+  AskButton.hour = () => 10;
 }
 
 Future<void> _shot(WidgetTester tester, String name) async {

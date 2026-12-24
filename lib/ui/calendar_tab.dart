@@ -498,7 +498,7 @@ class _CalDay extends StatelessWidget {
       circle = CustomPaint(
         key: const ValueKey('cal-selected-ring'),
         painter: const _BallPainter(),
-        child: Padding(padding: const EdgeInsets.all(6), child: SizedBox(width: 34, height: 34, child: Transform.scale(scale: 0.86, child: circle))),
+        child: Padding(padding: const EdgeInsets.all(6), child: SizedBox(width: 34, height: 34, child: Transform.scale(scale: 0.94, child: circle))),
       );
     }
     return Semantics(
@@ -519,9 +519,12 @@ class _CalDay extends StatelessWidget {
             child: Container(
               height: 52,
               margin: const EdgeInsets.symmetric(vertical: 1),
-              child: Stack(alignment: Alignment.center, children: [
+              child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                // Bars reach half a pixel into the next cell, so a stretch of days shows no seams.
                 if (joinLeft || joinRight)
                   Positioned.fill(
+                    left: joinLeft ? -0.5 : 0,
+                    right: joinRight ? -0.5 : 0,
                     bottom: 4,
                     child: Center(
                       child: SizedBox(
@@ -535,6 +538,8 @@ class _CalDay extends StatelessWidget {
                   ),
                 if (fertile)
                   Positioned.fill(
+                    left: fertileLeft ? -0.5 : 0,
+                    right: fertileRight ? -0.5 : 0,
                     bottom: 4,
                     child: Center(
                       child: Container(
