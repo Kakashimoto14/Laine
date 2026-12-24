@@ -157,7 +157,7 @@ class LaineBotPainter extends CustomPainter {
     canvas.restore();
     // Arms, in front of the head so a raised one is seen.
     if (!small) {
-      for (final (x, a) in [(40.0, 0.28), (80.0, -0.28)]) {
+      for (final (x, a) in [(43.0, 0.5), (77.0, -0.5)]) {
         canvas.save();
         canvas.translate(x, 83);
         // The arm on the right goes up to wave; the other just lifts a little.
