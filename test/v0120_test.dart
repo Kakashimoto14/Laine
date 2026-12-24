@@ -164,7 +164,7 @@ void main() {
     testWidgets('she looks up again later, then is still', (tester) async {
       await pumpShell(tester, regularSnapshot());
       await tester.pumpAndSettle();
-      await tester.pump(const Duration(seconds: 17));
+      await tester.pump(const Duration(seconds: 13));
       await tester.pumpAndSettle();
       expect(tester.binding.transientCallbackCount, 0);
     });

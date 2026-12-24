@@ -101,7 +101,7 @@ class LaineBotPainter extends CustomPainter {
       );
     }
 
-    // Body, chest light and arms.
+    // Body and chest light.
     final bh = 26 + p.breathe * 0.9;
     final body = RRect.fromRectAndRadius(Rect.fromLTWH(45, 104 - bh, 30, bh), const Radius.circular(14));
     canvas.drawRRect(body, _shell);
@@ -118,20 +118,6 @@ class LaineBotPainter extends CustomPainter {
         ..close(),
       Paint()..color = rosewood.withValues(alpha: 0.55 + 0.45 * p.glow),
     );
-    if (!small) {
-      for (final (x, a) in [(40.0, 0.28), (80.0, -0.28)]) {
-        canvas.save();
-        canvas.translate(x, 82);
-        // The arm on the right goes up to wave; the other just lifts a little.
-        final up = (p.hop / 3).clamp(0.0, 1.0);
-        canvas.rotate(a + (x > 60 ? -2.1 * up + math.sin(p.hop * 5) * 0.12 * up : 0.5 * up));
-        final arm = RRect.fromRectAndRadius(const Rect.fromLTWH(-4, 0, 8, 15), const Radius.circular(4));
-        canvas.drawRRect(arm, _shell);
-        canvas.drawRRect(arm, _rim);
-        canvas.restore();
-      }
-    }
-
     // Two crossed knitting needles as antennas; their tips light up while listening.
     for (final s in const [-1.0, 1.0]) {
       final tip = Offset(60 + 33 * s, 5), root = Offset(60 - 8 * s, 46);
@@ -169,6 +155,21 @@ class LaineBotPainter extends CustomPainter {
       _strand,
     );
     canvas.restore();
+    // Arms, in front of the head so a raised one is seen.
+    if (!small) {
+      for (final (x, a) in [(40.0, 0.28), (80.0, -0.28)]) {
+        canvas.save();
+        canvas.translate(x, 83);
+        // The arm on the right goes up to wave; the other just lifts a little.
+        final up = (p.hop / 3).clamp(0.0, 1.0);
+        canvas.rotate(a + (x > 60 ? -1.75 * up : 0.4 * up));
+        final arm = RRect.fromRectAndRadius(Rect.fromLTWH(-4, 0, 8, 15 + (x > 60 ? 7 * up : 0)), const Radius.circular(4));
+        canvas.drawRRect(arm, _shell);
+        canvas.drawRRect(arm, _rim);
+        canvas.restore();
+      }
+    }
+
     final visor = RRect.fromRectAndRadius(const Rect.fromLTWH(29, 26, 62, 42), const Radius.circular(18));
     canvas.drawRRect(visor, _visor);
     if (!small) {

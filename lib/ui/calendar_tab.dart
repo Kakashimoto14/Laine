@@ -709,7 +709,7 @@ class _DayChips extends StatelessWidget {
         Container(
           constraints: const BoxConstraints(minHeight: 36),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(color: c.tintFor(ch.tone), borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(10)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             CatalogIcon(ch.icon, size: 16, color: c.inkFor(ch.tone)),
             const SizedBox(width: 6),

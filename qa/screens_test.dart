@@ -415,7 +415,7 @@ void main() {
       final snap = VaultSnapshot(mode: base.mode, starts: base.starts, logs: logs);
       await tester.pumpWidget(_app(snap, dusk: dusk));
       // Partway through her first wave.
-      for (var i = 0; i < 9; i++) {
+      for (var i = 0; i < 18; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
       await _shot(tester, '26_today_usual_wave_$t');

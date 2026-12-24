@@ -62,6 +62,9 @@ class LaineBotState extends State<LaineBot> with SingleTickerProviderStateMixin 
       ValueNotifier(targetPose(widget.controller?.state ?? widget.state, t: 0, live: false).values);
   Duration _last = Duration.zero;
   double _t = 0, _awakeUntil = 0, _nextBlink = 1.4, _blinkAt = -10, _nextGlance = 2.2;
+  /// A wave needs longer than a hop or a nod.
+  static const double _greetFor = 1.7;
+
   double _glanceX = 0, _glanceY = 0, _reactAt = -10;
   BotReaction? _react;
   int _seen = 0;
@@ -206,7 +209,7 @@ class LaineBotState extends State<LaineBot> with SingleTickerProviderStateMixin 
       delta = math.max(delta, d.abs());
     }
     _pose.value = cur;
-    final active = live || _t - _reactAt < 1.0 || _t - _blinkAt < 0.25;
+    final active = live || _t - _reactAt < (_react == BotReaction.greet ? _greetFor : 0.9) + 0.1 || _t - _blinkAt < 0.25;
     if (!active && delta < 0.003) {
       _ticker.stop();
       _pose.value = _targetNow(live: false).values;
@@ -233,8 +236,9 @@ class LaineBotState extends State<LaineBot> with SingleTickerProviderStateMixin 
     final b = _t - _blinkAt;
     if (b >= 0 && b < 0.18) p.eyeOpen *= b < 0.07 ? 1 - b / 0.07 : (b - 0.07) / 0.11;
     final r = _t - _reactAt;
-    if (r >= 0 && r < 0.9) {
-      final e = math.sin(math.pi * (r / 0.9));
+    final long = _react == BotReaction.greet ? _greetFor : 0.9;
+    if (r >= 0 && r < long) {
+      final e = math.sin(math.pi * (r / long));
       switch (_react) {
         case BotReaction.cheer:
           p.hop = math.max(p.hop, e * 6);
@@ -246,7 +250,8 @@ class LaineBotState extends State<LaineBot> with SingleTickerProviderStateMixin 
           p.soft = math.max(p.soft, e * 0.6);
         case BotReaction.greet:
           p.eyeScale = math.max(p.eyeScale, 1 + 0.12 * e);
-          p.hop = math.max(p.hop, e * 3);
+          // Arm up, then side to side: the painter raises her arm with the hop.
+          p.hop = math.max(p.hop, math.min(1, e * 1.6) * (2.4 + 0.9 * math.sin(r * 13)));
           p.smile = math.max(p.smile, 0.6 + 0.4 * e);
         case null:
           break;

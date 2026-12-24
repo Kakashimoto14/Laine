@@ -40,7 +40,7 @@ class _AskButtonState extends ConsumerState<AskButton> {
   void initState() {
     super.initState();
     _bot.state = _mood();
-    _timer = Timer.periodic(const Duration(seconds: 16), (_) => _lookUp());
+    _timer = Timer.periodic(const Duration(seconds: 12), (_) => _lookUp());
   }
 
   /// Gentle after a loss, asleep late at night, otherwise awake.

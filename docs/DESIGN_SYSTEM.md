@@ -33,7 +33,7 @@ Tokens live in `lib/theme/laine_theme.dart` (`LaineColors.dawn`, `LaineColors.du
 Laine is French for wool, so yarn is the one motif. It always does a job:
 - **The dial** (`lib/ui/yarn_dial.dart`): thread for the days so far, dots for likely fertile days ahead, open rings for the expected period, liquid that rises as the period gets closer. The day can also be changed with the two step buttons, the keyboard and a screen reader's slider actions.
 - **Faces** (`lib/ui/yarn_face.dart`): one face per common symptom or mood, always with its name in words. Self-harm thoughts never get a cartoon.
-- **Laine** (`lib/ui/bot`, `lib/ui/ask_button.dart`): a little robot with a yarn-ball head, floating at the bottom right. She greets, waves about every 16 seconds, and is fully still in between, in the background and with reduced motion.
+- **Laine** (`lib/ui/bot`, `lib/ui/ask_button.dart`): a little robot with a yarn-ball head, floating at the bottom right. She greets, waves about every 12 seconds, and is fully still in between, in the background and with reduced motion.
 
 In disguise mode the lock screen shows no yarn and no name. `lib/ui/cycle_ribbon.dart` remains for the partner view.
 
