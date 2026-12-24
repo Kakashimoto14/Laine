@@ -190,7 +190,7 @@ class CardTitle extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Semantics(
               header: true,
-              child: Text(text, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -0.1, color: c.ink, height: 1.3)),
+              child: Text(text, style: TextStyle(fontFamily: LaineType.display, fontSize: 18, fontWeight: FontWeight.w700, color: c.ink, height: 1.25)),
             ),
             if (sub != null)
               Padding(
@@ -219,7 +219,7 @@ class PageHeading extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Semantics(
           header: true,
-          child: Text(text, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.2, color: c.ink)),
+          child: Text(text, style: TextStyle(fontFamily: LaineType.display, fontSize: 20, fontWeight: FontWeight.w700, color: c.ink)),
         ),
         if (sub != null)
           Padding(
@@ -255,6 +255,47 @@ enum PillKind { solid, line, sage }
 
 /// The app's button: solid for the one main action, tonal (`line`) for everything else.
 /// 48 px minimum height, disabled state, keyboard focus ring and a short press-scale.
+/// A 58 dp round face for anything she can tap to log. When picked it gets a thick ring and a
+/// tick, so the state never depends on colour alone.
+class TileFace extends StatelessWidget {
+  const TileFace({super.key, required this.child, required this.on, this.tint});
+  final Widget child;
+  final bool on;
+
+  /// Fills the circle, for plain icons. Yarn friends bring their own colour.
+  final Color? tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    return SizedBox(
+      width: 68,
+      height: 68,
+      child: Stack(alignment: Alignment.center, children: [
+        AnimatedContainer(
+          duration: context.motion(180),
+          width: 66,
+          height: 66,
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: on ? c.roseSolid : c.roseSolid.withValues(alpha: 0), width: 3)),
+        ),
+        if (tint != null) Container(width: 54, height: 54, decoration: BoxDecoration(color: tint, shape: BoxShape.circle)),
+        child,
+        if (on)
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(color: c.roseSolid, shape: BoxShape.circle, border: Border.all(color: c.bg, width: 2)),
+              child: Icon(Icons.check, size: 13, color: c.onRose),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
 class PillButton extends StatefulWidget {
   const PillButton({
     super.key,
@@ -302,7 +343,7 @@ class _PillButtonState extends State<PillButton> {
       excludeSemantics: true,
       onTap: enabled ? widget.onPressed : null,
       child: LaineFocusable(
-        borderRadius: BorderRadius.circular(LaineRadius.control),
+        borderRadius: BorderRadius.circular(LaineRadius.button),
         enabled: enabled,
         onActivate: widget.onPressed,
         child: GestureDetector(
@@ -321,11 +362,11 @@ class _PillButtonState extends State<PillButton> {
             duration: context.motion(180),
             curve: Curves.easeOut,
             child: Container(
-              constraints: BoxConstraints(minHeight: widget.big ? 52 : 48),
+              constraints: BoxConstraints(minHeight: widget.big ? 56 : 48),
               padding: EdgeInsets.symmetric(horizontal: widget.big ? 24 : 18, vertical: 10),
               decoration: BoxDecoration(
                 color: bg,
-                borderRadius: BorderRadius.circular(LaineRadius.control),
+                borderRadius: BorderRadius.circular(LaineRadius.button),
                 border: Border.all(color: border),
               ),
               // Works both in bounded parents (the label wraps) and in a Row's unbounded slot.
@@ -333,7 +374,7 @@ class _PillButtonState extends State<PillButton> {
                 final text = Text(
                   widget.label,
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: fg, fontSize: widget.big ? 16 : 15, fontWeight: FontWeight.w700),
+                  style: TextStyle(color: fg, fontFamily: LaineType.display, fontSize: widget.big ? 18 : 16, fontWeight: FontWeight.w700),
                 );
                 return Row(
                   mainAxisSize: MainAxisSize.min,
@@ -468,7 +509,7 @@ class SheetHeader extends StatelessWidget {
                 child: Text(title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: c.ink)),
+                    style: TextStyle(fontFamily: LaineType.display, fontSize: 22, fontWeight: FontWeight.w700, color: c.ink)),
               ),
             ),
           SheetCloseButton(onPressed: onClose),

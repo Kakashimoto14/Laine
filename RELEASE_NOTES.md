@@ -2,6 +2,13 @@
 
 The in-app updater shows the section for the version being installed (one line per item).
 
+## v0.12.0
+- New Today: drag the yarn around your cycle to see any day.
+- Laine is now a little yarn robot, always at the bottom right.
+- Save your usual symptoms or yesterday's log with one tap.
+- Calendar shows your next three periods. A small checklist helps you get ready.
+- Fresh colours and friendlier faces on every page.
+
 ## v0.11.0
 - A new look on every page: bigger titles, clearer text, less clutter.
 - Today shows your whole cycle on one bar: period, fertile days, and when to expect the next one.

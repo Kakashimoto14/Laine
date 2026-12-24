@@ -40,6 +40,7 @@ class VaultSnapshot {
     this.language = 'en',
     this.periRatings = const {},
     this.prenatalChecks = const {},
+    this.packedFor,
   });
 
   /// Library bookmarks and reading progress, by article id: (bookmarked, progress 0–2).
@@ -53,6 +54,10 @@ class VaultSnapshot {
 
   /// Persisted prenatal checklist items, stored in Measurements.
   final Set<String> prenatalChecks;
+
+  /// The cycle (by its first day) she has already packed pads for, stored in Measurements.
+  /// A new period starts a new cycle, so the item unticks itself.
+  final int? packedFor;
 
   final LifeMode mode;
   final Set<String> conditions;
@@ -162,7 +167,7 @@ class LaineRepository {
     final weights = <(int, double)>[];
     final periRatings = <String, int>{};
     final prenatalChecks = <String>{};
-    int? lossDay;
+    int? lossDay, packedFor;
     for (final r in measureRows) {
       if (r.type == 'weight') {
         if (r.value != null) weights.add((r.day, r.value!));
@@ -170,6 +175,10 @@ class LaineRepository {
       }
       if (r.type == 'loss') {
         lossDay = r.day;
+        continue;
+      }
+      if (r.type == 'packed') {
+        packedFor = r.day;
         continue;
       }
       if (r.type == 'peri_score') {
@@ -272,6 +281,7 @@ class LaineRepository {
       language: prof.language,
       periRatings: periRatings,
       prenatalChecks: prenatalChecks,
+      packedFor: packedFor,
       contractions: [
         for (final r in contractionRows)
           Contraction(DateTime.fromMillisecondsSinceEpoch(r.startMs), r.endMs == null ? null : DateTime.fromMillisecondsSinceEpoch(r.endMs!)),
@@ -603,6 +613,11 @@ class LaineRepository {
                 MeasurementsCompanion.insert(day: day, type: 'prenatal_check', textValue: Value(item), value: const Value(1)),
               );
         }
+      });
+
+  Future<void> setPacked(int cycleStart, bool done) => db.transaction(() async {
+        await (db.delete(db.measurements)..where((t) => t.type.equals('packed'))).go();
+        if (done) await db.into(db.measurements).insert(MeasurementsCompanion.insert(day: cycleStart, type: 'packed', value: const Value(1)));
       });
 
   Future<void> addContraction(DateTime start, DateTime end) => db

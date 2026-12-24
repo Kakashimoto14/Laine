@@ -105,7 +105,7 @@ class _ReportViewState extends ConsumerState<ReportView> {
         LaineCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('One page for your OB-GYN', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.roseInk)),
-            Text('Cycle summary', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: c.ink)),
+            Text('Cycle summary', style: TextStyle(fontFamily: LaineType.display, fontSize: 24, fontWeight: FontWeight.w700, color: c.ink)),
             Text('Prepared ${fmtDay(r.prepared)} on this phone. ${DoctorReport.noteLine}',
                 style: TextStyle(fontSize: 13, color: c.mute)),
             const SizedBox(height: 10),

@@ -74,7 +74,7 @@ class OnboardingScreen extends ConsumerWidget {
           Semantics(
             header: true,
             child: Text('Welcome to Laine',
-                style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.9, color: c.ink)),
+                style: TextStyle(fontFamily: LaineType.display, fontSize: 32, fontWeight: FontWeight.w700, color: c.ink)),
           ),
           const SizedBox(height: 8),
           Text('Private by design. Stored only on this phone.',
@@ -148,7 +148,7 @@ class OnboardingScreen extends ConsumerWidget {
         children: [
           Semantics(
             header: true,
-            child: Text('What are you tracking?', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: c.ink)),
+            child: Text('What are you tracking?', style: TextStyle(fontFamily: LaineType.display, fontSize: 28, fontWeight: FontWeight.w700, color: c.ink)),
           ),
           const SizedBox(height: 4),
           Text('You can change this any time.', style: TextStyle(fontSize: 15, color: c.mute)),
@@ -183,7 +183,7 @@ class OnboardingScreen extends ConsumerWidget {
       children: [
         Semantics(
           header: true,
-          child: Text('Add your history', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: c.ink)),
+          child: Text('Add your history', style: TextStyle(fontFamily: LaineType.display, fontSize: 28, fontWeight: FontWeight.w700, color: c.ink)),
         ),
         const SizedBox(height: 4),
         Text('Past periods make your first predictions sharper.', style: TextStyle(fontSize: 15, color: c.mute)),

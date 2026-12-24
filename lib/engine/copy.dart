@@ -251,6 +251,34 @@ HeroCopy heroFor({
   );
 }
 
+/// The three short lines in the middle of the Today dial, for the day she is looking at.
+class DialWords {
+  const DialWords(this.top, this.big, this.sub);
+  final String top, big, sub;
+  String get spoken => '$top $big. $sub.';
+}
+
+String _days(int n) => n == 1 ? '1 day' : '$n days';
+
+DialWords dialWords({required HeroCopy h, required Prediction p, required int day, required bool bleeding}) {
+  final next = p.next!;
+  final what = p.pill ? 'bleed' : 'period';
+  final u = h.phase;
+  if (bleeding && u?.bleedDay != null) {
+    return DialWords('Period', 'Day ${u!.bleedDay}', u.bleedDay! > prolongedBleedDays ? 'Longer than usual, see below' : 'Next one around ${fmtDay(next.mid)}');
+  }
+  // An earlier cycle: say where the day sits, never count down to a period that has passed.
+  if (p.anchor != null && day < p.anchor!) {
+    return u?.cycleDay == null
+        ? DialWords('Looking back at', fmtDay(day), 'Before your first logged period')
+        : DialWords('Cycle day', '${u!.cycleDay}', fmtDay(day));
+  }
+  if (u?.phase == UiPhase.period) return DialWords('Period, estimated', 'Day ${u!.cycleDay}', "Still bleeding? Log today's flow");
+  if (day < next.lo) return DialWords(p.pill ? 'Bleed in' : 'Period in', _days(next.mid - day), 'Around ${fmtDay(next.mid)}');
+  if (day <= next.hi) return DialWords('Your $what could start', 'Any day', day <= next.mid ? 'Most likely ${fmtDay(next.mid)}' : 'Expected by ${fmtDay(next.hi)}');
+  return DialWords('Later than expected', _days(day - next.hi), 'Expected by ${fmtDay(next.hi)}');
+}
+
 /// Shown when the gap since the last logged period is far past a normal cycle.
 /// Plain reasons a prediction changes, for the "How Laine calculated this" sheet.
 List<String> whyEstimateMoves(LifeMode mode, {required int cycles}) => [
@@ -271,7 +299,7 @@ const String prolongedBleedCopy =
     'Bleeding for more than 7 days is longer than usual, and it is worth a check-in. Rest, drink plenty of water, and note how often your pads or tampons fill up. Share your doctor report with an OB-GYN. Get care today if you soak a pad every hour or feel dizzy.';
 
 /// "Your body today" (teen mode: "Your body is learning").
-String bodyCardTitle(LifeMode mode) => mode == LifeMode.teen ? 'Your body is learning' : 'Your body today';
+String bodyCardTitle(LifeMode mode) => mode == LifeMode.teen ? 'Your body is learning' : 'What to expect today';
 
 String bodyToday({required LifeMode mode, required bool needsData, UiPhase? phase, int? bleedDay, int? week, bool longGap = false}) {
   if (longGap && mode != LifeMode.pregnant && mode != LifeMode.postpartum && mode != LifeMode.pill) {

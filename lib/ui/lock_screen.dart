@@ -12,6 +12,7 @@ import '../theme/laine_theme.dart';
 import 'native.dart' as native;
 import 'painters.dart';
 import 'widgets.dart';
+import 'yarn_face.dart';
 
 enum _Step { enterPin, createPin, confirmPin, askDecoy, createDecoy, confirmDecoy }
 
@@ -350,12 +351,12 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                       if (disguised)
                         Icon(Icons.sticky_note_2_outlined, size: 46, color: c.mute)
                       else
-                        LaineMark(color: c.rose, size: 46),
+                        const YarnFace(YarnLook.calm, key: ValueKey('lock-yarn'), size: 84),
                       const SizedBox(height: 12),
                       Semantics(
                         header: true,
                         child: Text(disguised ? 'Notes' : 'Laine',
-                            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.9, color: c.ink)),
+                            style: TextStyle(fontFamily: LaineType.display, fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: c.ink)),
                       ),
                       Semantics(
                         liveRegion: true,
@@ -462,7 +463,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
             Icon(Icons.lock_outline, size: 15, color: c.sageInk),
             const SizedBox(width: 6),
             Flexible(
-              child: Text('Private · Stored only on this phone',
+              child: Text('Private. Only on this phone.',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.sageInk)),
             ),
           ]),
@@ -527,7 +528,18 @@ class PinDots extends StatelessWidget {
     final body = Semantics(
       liveRegion: filled > 0,
       label: '$filled of $total digits entered',
-      child: Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: dots),
+      // A thread runs through the dots as digits go in.
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Stack(alignment: Alignment.centerLeft, children: [
+          if (filled > 1)
+            Positioned(
+              left: 15,
+              child: AnimatedContainer(duration: d, width: 30.0 * (filled - 1), height: 4, color: c.thread),
+            ),
+          dots,
+        ]),
+      ),
     );
     if (!shake || MediaQuery.disableAnimationsOf(context)) return body;
     return TweenAnimationBuilder<double>(
@@ -627,10 +639,8 @@ class _KeyState extends State<_Key> {
               height: 72,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: c.card,
+                color: _down ? c.roseTint : c.card,
                 shape: BoxShape.circle,
-                border: Border.all(color: c.line),
-                boxShadow: [BoxShadow(color: c.softShadow, blurRadius: 8, offset: const Offset(0, 2))],
               ),
               child: widget.child,
             ),

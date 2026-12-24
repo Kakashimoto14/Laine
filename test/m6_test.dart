@@ -265,9 +265,9 @@ void main() {
       expect(find.byKey(const ValueKey('why-not-contraception'), skipOffstage: false), findsOneWidget);
     });
 
-    testWidgets('Today shows the companion card; Insights compares cycles with evidence', (tester) async {
+    testWidgets('Laine floats on Today; Insights compares cycles with evidence', (tester) async {
       await pumpShell(tester, regularSnapshot(), size: const Size(390, 2600));
-      expect(find.byKey(const ValueKey('today-companion'), skipOffstage: false), findsOneWidget);
+      expect(find.byKey(const ValueKey('ask-fab')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('nav-insights')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('cycle-compare'), skipOffstage: false), findsOneWidget);

@@ -283,7 +283,7 @@ class _BabyVisualizerState extends State<BabyVisualizer> with SingleTickerProvid
           Semantics(
             liveRegion: true,
             child: Text('Week $week · Size of ${f.article} ${f.fruit}',
-                key: const ValueKey('baby-title'), textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c.ink)),
+                key: const ValueKey('baby-title'), textAlign: TextAlign.center, style: TextStyle(fontFamily: LaineType.display, fontSize: 20, fontWeight: FontWeight.w700, color: c.ink)),
           ),
           Text('${f.lengthLabel} · ${f.weightLabel}', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: c.mute)),
           const SizedBox(height: 8),

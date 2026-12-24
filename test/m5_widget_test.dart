@@ -57,17 +57,17 @@ Future<M5Session> pumpWith(WidgetTester tester, VaultSnapshot snap, Widget Funct
 void main() {
   group('Hero', () {
     for (final w in [360.0, 390.0, 412.0]) {
-      testWidgets('At $w px the words sit clear above the full-width cycle ribbon', (tester) async {
+      testWidgets('At $w px the words sit inside the dial and the dates below it', (tester) async {
         await pumpShell(tester, regularSnapshot(endOffset: 12), size: Size(w, 1400));
         expect(tester.takeException(), isNull);
-        final ribbon = tester.getRect(find.byKey(const ValueKey('cycle-ribbon')));
+        final dial = tester.getRect(find.byKey(const ValueKey('yarn-dial')));
         final text = tester.getRect(find.byKey(const ValueKey('hero-text')));
         final dates = tester.getRect(find.byKey(const ValueKey('hero-range')));
-        expect(text.bottom, lessThan(ribbon.top));
-        expect(ribbon.bottom, lessThan(dates.top));
-        expect(ribbon.width, greaterThan(w * 0.75));
-        expect(text.left, ribbon.left, reason: 'one left edge');
-        expect(find.textContaining('Next period'), findsOneWidget);
+        expect(dial.contains(text.topLeft) && dial.contains(text.bottomRight), isTrue);
+        expect((text.center.dx - dial.center.dx).abs(), lessThan(1));
+        expect(dial.bottom, lessThan(dates.top));
+        expect(find.text('Period in'), findsOneWidget);
+        expect(find.textContaining('Around '), findsOneWidget);
       });
     }
   });

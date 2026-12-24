@@ -111,7 +111,7 @@ void main() {
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('cycle-ribbon')), findsOneWidget);
+      expect(find.byKey(const ValueKey('yarn-dial')), findsOneWidget);
     });
   });
 
@@ -166,6 +166,15 @@ void main() {
       expect(snap.periRatings['Hot flashes'], 3);
       expect(snap.prenatalChecks, contains('Dating ultrasound'));
       expect(snap.weights.length, 2);
+
+      // The get-ready tick is kept per cycle, and never shows up as a logged day.
+      await repo.setPacked(today - 18, true);
+      snap = await repo.load();
+      expect(snap.packedFor, today - 18);
+      expect(snap.logs.containsKey(today - 18), isFalse);
+      await repo.setPacked(today - 18, false);
+      snap = await repo.load();
+      expect(snap.packedFor, isNull);
 
       await repo.deleteWeight(today);
       await repo.togglePrenatalCheck('Dating ultrasound', false, today);

@@ -62,6 +62,11 @@ Future<void> _loadFonts() async {
     figtree.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Figtree-$w.ttf').readAsBytesSync())));
   }
   await figtree.load();
+  final gabarito = FontLoader('Gabarito');
+  for (final w in ['SemiBold', 'Bold', 'ExtraBold']) {
+    gabarito.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Gabarito-$w.ttf').readAsBytesSync())));
+  }
+  await gabarito.load();
 }
 
 Future<void> _shot(WidgetTester tester, String name) async {
@@ -346,7 +351,7 @@ void main() {
         sizeBytes: 38 * 1048576,
         notes: 'A Filipino version of every screen. · Faster start on older phones.',
       );
-      const v = AppVersion('0.11.0', 100);
+      const v = AppVersion('0.12.0', 100);
       final states = [
         UpdateState(status: UpdateStatus.available, version: v, manifest: m),
         UpdateState(status: UpdateStatus.downloading, version: v, manifest: m, received: 16 * 1048576),
