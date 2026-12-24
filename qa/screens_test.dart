@@ -20,6 +20,7 @@ import 'package:laine/state/partner_state.dart';
 import 'package:laine/state/session.dart';
 import 'package:laine/state/update_state.dart';
 import 'package:laine/theme/laine_theme.dart';
+import 'package:laine/ui/ask_button.dart';
 import 'package:laine/ui/ask_sheet.dart';
 import 'package:laine/ui/bot/laine_bot.dart';
 import 'package:laine/ui/flo_wizard.dart';
@@ -65,6 +66,13 @@ Future<void> _loadFonts() async {
     figtree.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Figtree-$w.ttf').readAsBytesSync())));
   }
   await figtree.load();
+  final gabarito = FontLoader('Gabarito');
+  for (final w in ['SemiBold', 'Bold', 'ExtraBold']) {
+    gabarito.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Gabarito-$w.ttf').readAsBytesSync())));
+  }
+  await gabarito.load();
+  // Renders show Laine awake, whatever the time on the build machine.
+  AskButton.hour = () => 10;
 }
 
 Future<void> _shot(WidgetTester tester, String name) async {
@@ -331,7 +339,7 @@ void main() {
       await _shot(tester, '18_onboarding_$t');
     });
 
-    // v0.12.0: the sample a visitor can open before setting anything up.
+    // v0.13.0: the sample a visitor can open before setting anything up.
     testWidgets('sample $t', (tester) async {
       _size(tester);
       final s = (await tester.runAsync(() async {
@@ -345,32 +353,32 @@ void main() {
       final fake = _LockedSession(SessionState(phase: SessionPhase.unlocked, sample: true, snapshot: s, dusk: dusk, selected: today));
       await tester.pumpWidget(_app(s, dusk: dusk, fake: fake));
       await tester.pumpAndSettle();
-      await _shot(tester, '26_sample_today_$t');
+      await _shot(tester, '27_sample_today_$t');
       await tester.tap(find.byKey(const ValueKey('nav-insights')));
       await tester.pumpAndSettle();
-      await _shot(tester, '27_sample_insights_$t');
+      await _shot(tester, '28_sample_insights_$t');
       await tester.tap(find.byKey(const ValueKey('nav-calendar')));
       await tester.pumpAndSettle();
-      await _shot(tester, '28_sample_calendar_$t');
+      await _shot(tester, '29_sample_calendar_$t');
       await tester.pumpWidget(const SizedBox());
       _size(tester, height: 1100);
       await tester.pumpWidget(_app(s, dusk: dusk, fake: _LockedSession(fake.initial), home: const YouSectionScreen(section: YouSection.privacy)));
       await tester.pumpAndSettle();
-      await _shot(tester, '29_sample_privacy_$t');
+      await _shot(tester, '30_sample_privacy_$t');
       // The README pictures (docs/images): the same entries, as they look in her own space.
       await tester.pumpWidget(const SizedBox());
       _size(tester);
       await tester.pumpWidget(_app(s, dusk: dusk));
       await tester.pumpAndSettle();
-      await _shot(tester, '30_readme_today_$t');
+      await _shot(tester, '31_readme_today_$t');
       await tester.tap(find.byKey(const ValueKey('nav-insights')));
       await tester.pumpAndSettle();
       await tester.drag(find.byKey(const PageStorageKey('insights-scroll')), const Offset(0, -560));
       await tester.pumpAndSettle();
-      await _shot(tester, '31_readme_insights_$t');
+      await _shot(tester, '32_readme_insights_$t');
       await tester.tap(find.byKey(const ValueKey('nav-calendar')));
       await tester.pumpAndSettle();
-      await _shot(tester, '32_readme_calendar_$t');
+      await _shot(tester, '33_readme_calendar_$t');
     });
 
     testWidgets('partner view $t', (tester) async {
@@ -395,14 +403,14 @@ void main() {
     testWidgets('update states $t', (tester) async {
       _size(tester, height: 1700);
       final m = UpdateManifest(
-        versionName: '0.12.0',
+        versionName: '0.14.0',
         versionCode: 9000,
         apkUrl: latestApkUrl,
         sha256: 'a' * 64,
         sizeBytes: 38 * 1048576,
         notes: 'A Filipino version of every screen. · Faster start on older phones.',
       );
-      const v = AppVersion('0.11.0', 100);
+      const v = AppVersion('0.13.0', 100);
       final states = [
         UpdateState(status: UpdateStatus.available, version: v, manifest: m),
         UpdateState(status: UpdateStatus.downloading, version: v, manifest: m, received: 16 * 1048576),
@@ -450,6 +458,24 @@ void main() {
       showSwitchFromFlo(tester.element(find.byType(HomeShell)));
       await tester.pumpAndSettle();
       await _shot(tester, '24_flo_switch_$t');
+    });
+
+    testWidgets('greeting $t', (tester) async {
+      _size(tester, height: 1600);
+      final base = regularSnapshot(endOffset: 24);
+      final logs = {...base.logs};
+      for (final s in base.starts.sublist(0, base.starts.length - 1)) {
+        logs[s + 24] = DayLog(day: s + 24, symptoms: const ['Bloating', 'Breast tenderness', 'Irritable', 'Acne']);
+      }
+      logs[today] = DayLog(day: today, symptoms: const ['Bloating']);
+      final snap = VaultSnapshot(mode: base.mode, starts: base.starts, logs: logs);
+      await tester.pumpWidget(_app(snap, dusk: dusk));
+      // Partway through her first wave.
+      for (var i = 0; i < 18; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await _shot(tester, '26_today_usual_wave_$t');
+      await tester.pumpAndSettle();
     });
 
     testWidgets('companion $t', (tester) async {

@@ -172,7 +172,7 @@ class _SymptomDetailView extends StatelessWidget {
           child: LaineChip(key: const ValueKey('history-back'), label: '‹ All symptoms', on: false, onTap: onBack),
         ),
         const SizedBox(height: 12),
-        Semantics(header: true, child: Text(s.label, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c.ink))),
+        Semantics(header: true, child: Text(s.label, style: TextStyle(fontFamily: LaineType.display, fontSize: 22, fontWeight: FontWeight.w700, color: c.ink))),
         if (symptomDescriptions[s.code] case final d?)
           Padding(padding: const EdgeInsets.only(top: 4), child: Text(d, style: TextStyle(fontSize: 14, color: c.mute))),
         const SizedBox(height: 14),

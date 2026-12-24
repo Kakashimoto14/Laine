@@ -20,21 +20,17 @@ import 'support.dart';
 void main() {
   group('Smoke-test fixes', () {
     for (final width in [360.0, 390.0, 412.0]) {
-      testWidgets('Week strip: no overflow and chevrons never touch the days at ${width.toInt()} px', (tester) async {
+      testWidgets('Dial: no overflow, inside the screen, and the day steps sit clear below it at ${width.toInt()} px', (tester) async {
         await pumpShell(tester, regularSnapshot(), size: Size(width, 844));
         expect(tester.takeException(), isNull);
-        final prev = tester.getRect(find.byKey(const ValueKey('week-prev')));
-        final next = tester.getRect(find.byKey(const ValueKey('week-next')));
-        final first = tester.getRect(find.byKey(const ValueKey('week-day-0')));
-        final last = tester.getRect(find.byKey(const ValueKey('week-day-6')));
-        expect(prev.right, lessThanOrEqualTo(first.left));
-        expect(last.right, lessThanOrEqualTo(next.left));
+        final dial = tester.getRect(find.byKey(const ValueKey('yarn-dial')));
+        final prev = tester.getRect(find.byKey(const ValueKey('dial-prev')));
+        final next = tester.getRect(find.byKey(const ValueKey('dial-next')));
+        expect(dial.left, greaterThanOrEqualTo(0));
+        expect(dial.right, lessThanOrEqualTo(width));
+        expect(prev.top, greaterThanOrEqualTo(dial.bottom - 0.1));
+        expect(prev.right, lessThan(next.left));
         expect(next.right, lessThanOrEqualTo(width));
-        for (var i = 0; i < 6; i++) {
-          final a = tester.getRect(find.byKey(ValueKey('week-day-$i')));
-          final b = tester.getRect(find.byKey(ValueKey('week-day-${i + 1}')));
-          expect(a.right, lessThanOrEqualTo(b.left), reason: 'day $i overlaps day ${i + 1}');
-        }
       });
     }
 
@@ -81,9 +77,9 @@ void main() {
       for (final c in all) {
         expect(c.toARGB32() & 0xFFFFFF, isNot(0x000000));
       }
-      expect(d.rose.toARGB32(), 0xFFC9526B);
-      expect(d.roseSolid.toARGB32(), 0xFFB9475F);
-      expect(d.sageSolid.toARGB32(), 0xFF2C7A70);
+      expect(d.rose.toARGB32(), 0xFFE11D5B);
+      expect(d.roseSolid.toARGB32(), 0xFFD91652);
+      expect(d.sageSolid.toARGB32(), 0xFF6B45C0);
     });
   });
 
@@ -127,7 +123,7 @@ void main() {
       final fake = await pumpShell(tester, regularSnapshot());
       await tester.tap(find.byKey(const ValueKey('nav-fab')));
       await tester.pumpAndSettle();
-      expect(find.text('0 selected'), findsOneWidget);
+      expect(find.text('Save log'), findsOneWidget);
 
       final moodChip = find.widgetWithText(LaineChip, 'Mood').first;
       await tester.ensureVisible(moodChip);
@@ -136,18 +132,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('mood-weight-0')));
       await tester.pumpAndSettle();
-      expect(find.text('0 selected'), findsOneWidget, reason: 'None (0) is not a logged item');
+      expect(find.text('Save log'), findsOneWidget, reason: 'None (0) is not a logged item');
 
       await tester.tap(find.byKey(const ValueKey('tile-sym:Calm')));
       await tester.pumpAndSettle();
-      expect(find.text('1 selected'), findsOneWidget);
+      expect(find.text('Save 1 to today'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('mood-weight-2')));
       await tester.pumpAndSettle();
-      expect(find.text('2 selected'), findsOneWidget);
+      expect(find.text('Save 2 to today'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('mood-weight-0')));
       await tester.pumpAndSettle();
-      expect(find.text('1 selected'), findsOneWidget);
+      expect(find.text('Save 1 to today'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('logger-save')));
       await tester.pumpAndSettle();
@@ -192,7 +188,7 @@ void main() {
       expect(find.text('I felt a movement'), findsNothing);
       expect(find.text('Fewer baby movements than usual'), findsNothing);
       expect(find.byKey(const ValueKey('prenatal-open')), findsOneWidget);
-      expect(find.byKey(const ValueKey('week-day-0')), findsNothing, reason: 'no week strip while forecasting is paused');
+      expect(find.byKey(const ValueKey('yarn-dial')), findsNothing, reason: 'no dial while forecasting is paused');
       expect(find.text("Educational tracking only. Always follow your OB-GYN or midwife's guidance."), findsOneWidget);
     });
 

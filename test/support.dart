@@ -26,6 +26,11 @@ class FakeSession extends SessionNotifier {
   @override
   Future<void> saveDay(DayEntry entry) async => saved.add(entry);
 
+  final packed = <(int, bool)>[];
+
+  @override
+  Future<void> setPacked(int cycleStart, bool done) async => packed.add((cycleStart, done));
+
   @override
   Future<void> togglePeriodDay(int day) async => toggled.add(day);
 }

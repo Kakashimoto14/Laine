@@ -10,6 +10,7 @@ import '../state/session.dart';
 import '../state/update_state.dart';
 import '../state/ui_state.dart';
 import '../theme/laine_theme.dart';
+import 'ask_button.dart';
 import 'calendar_tab.dart';
 import 'insights_tab.dart';
 import 'logger_sheet.dart';
@@ -18,7 +19,7 @@ import 'widgets.dart';
 import 'you_tab.dart';
 
 /// The unlocked app: a large page title with the life stage and lock beside it, four tabs kept alive in an IndexedStack,
-/// and the Flo-familiar 5-slot bottom bar with the raised Rosewood "+" button.
+/// and the 5-slot bottom bar with the raspberry "+" button. Laine floats above it.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
@@ -83,6 +84,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             ),
           ]),
         ),
+        // Laine herself, always in reach on every tab.
+        floatingActionButton: const AskButton(),
         bottomNavigationBar: const _BottomBar(),
       ),
     );
@@ -159,7 +162,7 @@ class _TopBar extends ConsumerWidget {
                   title,
                   key: const ValueKey('top-title'),
                   maxLines: 1,
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: c.ink),
+                  style: TextStyle(fontFamily: LaineType.display, fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: c.ink),
                 ),
                 if (date != null) ...[
                   const SizedBox(width: 10),
@@ -280,7 +283,7 @@ class _BottomBar extends ConsumerWidget {
     }
 
     return Container(
-      decoration: BoxDecoration(color: c.card, border: Border(top: BorderSide(color: c.line))),
+      decoration: BoxDecoration(color: c.bg, border: Border(top: BorderSide(color: c.line))),
       padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 64),
@@ -298,7 +301,7 @@ class _BottomBar extends ConsumerWidget {
                   excludeSemantics: true,
                   onTap: openLog,
                   child: LaineFocusable(
-                    borderRadius: BorderRadius.circular(LaineRadius.tile),
+                    borderRadius: BorderRadius.circular(LaineRadius.button),
                     onActivate: openLog,
                     child: PressScale(
                       scale: 0.94,
@@ -311,8 +314,8 @@ class _BottomBar extends ConsumerWidget {
                         },
                         child: Container(
                           width: 56,
-                          height: 52,
-                          decoration: BoxDecoration(color: c.roseSolid, borderRadius: BorderRadius.circular(LaineRadius.tile)),
+                          height: 56,
+                          decoration: BoxDecoration(color: c.roseSolid, shape: BoxShape.circle),
                           child: Icon(Icons.add, size: 30, color: c.onRose),
                         ),
                       ),
@@ -396,7 +399,7 @@ class _NavItem extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: c.roseSolid,
                               shape: BoxShape.circle,
-                              border: Border.all(color: c.card, width: 1.5),
+                              border: Border.all(color: c.bg, width: 1.5),
                             ),
                           ),
                         ),

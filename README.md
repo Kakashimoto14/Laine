@@ -16,13 +16,13 @@ Laine is a period and cycle tracker that keeps health data on the phone. There i
 
 | Today | Insights | Ask Laine |
 | :---: | :---: | :---: |
-| <img src="docs/images/today.png" alt="Today: next period around Jan 2, with the whole cycle on one bar" width="250"> | <img src="docs/images/insights.png" alt="Insights: symptoms that tend to arrive at the same point of the cycle" width="250"> | <img src="docs/images/ask.png" alt="Ask Laine answering a question about cramps in Filipino" width="250"> |
-| The whole cycle on one bar, with the next period as a range and how sure Laine is. | Cycle history and the symptoms that keep coming back, plus a one-page PDF for a doctor. | Answers from a bundled library with sources, matched on the phone. No AI service involved. |
+| <img src="docs/images/today.png" alt="Today: a dial of the whole cycle with a ball of yarn on the current day" width="250"> | <img src="docs/images/insights.png" alt="Insights: symptoms that tend to arrive at the same point of the cycle" width="250"> | <img src="docs/images/ask.png" alt="Ask Laine answering a question about cramps in Filipino" width="250"> |
+| The whole cycle on one dial. Drag the ball of yarn to look at any day. | Cycle history and the symptoms that keep coming back, plus a one-page PDF for a doctor. | Answers from a bundled library with sources, matched on the phone. No AI service involved. |
 
 | Calendar | Partner Mode | First run |
 | :---: | :---: | :---: |
-| <img src="docs/images/calendar.png" alt="Calendar in the dark theme, with logged and expected period days" width="250"> | <img src="docs/images/partner.png" alt="Partner view: what the partner sees and ways to help" width="250"> | <img src="docs/images/welcome.png" alt="Welcome screen with an example cycle" width="250"> |
-| Each kind of day has its own shape as well as its own colour. | She picks what to share. It is end-to-end encrypted before it leaves her phone. | See an example, look around, or import past periods from Flo. |
+| <img src="docs/images/calendar.png" alt="Calendar in the dark theme, with logged and expected period days" width="250"> | <img src="docs/images/partner.png" alt="Partner view: what the partner sees and ways to help" width="250"> | <img src="docs/images/welcome.png" alt="Welcome screen with an example dial" width="250"> |
+| Logged days, likely fertile days and the next three expected periods. | She picks what to share. It is end-to-end encrypted before it leaves her phone. | Try the dial, look around, or import past periods from Flo. |
 
 The pictures use sample entries. Laine also covers pregnancy, after birth, trying to conceive, perimenopause and first periods.
 
@@ -39,7 +39,7 @@ Built with Flutter, Riverpod and Drift, with Kotlin for the Android parts and Su
 
 ## Status
 
-Laine is at v0.12.0 and is not production-ready yet. The health library still needs review by an OB-GYN, and there has been no independent security audit. The Android build is tested and published; the iOS project is included but not built in CI. The open items are in the [release checklist](docs/RELEASE_READINESS_CHECKLIST.md).
+Laine is at v0.13.0 and is not production-ready yet. The health library still needs review by an OB-GYN, and there has been no independent security audit. The Android build is tested and published; the iOS project is included but not built in CI. The open items are in the [release checklist](docs/RELEASE_READINESS_CHECKLIST.md).
 
 Laine is a general-wellness tracker. It is not a method of birth control and does not diagnose.
 

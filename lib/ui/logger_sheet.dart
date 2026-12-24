@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/repository.dart' show VaultSnapshot;
 import '../engine/catalog.dart';
 import '../engine/copy.dart' show Tone;
 import '../engine/dates.dart';
@@ -13,6 +14,7 @@ import '../theme/laine_theme.dart';
 import 'check_in_sheet.dart';
 import 'glyphs.dart';
 import 'widgets.dart';
+import 'yarn_face.dart';
 
 /// Opens the full-height logger for [day] (never a future day), optionally scrolled to one category.
 Future<void> showLogger(BuildContext context, {required int day, LogCategory? focus}) =>
@@ -193,6 +195,19 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
     );
   }
 
+  String _tileName(String id) => tileById[id]?.label ?? symptomLabel(id.substring(4));
+
+  /// Flow and symptoms from the day before, offered while nothing is picked yet. Never intimacy,
+  /// self-harm thoughts, tests or pills: those are about one day only.
+  List<String>? _yesterday(VaultSnapshot? snap) {
+    if (snap == null || _draft.count > 0) return null;
+    final picked = [
+      for (final id in draftFrom(snap.logs[_day - 1], null).picked)
+        if (id.startsWith('sym:') || id.startsWith('flow:')) id,
+    ];
+    return picked.isEmpty ? null : picked;
+  }
+
   void _extras(LogExtras e) => setState(() {
         _draft = _draft.withExtras(e);
         _dirty = true;
@@ -328,11 +343,23 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
             children: [
               if (_cat == null && q.isEmpty) ...[
                 const SizedBox(height: 16),
+                if (_yesterday(snap) case final y?) ...[
+                  PillButton(
+                    key: const ValueKey('logger-same'),
+                    label: 'Same as ${_day == today ? 'yesterday' : 'the day before'}: ${[for (final id in y.take(3)) _tileName(id)].join(', ')}${y.length > 3 ? ' +${y.length - 3}' : ''}',
+                    kind: PillKind.line,
+                    onPressed: () => setState(() {
+                      _draft = LogDraft({..._draft.picked, ...y}, _draft.extras);
+                      _dirty = true;
+                    }),
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 Text.rich(
                   TextSpan(text: 'Quick tap ', children: [
-                    TextSpan(text: '· your frequent', style: TextStyle(fontWeight: FontWeight.w500, color: c.mute)),
+                    TextSpan(text: 'your frequent', style: TextStyle(fontFamily: LaineType.family, fontSize: 14, fontWeight: FontWeight.w500, color: c.mute)),
                   ]),
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.ink),
+                  style: TextStyle(fontFamily: LaineType.display, fontSize: 18, fontWeight: FontWeight.w700, color: c.ink),
                 ),
                 const SizedBox(height: 10),
                 _TileGrid(tiles: frequentTiles(snap?.logs.values ?? const []), picked: _draft.picked, onToggle: _toggle),
@@ -340,7 +367,7 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
               for (final cat in shown) ...[
                 const SizedBox(height: 20),
                 Text(cat.title,
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.inkFor(toneOf(cat.tone)))),
+                    style: TextStyle(fontFamily: LaineType.display, fontSize: 18, fontWeight: FontWeight.w700, color: c.ink)),
                 const SizedBox(height: 10),
                 ..._section(cat.id, match, q.isNotEmpty),
               ],
@@ -356,32 +383,18 @@ class _LoggerSheetState extends ConsumerState<LoggerSheet> {
         Container(
           decoration: BoxDecoration(color: c.bg, border: Border(top: BorderSide(color: c.line))),
           padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.viewPaddingOf(context).bottom),
-          child: Row(children: [
-            // Takes only the width it needs, up to 40%, so Save always reaches the edge.
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.4),
-              child: Semantics(
-                liveRegion: true,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  decoration: BoxDecoration(color: c.roseTint, borderRadius: BorderRadius.circular(999)),
-                  child: Text('${_draft.count} selected',
-                      key: const ValueKey('logger-count'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.roseInk)),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
+          child: Semantics(
+            liveRegion: true,
+            child: SizedBox(
+              width: double.infinity,
               child: PillButton(
-                key: const ValueKey('logger-save'),
-                label: _saving ? 'Saving…' : 'Save log',
-                onPressed: _saving ? null : _save,
+              key: const ValueKey('logger-save'),
+              big: true,
+              label: _saving ? 'Saving…' : (_draft.count == 0 ? 'Save log' : 'Save ${_draft.count} to ${_day == today ? 'today' : fmtDay(_day)}'),
+              onPressed: _saving ? null : _save,
               ),
             ),
-          ]),
+          ),
         ),
       ]),
     );
@@ -879,19 +892,9 @@ class _TileState extends State<_Tile> {
   Widget build(BuildContext context) {
     final c = context.laine;
     final t = widget.tone;
-    final fill = switch (t) {
-      Tone.rose => c.roseSolid,
-      Tone.sage => c.sageSolid,
-      // Warm, luminous Honey Apricot for active mood tiles (AA with Espresso Plum icons).
-      Tone.peach => c.isDusk ? honeyApricotDusk : honeyApricotDawn,
-      Tone.mauve => c.mauveInk,
-    };
-    final onColor = switch (t) {
-      Tone.rose => c.onRose,
-      Tone.sage => c.onSage,
-      Tone.peach => espressoPlum,
-      _ => c.bg,
-    };
+    final id = widget.tile.id;
+    final look = id.startsWith('sym:') ? yarnLooks[id.substring(4)] : null;
+    final level = flowLevels[id];
     return Semantics(
       button: true,
       toggled: widget.on,
@@ -918,41 +921,20 @@ class _TileState extends State<_Tile> {
           onTapUp: (_) => setState(() => _down = false),
           onTap: widget.onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 92),
+            constraints: const BoxConstraints(minHeight: 100),
             child: Column(children: [
               AnimatedScale(
                 scale: _down ? 0.92 : 1,
                 duration: context.motion(220),
                 curve: Curves.easeOut,
-                child: SizedBox(
-                  width: 56,
-                  height: 56,
-                  child: Stack(clipBehavior: Clip.none, children: [
-                    AnimatedContainer(
-                      duration: context.motion(200),
-                      width: 54,
-                      height: 54,
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(LaineRadius.tile), color: widget.on ? fill : c.tintFor(t)),
-                      child: Center(
-                        child: CatalogIcon(widget.tile.icon, key: ValueKey('icon-${widget.tile.id}'), size: 24, color: widget.on ? onColor : c.inkFor(t)),
-                      ),
-                    ),
-                    if (widget.on)
-                      Positioned(
-                        right: -2,
-                        top: -2,
-                        child: Container(
-                          width: 20,
-                          height: 20,
-                          decoration: BoxDecoration(
-                            color: c.ink,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: c.bg, width: 2),
-                          ),
-                          child: Icon(Icons.check, size: 12, color: c.bg),
-                        ),
-                      ),
-                  ]),
+                child: TileFace(
+                  on: widget.on,
+                  tint: look == null && level == null ? c.tintFor(t) : null,
+                  child: level != null
+                      ? FlowGlass(level, size: 56)
+                      : look != null
+                          ? YarnFace(look, key: ValueKey('icon-$id'), size: 56)
+                          : CatalogIcon(widget.tile.icon, key: ValueKey('icon-$id'), size: 24, color: c.inkFor(t)),
                 ),
               ),
               const SizedBox(height: 6),
@@ -962,7 +944,7 @@ class _TileState extends State<_Tile> {
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, height: 1.2, color: c.ink)),
+                    style: TextStyle(fontSize: 14, fontWeight: widget.on ? FontWeight.w700 : FontWeight.w500, height: 1.2, color: c.ink)),
               ),
             ]),
           ),

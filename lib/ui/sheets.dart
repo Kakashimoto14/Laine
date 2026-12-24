@@ -54,7 +54,7 @@ class _WhyView extends ConsumerWidget {
           Text(p.pill ? 'Next withdrawal bleed' : 'Next period',
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.roseInk)),
           Text('Around ${fmtDay(next.mid)}',
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: c.ink)),
+              style: TextStyle(fontFamily: LaineType.display, fontSize: 28, fontWeight: FontWeight.w700, color: c.ink)),
           Text('80% window ${fmtRange(next.lo, next.hi)} · ${p.confidence.label} confidence',
               style: TextStyle(fontSize: 14, color: c.mute)),
           const SizedBox(height: 16),
@@ -194,7 +194,7 @@ class _Stat extends StatelessWidget {
         Text(label, style: TextStyle(fontSize: 13, color: c.mute)),
         Text.rich(TextSpan(
           text: value,
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c.ink),
+          style: TextStyle(fontFamily: LaineType.display, fontSize: 22, fontWeight: FontWeight.w700, color: c.ink),
           children: [
             if (extra != null)
               TextSpan(text: extra, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.mute)),

@@ -63,10 +63,16 @@ What each version added. Short notes for users are in [`RELEASE_NOTES.md`](../RE
   - A build gate opens every main screen and sheet in both themes and checks button actions, labels, target size, text colours and 200% text.
   - One type scale with a 13 minimum, and colour tokens tested for contrast on every surface. Rules in [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).
   - Clearer welcome, logger, calendar, article and report layouts.
-- **v0.12.0 (first look):**
+- **v0.13.0 (first look):**
   - "Look around with sample data": the whole app on generated entries, in memory only, before a PIN exists. Never available once a vault is set up.
-  - A welcome screen that shows the cycle ribbon, and a ribbon marker that slides between days.
+  - A welcome screen with a yarn dial to try, on an example cycle.
   - A shorter README with screenshots; the technical detail moved to `ARCHITECTURE.md`, `DEVELOPMENT.md` and this file.
+- **v0.12.0 (yarn dial, Laine always there):**
+  - Today opens on a dial of the whole cycle. A ball of yarn marks the day and can be dragged (or stepped with buttons, or moved as a slider by a screen reader). It replaces the week strip and the ribbon on Today.
+  - Ask Laine floats at the bottom right on every tab and You page. Laine is a small robot with a yarn-ball head who waves now and then, and is still in between.
+  - "Usual for you around now" counts what was logged at the same point of the last six cycles; one tap saves it. The logger offers "Same as yesterday". A short get-ready list appears in the two weeks before a period.
+  - Calendar: joined period bars and the next three expected periods with their ranges. Insights: each cycle as a thread.
+  - White and raspberry colours with lilac for likely fertile days, and Gabarito (OFL) for headings and buttons.
 - **v0.11.0 (redesign, updater):**
   - Every page re-laid out: large left-aligned titles, borderless panels, grouped lists, one bundled typeface (Figtree, OFL).
   - The cycle ribbon replaces the arc on Today and in Partner Mode. Each kind of day has its own shape as well as its own colour.

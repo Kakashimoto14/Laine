@@ -7,19 +7,19 @@ import '../engine/catalog.dart';
 import '../engine/copy.dart';
 import '../engine/dates.dart';
 import '../engine/models.dart';
-import '../engine/predictor.dart';
+import '../engine/reminders.dart';
+import '../engine/rhythm.dart';
 import '../engine/rules.dart';
 import '../engine/stories.dart';
 import '../engine/visuals.dart';
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
+import 'ask_button.dart';
 import 'ask_sheet.dart';
 import 'check_in_sheet.dart';
-import 'companion.dart';
-import 'cycle_ribbon.dart';
+import 'glyphs.dart';
 import 'logger_sheet.dart';
 import 'native.dart';
-import 'painters.dart';
 import 'pregnancy_tools.dart';
 import 'partner_screens.dart' show PartnerTodayCard;
 import 'sheets.dart';
@@ -28,9 +28,12 @@ import 'update_card.dart';
 import 'visualizers.dart';
 import 'visuals/anatomical_scrubber.dart';
 import 'widgets.dart';
+import 'yarn_dial.dart';
+import 'yarn_face.dart';
 
-/// The Today tab, most useful first: the week, where she is in her cycle and the one next action,
-/// anything that needs attention (crisis help first), Laine, then what today may feel like.
+/// The Today tab, most useful first: the dial (where she is in her cycle) and the one next
+/// action, anything that needs attention (crisis help first), what is usual for her around now,
+/// what today may feel like, then what to get ready.
 class TodayTab extends ConsumerWidget {
   const TodayTab({super.key});
 
@@ -48,28 +51,18 @@ class TodayTab extends ConsumerWidget {
     final week = s.mode == LifeMode.pregnant && s.lmpDay != null ? pregnancyWeek(s.lmpDay!, todayDayNum) : null;
 
     final children = <Widget>[
-      if (sel != todayDayNum)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: PillButton(
-            key: const ValueKey('back-to-today'),
-            label: 'Back to today',
-            icon: Icons.today_outlined,
-            kind: PillKind.line,
-            onPressed: () => ref.read(sessionProvider.notifier).select(todayDayNum),
-          ),
-        ),
-      if (p.live) _WeekStrip(model: model, sel: sel),
-      _Hero(model: model, sel: sel),
+      if (sel != todayDayNum && (!p.live || s.lossRecovery(todayDayNum))) Center(child: _BackToToday(today: todayDayNum)),
+      if (p.live && !s.lossRecovery(todayDayNum)) _DialHero(model: model, sel: sel) else _Hero(model: model, sel: sel),
       ..._alerts(context, ref, model, sel),
       const PartnerTodayCard(),
       const UpdateCard(),
       if (s.mode != LifeMode.pregnant && s.lossSupportOn(todayDayNum)) const LossSupportCard(),
-      _AskCard(model: model, week: week),
+      if (p.live && sel <= todayDayNum && !s.lossRecovery(todayDayNum)) ?_usual(model, sel),
       if (!s.lossRecovery(todayDayNum)) _BodyToday(model: model, sel: sel, week: week),
       if (s.mode == LifeMode.pregnant && week != null) ..._pregnancyCards(context, week),
       if (s.mode == LifeMode.pregnant && week != null) PregnancyToolsCard(week: week),
       if (s.mode == LifeMode.postpartum) _warnings(context, postpartumWarnings),
+      if (_readyDue(model)) _GetReady(model: model),
       _Stories(model: model),
       Padding(
         padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
@@ -78,7 +71,7 @@ class TodayTab extends ConsumerWidget {
     ];
     return ListView(
       key: const PageStorageKey('today-scroll'),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, AskButton.clearance),
       children: [
         // These two are often empty, so they bring their own space when they show.
         for (final w in children)
@@ -211,230 +204,6 @@ class _Bullet extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Week strip
-// ---------------------------------------------------------------------------
-
-class _WeekStrip extends ConsumerWidget {
-  const _WeekStrip({required this.model, required this.sel});
-  final TodayModel model;
-  final int sel;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = model.snapshot;
-    final p = model.prediction;
-    final monday = mondayOf(sel);
-    final sex = s.showIntimacy ? s.intimacy.map((x) => x.day).toSet() : <int>{};
-    final sym = s.logs.values.where((l) => l.symptoms.isNotEmpty || (l.moodWeight ?? 0) >= 1).map((l) => l.day).toSet();
-    final showFertile = s.mode != LifeMode.teen;
-    final fertile = showFertile ? p.fertile : null;
-    final ovPeak = p.ovulation?.hi;
-    void select(int d) => ref.read(sessionProvider.notifier).select(d);
-
-    // Chevrons are fixed 36 × 48 targets; the 7 days share the remaining width equally,
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onHorizontalDragEnd: (d) {
-        final v = d.primaryVelocity ?? 0;
-        if (v > 240) {
-          tapFeedback();
-          select(sel - 7);
-        } else if (v < -240) {
-          tapFeedback();
-          select(sel + 7);
-        }
-      },
-      child: Row(children: [
-        _Chevron(key: const ValueKey('week-prev'), icon: Icons.chevron_left, label: 'Previous week', onTap: () => select(sel - 7)),
-        for (var i = 0; i < 7; i++)
-          Expanded(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 44),
-                child: _DayCell(
-                  key: ValueKey('week-day-$i'),
-                  day: monday + i,
-                  selected: monday + i == sel,
-                  isToday: monday + i == model.today,
-                  logged: s.isBleeding(monday + i),
-                  predicted: p.next != null && p.next!.contains(monday + i) && monday + i >= model.today && !s.isBleeding(monday + i),
-                  fertile: !s.isBleeding(monday + i) && (fertile?.contains(monday + i) ?? false),
-                  peak: monday + i == ovPeak,
-                  intimacy: sex.contains(monday + i),
-                  symptoms: sym.contains(monday + i),
-                  onTap: () => select(monday + i),
-                ),
-              ),
-            ),
-          ),
-        _Chevron(key: const ValueKey('week-next'), icon: Icons.chevron_right, label: 'Next week', onTap: () => select(sel + 7)),
-      ]),
-    );
-  }
-}
-
-class _Chevron extends StatelessWidget {
-  const _Chevron({super.key, required this.icon, required this.label, required this.onTap});
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: label,
-        excludeSemantics: true,
-        onTap: onTap,
-        child: LaineFocusable(
-          onActivate: onTap,
-          child: PressScale(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                tapFeedback();
-                onTap();
-              },
-              child: SizedBox(width: 40, height: 48, child: Icon(icon, size: 22, color: context.laine.mute)),
-            ),
-          ),
-        ),
-      );
-}
-
-class _DayCell extends StatelessWidget {
-  const _DayCell({
-    super.key,
-    required this.day,
-    required this.selected,
-    required this.isToday,
-    required this.logged,
-    required this.predicted,
-    required this.fertile,
-    required this.peak,
-    required this.intimacy,
-    required this.symptoms,
-    required this.onTap,
-  });
-
-  final int day;
-  final bool selected, isToday, logged, predicted, fertile, peak, intimacy, symptoms;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.laine;
-    final label = '${weekdayShort(day)} ${fmtDay(day)}'
-        '${logged ? ', period logged' : predicted ? ', period predicted' : fertile ? ', likely fertile' : ''}'
-        '${intimacy ? ', intimacy logged' : ''}';
-    final numColor = logged
-        ? (selected ? c.roseInk : c.onRose)
-        : predicted
-            ? (selected ? c.onRose : c.predictedInk)
-            : (selected ? c.onRose : c.ink);
-    Widget number = Text(
-      '${dayOfMonth(day)}',
-      maxLines: 1,
-      softWrap: false,
-      style: TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        color: numColor,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      ),
-    );
-    number = Container(
-      width: 32,
-      height: 32,
-      alignment: Alignment.center,
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: logged
-            ? (selected ? c.onRose : c.roseSolid)
-            : predicted
-                ? (selected ? c.onRose.withValues(alpha: 0.18) : c.predictedFill)
-                : null,
-      ),
-      // Large system text must shrink the date to fit the circle, never cut "15" down to "1".
-      child: FittedBox(fit: BoxFit.scaleDown, child: number),
-    );
-    if (predicted) {
-      number = CustomPaint(foregroundPainter: DashedCirclePainter(selected ? c.onRose : c.rose, strokeWidth: 1.5), child: number);
-    }
-    return Semantics(
-      selected: selected,
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: LaineFocusable(
-        onActivate: onTap,
-        child: PressScale(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              tapFeedback();
-              onTap();
-            },
-            child: AnimatedContainer(
-              duration: context.motion(200),
-              width: double.infinity,
-              constraints: const BoxConstraints(minHeight: 84),
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              decoration: BoxDecoration(
-                color: selected ? c.roseSolid : c.roseSolid.withValues(alpha: 0),
-                borderRadius: BorderRadius.circular(LaineRadius.tile),
-              ),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                // Two letters in a 40 dp column: capped at 130% so all seven stay the same size, on one
-                // line, with space between them. The full date is spoken and shown in the title.
-                MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.3,
-                  child: Text(
-                    weekdayShort(day).substring(0, 2),
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: selected ? c.onRose : (isToday ? c.roseInk : c.mute),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                number,
-                const SizedBox(height: 4),
-                SizedBox(
-                  height: 8,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (fertile)
-                      Container(
-                        width: peak ? 12 : 8,
-                        height: 3,
-                        margin: const EdgeInsets.symmetric(horizontal: 1),
-                        decoration: BoxDecoration(
-                            color: selected ? c.onRose : c.sage, borderRadius: BorderRadius.circular(2)),
-                      ),
-                    if (intimacy) _dot(selected ? c.onRose : c.mauve),
-                    if (symptoms && !fertile) _dot(selected ? c.onRose : c.peach),
-                  ]),
-                ),
-              ]),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _dot(Color color) => Container(
-        width: 4,
-        height: 4,
-        margin: const EdgeInsets.symmetric(horizontal: 1),
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      );
-}
-
-// ---------------------------------------------------------------------------
 // Hero
 // ---------------------------------------------------------------------------
 
@@ -456,23 +225,6 @@ class _Hero extends ConsumerWidget {
         isBleeding: s.isBleeding,
         lmpDay: s.lmpDay,
         lossDay: s.lossRecovery(model.today) ? s.lossDay : null);
-    final live = p.live;
-    final ribbon = live ? _ribbon(p) : null;
-    // Expected dates are shown while they are still ahead of the selected day.
-    final next = live && p.next != null && sel <= p.next!.hi ? p.next : null;
-    final lastStart = p.anchor;
-
-    void onCta() {
-      switch (h.cta) {
-        case HeroCta.logPeriod:
-        case HeroCta.logBleed:
-          ref.read(sessionProvider.notifier).logPeriod();
-        case HeroCta.editPeriod:
-          showLogger(context, day: sel > model.today ? model.today : sel, focus: LogCategory.flow);
-        case HeroCta.logSymptoms:
-          showLogger(context, day: sel > model.today ? model.today : sel);
-      }
-    }
 
     return LaineCard(
       key: const ValueKey('today-hero'),
@@ -488,64 +240,210 @@ class _Hero extends ConsumerWidget {
                 if (h.headSuffix != null)
                   TextSpan(text: h.headSuffix, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: c.mute)),
               ]),
-              style: TextStyle(fontSize: 30, height: 1.12, fontWeight: FontWeight.w800, letterSpacing: -0.8, color: c.ink),
+              style: TextStyle(fontFamily: LaineType.display, fontSize: 30, height: 1.12, fontWeight: FontWeight.w700, color: c.ink),
             ),
           ),
           const SizedBox(height: 6),
           Text(h.sub, style: TextStyle(fontSize: 16, height: 1.4, color: c.mute)),
-          if (p.pill)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text('Fertile-window forecasts are off while you use hormonal birth control.',
-                  style: TextStyle(fontSize: 14, height: 1.4, color: c.mute)),
-            ),
         ]),
         if (h.pregnancyWeek != null) ...[const SizedBox(height: 18), _PregnancyBar(week: h.pregnancyWeek!)],
-        if (ribbon != null) ...[
-          const SizedBox(height: 16),
-          KeyedSubtree(key: const ValueKey('cycle-ribbon'), child: ribbon),
-          const SizedBox(height: 10),
-          Semantics(
-            key: const ValueKey('hero-range'),
-            label: [
-              if (lastStart != null) 'Period started ${fmtDay(lastStart)}.',
-              if (ribbon.segments.any((s) => s.kind == RibbonKind.fertile)) 'Likely fertile ${fmtRange(p.fertile!.lo, p.fertile!.hi)}, an estimate.',
-              if (next != null)
-                '${p.pill ? 'Bleed' : 'Period'} likely between ${fmtDay(next.lo)} and ${fmtDay(next.hi)}. Most likely ${fmtDay(next.mid)}.',
-            ].join(' '),
-            excludeSemantics: true,
-            child: Wrap(spacing: 16, runSpacing: 6, children: [
-              if (lastStart != null) RibbonKey(kind: RibbonKind.period, text: 'Started ${fmtDay(lastStart)}'),
-              if (ribbon.segments.any((s) => s.kind == RibbonKind.fertile))
-                RibbonKey(kind: RibbonKind.fertile, text: 'Fertile ${fmtRange(p.fertile!.lo, p.fertile!.hi)}'),
-              if (next != null) RibbonKey(kind: RibbonKind.expected, text: 'Expected ${fmtRange(next.lo, next.hi)}'),
-            ]),
-          ),
-        ],
         const SizedBox(height: 18),
-        PillButton(label: h.ctaLabel, big: true, onPressed: onCta),
+        PillButton(label: h.ctaLabel, big: true, onPressed: () => _runCta(context, ref, h, model.today, sel)),
         _LoggedToday(model: model, day: sel > model.today ? model.today : sel),
-        if (live) _TrustRow(label: trustLabel(p, model.cycleLengths.length), onTap: () => showWhySheet(context)) else const SizedBox(height: 6),
+        const SizedBox(height: 6),
       ]),
     );
   }
 
-  CycleRibbon _ribbon(Prediction p) {
-    final snap = model.snapshot;
+}
+
+void _runCta(BuildContext context, WidgetRef ref, HeroCopy h, int today, int sel) {
+  final day = sel > today ? today : sel;
+  switch (h.cta) {
+    case HeroCta.logPeriod:
+    case HeroCta.logBleed:
+      ref.read(sessionProvider.notifier).logPeriod();
+    case HeroCta.editPeriod:
+      showLogger(context, day: day, focus: LogCategory.flow);
+    case HeroCta.logSymptoms:
+      showLogger(context, day: day);
+  }
+}
+
+class _BackToToday extends ConsumerWidget {
+  const _BackToToday({required this.today});
+  final int today;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => PillButton(
+        key: const ValueKey('back-to-today'),
+        label: 'Back to today',
+        kind: PillKind.line,
+        onPressed: () => ref.read(sessionProvider.notifier).select(today),
+      );
+}
+
+/// While Laine can predict: the yarn dial with the answer in the middle, the dates under it in
+/// words, then the one main action.
+class _DialHero extends ConsumerWidget {
+  const _DialHero({required this.model, required this.sel});
+  final TodayModel model;
+  final int sel;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.laine;
+    final s = model.snapshot;
+    final p = model.prediction;
     final anchor = p.anchor!;
     final next = p.next!;
-    final logged = snap.logs.values.where((l) => l.day >= anchor && l.bleeding).length;
-    return CycleRibbon(
-      length: [next.hi - anchor + 1, (p.cycleDay ?? 1) + 1, 21].reduce(math.max),
-      day: sel - anchor + 1,
-      segments: [
-        RibbonSegment(RibbonKind.period, 1, math.max(1, logged)),
-        if (!p.pill && snap.mode != LifeMode.teen && p.fertile != null)
-          RibbonSegment(RibbonKind.fertile, p.fertile!.lo - anchor + 1, p.fertile!.hi - anchor + 1),
-        RibbonSegment(RibbonKind.expected, next.lo - anchor + 1, next.hi - anchor + 1),
+    final h = heroFor(mode: s.mode, p: p, day: sel, starts: s.starts, isBleeding: s.isBleeding);
+    final bleeding = s.isBleeding(sel);
+    // Far past a normal cycle there is nothing to count down to: words only, no ring.
+    final longGap = (h.phase?.longGap ?? false) && !bleeding;
+    final words = longGap ? DialWords(h.eyebrow, h.head, h.sub) : dialWords(h: h, p: p, day: sel, bleeding: bleeding);
+    void select(int d) => ref.read(sessionProvider.notifier).select(d);
+
+    final length = [next.hi - anchor + 1, (p.cycleDay ?? 1) + 1, 21].reduce(math.max);
+    final at = sel - anchor + 1;
+    var bled = 0;
+    while (s.isBleeding(anchor + bled)) {
+      bled++;
+    }
+    final f = !p.pill && s.mode != LifeMode.teen ? p.fertile : null;
+    // Only the part of the window that is on this ring, and never on top of the period.
+    final lo = f == null ? 0 : math.max(f.lo - anchor + 1, bled + 1), hi = f == null ? 0 : math.min(f.hi - anchor + 1, length);
+    final fertile = f != null && lo <= hi ? (lo, hi) : null;
+    final bleedDay = h.phase?.bleedDay;
+    final level = bleeding && bleedDay != null
+        ? math.max(0.3, 0.86 - 0.09 * (bleedDay - 1))
+        : sel < anchor
+            ? 0.2
+            : (0.14 + 0.7 * (sel - anchor) / math.max(1, next.mid - anchor)).clamp(0.14, 0.84);
+    final tone = bleeding || sel >= next.lo ? Tone.rose : (fertile != null && f!.contains(sel) ? Tone.sage : Tone.peach);
+    final range = [
+      '${p.pill ? 'Pill pack' : 'Period'} started ${fmtDay(anchor)}.',
+      if (fertile != null) 'Likely fertile ${fmtRange(f!.lo, f.hi)}, an estimate.',
+      if (sel <= next.hi) '${p.pill ? 'Bleed' : 'Period'} likely between ${fmtDay(next.lo)} and ${fmtDay(next.hi)}. Most likely ${fmtDay(next.mid)}.',
+    ].join(' ');
+    // At large text sizes the words go above the dial, full size, instead of shrinking to fit in it.
+    final roomy = MediaQuery.textScalerOf(context).scale(1) >= 1.4;
+    final inside = !longGap && !roomy;
+    final text = Column(
+      key: const ValueKey('hero-text'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(words.top, textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.ink)),
+        Text(words.big,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                fontFamily: LaineType.display, fontSize: longGap ? 30 : 44, height: 1.12, fontWeight: FontWeight.w800, letterSpacing: -0.8, color: c.ink)),
+        const SizedBox(height: 2),
+        Text(words.sub, textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.3, fontWeight: FontWeight.w500, color: c.ink)),
       ],
     );
+
+    return Column(key: const ValueKey('today-hero'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (!inside) Padding(padding: const EdgeInsets.fromLTRB(8, 12, 8, 12), child: Semantics(header: true, child: text)),
+      if (!longGap)
+        YarnDial(
+          key: const ValueKey('yarn-dial'),
+          length: length,
+          day: at >= 1 && at <= length ? at : null,
+          bled: p.pill ? bled : math.max(1, bled),
+          fertile: fertile,
+          expected: (next.lo - anchor + 1, next.hi - anchor + 1),
+          level: level,
+          tone: tone,
+          label: 'Your cycle',
+          value: '${weekdayShort(sel)}, ${fmtDay(sel)}. ${words.spoken}',
+          onDay: (d) => select(anchor + d - 1),
+          child: inside ? text : null,
+        ),
+      Row(children: [
+        _DayStep(key: const ValueKey('dial-prev'), icon: Icons.chevron_left, label: 'Previous day', onTap: () => select(sel - 1)),
+        Expanded(
+          child: Center(
+            child: sel != model.today
+                ? _BackToToday(today: model.today)
+                : Text(longGap ? 'Look at another day' : 'Drag the yarn to any day',
+                    textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: c.mute)),
+          ),
+        ),
+        _DayStep(key: const ValueKey('dial-next'), icon: Icons.chevron_right, label: 'Next day', onTap: () => select(sel + 1)),
+      ]),
+      if (!longGap) ...[
+        const SizedBox(height: 8),
+        Semantics(
+          key: const ValueKey('hero-range'),
+          label: range,
+          excludeSemantics: true,
+          child: Wrap(alignment: WrapAlignment.center, spacing: 16, runSpacing: 6, children: [
+            _DialKey(color: p.pill ? c.thread : c.roseSolid, text: '${p.pill ? 'Pack started' : 'Started'} ${fmtDay(anchor)}'),
+            if (fertile != null) _DialKey(color: c.sage, text: 'Fertile ${fmtRange(f!.lo, f.hi)}'),
+            if (sel <= next.hi) _DialKey(color: c.rose, ring: true, text: 'Expected ${fmtRange(next.lo, next.hi)}'),
+          ]),
+        ),
+      ],
+      if (p.pill)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text('Fertile-window forecasts are off while you use hormonal birth control.',
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.4, color: c.mute)),
+        ),
+      const SizedBox(height: 16),
+      PillButton(key: const ValueKey('hero-cta'), label: h.ctaLabel, big: true, onPressed: () => _runCta(context, ref, h, model.today, sel)),
+      _LoggedToday(model: model, day: sel > model.today ? model.today : sel),
+      _TrustRow(label: trustLabel(p, model.cycleLengths.length), onTap: () => showWhySheet(context)),
+    ]);
   }
+}
+
+/// What a mark on the dial means, with its dates.
+class _DialKey extends StatelessWidget {
+  const _DialKey({required this.color, required this.text, this.ring = false});
+  final Color color;
+  final String text;
+  final bool ring;
+
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          width: 11,
+          height: 11,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: ring ? null : color, border: ring ? Border.all(color: color, width: 2) : null),
+        ),
+        const SizedBox(width: 6),
+        Flexible(child: Text(text, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: context.laine.ink))),
+      ]);
+}
+
+class _DayStep extends StatelessWidget {
+  const _DayStep({super.key, required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: LaineFocusable(
+          onActivate: onTap,
+          child: PressScale(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                tapFeedback();
+                onTap();
+              },
+              child: SizedBox(width: 48, height: 48, child: Icon(icon, size: 24, color: context.laine.ink)),
+            ),
+          ),
+        ),
+      );
 }
 
 class _PregnancyBar extends StatelessWidget {
@@ -636,11 +534,12 @@ class _TrustRow extends StatelessWidget {
               child: Row(children: [
                 Icon(Icons.verified_user_outlined, size: 18, color: c.sageInk),
                 const SizedBox(width: 8),
-                Expanded(
+                // "See how" follows the words, clear of the corner where Laine floats.
+                Flexible(
                   child: Text(label,
                       key: const ValueKey('trust-pill'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: c.mute)),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Text('See how', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.roseInk)),
               ]),
             ),
@@ -841,9 +740,15 @@ class _BodyToday extends StatelessWidget {
         : p.paused
             ? Tone.mauve
             : phaseTone[u?.phase] ?? Tone.rose;
+    final h = p.live && !p.pill
+        ? heroFor(mode: s.mode, p: p, day: sel, starts: s.starts, isBleeding: s.isBleeding)
+        : null;
     return LaineCard(
+      key: const ValueKey('body-card'),
+      tone: tone,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        CardTitle(bodyCardTitle(s.mode), icon: Icons.eco_outlined, tone: tone),
+        CardTitle(p.live && sel != model.today ? 'What to expect on ${fmtDay(sel)}' : bodyCardTitle(s.mode),
+            sub: (u?.longGap ?? false) ? null : h?.eyebrow),
         _ShortText(
           bodyToday(mode: s.mode, needsData: p.needsData, phase: u?.phase, bleedDay: u?.bleedDay, week: week, longGap: u?.longGap ?? false),
         ),
@@ -861,7 +766,7 @@ class _BodyToday extends StatelessWidget {
             final frame = cycleFrameFor(cd.toDouble(), length, mode: mode).round();
             // A sleek teaser tile; the full immersive visual opens in its own sheet.
             return Material(
-              color: c.surface,
+              color: c.bg,
               borderRadius: BorderRadius.circular(LaineRadius.control),
               child: InkWell(
                 key: const ValueKey('watch-cycle'),
@@ -911,62 +816,164 @@ UiPhase? _phaseToday(TodayModel m) {
       : null;
 }
 
-/// The way into Ask Laine: her face and one line that fits today.
-class _AskCard extends StatelessWidget {
-  const _AskCard({required this.model, required this.week});
+/// Null until at least two earlier cycles agree on something around this day.
+Widget? _usual(TodayModel m, int sel) {
+  final list = usualAround(logs: m.snapshot.logs, starts: m.snapshot.starts, day: sel);
+  return list.isEmpty ? null : _UsualNow(model: m, day: sel, list: list);
+}
+
+/// What she tends to log around this point of her cycle, each one tap to save for the day.
+class _UsualNow extends ConsumerWidget {
+  const _UsualNow({required this.model, required this.day, required this.list});
   final TodayModel model;
-  final int? week;
+  final int day;
+  final List<UsualSymptom> list;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.laine;
+    final s = model.snapshot;
+    final when = day == model.today ? 'today' : fmtDay(day);
+    return Column(key: const ValueKey('usual-now'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      PageHeading('Usual for you around now', sub: 'Feeling it $when? Tap to save it.'),
+      const SizedBox(height: 10),
+      LayoutBuilder(builder: (context, box) {
+        final cols = MediaQuery.textScalerOf(context).scale(1) >= 1.4 ? 2 : 4;
+        return Wrap(runSpacing: 10, children: [
+          for (final x in list)
+            SizedBox(
+              width: box.maxWidth / cols,
+              child: () {
+                final tile = tileById['sym:${x.code}'] ?? LogTile('sym:${x.code}', symptomLabel(x.code), 'tag');
+                final on = s.logs[day]?.symptoms.contains(x.code) ?? false;
+                void toggle() {
+                  tapFeedback();
+                  final draft = draftFrom(s.logs[day], s.showIntimacy ? s.intimacyOn(day).lastOrNull : null).toggle(tile);
+                  ref.read(sessionProvider.notifier).saveDay(entryFrom(draft, day, allowIntimacy: s.showIntimacy));
+                }
+
+                final look = yarnLooks[x.code];
+                return Semantics(
+                  button: true,
+                  toggled: on,
+                  label: '${tile.label}, in ${x.hits} of your last ${x.cycles} cycles',
+                  excludeSemantics: true,
+                  onTap: toggle,
+                  child: LaineFocusable(
+                    borderRadius: BorderRadius.circular(16),
+                    onActivate: toggle,
+                    child: PressScale(
+                      child: GestureDetector(
+                        key: ValueKey('usual-${x.code}'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: toggle,
+                        child: Column(children: [
+                          TileFace(
+                            on: on,
+                            tint: look == null ? c.tintFor(Tone.sage) : null,
+                            child: look == null ? CatalogIcon(iconForSymptom(x.code), size: 24, color: c.sageInk) : YarnFace(look, size: 56),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(tile.label,
+                              textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.2, fontWeight: FontWeight.w600, color: c.ink)),
+                          Text('${x.hits} of ${x.cycles}', style: TextStyle(fontSize: 13, color: c.mute)),
+                        ]),
+                      ),
+                    ),
+                  ),
+                );
+              }(),
+            ),
+        ]);
+      }),
+    ]);
+  }
+}
+
+/// In the two weeks before the expected window, on a normal cycle only.
+bool _readyDue(TodayModel m) {
+  final p = m.prediction;
+  final next = p.next;
+  if (!p.live || p.pill || next == null || m.snapshot.lossSupportOn(m.today)) return false;
+  return m.today >= next.lo - 14 && m.today <= next.hi && !m.snapshot.isBleeding(m.today);
+}
+
+/// Two things worth doing before a period, and nothing else.
+class _GetReady extends ConsumerWidget {
+  const _GetReady({required this.model});
+  final TodayModel model;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = model.prediction;
+    final anchor = p.anchor!;
+    final r = model.snapshot.reminders[ReminderKind.period] ?? defaultReminders()[ReminderKind.period]!;
+    final n = ref.read(sessionProvider.notifier);
+    final packed = model.snapshot.packedFor == anchor;
+    // Only offer a reminder that can still arrive.
+    final canRemind = model.today < p.next!.lo - 2;
+    return LaineCard(
+      key: const ValueKey('get-ready'),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        CardTitle('Get ready for ${fmtDay(p.next!.mid)}'),
+        _CheckRow(key: const ValueKey('ready-pads'), label: 'Pack pads', on: packed, onTap: () => n.setPacked(anchor, !packed)),
+        if (canRemind)
+          _CheckRow(
+            key: const ValueKey('ready-reminder'),
+            label: 'Remind me 2 days before',
+            on: r.enabled,
+            onTap: () => n.setReminder(r.copyWith(enabled: !r.enabled)),
+          ),
+      ]),
+    );
+  }
+}
+
+class _CheckRow extends StatelessWidget {
+  const _CheckRow({super.key, required this.label, required this.on, required this.onTap});
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.laine;
-    final s = model.snapshot;
-    final recovering = s.lossRecovery(model.today);
-    final w = week;
-    final hour = DateTime.now().hour;
-    final night = hour >= 23 || hour < 5;
-    final mood = recovering
-        ? CompanionMood.caring
-        : night
-            ? CompanionMood.sleeping
-            : CompanionMood.calm;
-    final hello = recovering
-        ? "I'm here whenever you need me."
-        : night
-            ? "It's late. Rest well, I'm here if you need me."
-            : s.mode == LifeMode.pregnant && w != null
-                ? 'Ask me anything about week $w.'
-                : switch (_phaseToday(model)) {
-                    UiPhase.period => 'Go easy today. Need cramp tips?',
-                    UiPhase.follicular => 'Energy is rising. Ask me anything.',
-                    UiPhase.fertile => 'Fertile days are near. Questions?',
-                    UiPhase.luteal || UiPhase.premenstrual => 'PMS days may come soon. I can help.',
-                    _ => 'Ask me anything. It stays on your phone.',
-                  };
-    return LaineCard(
-      key: const ValueKey('today-companion'),
-      tone: Tone.rose,
-      onTap: () => showAskSheet(context),
-      padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
-      child: Row(children: [
-        // Greets once when Today opens, then rests; not a button of its own, the whole card opens Ask Laine.
-        LaineCompanion(
-          mood: mood,
-          size: 56,
-          greet: !recovering && !night,
-          idleFor: night ? Duration.zero : const Duration(milliseconds: 1600),
-          interactive: false,
+    return Semantics(
+      checked: on,
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: LaineFocusable(
+        borderRadius: BorderRadius.circular(12),
+        onActivate: onTap,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            tapFeedback();
+            onTap();
+          },
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Row(children: [
+              AnimatedContainer(
+                duration: context.motion(180),
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: on ? c.roseSolid : c.bg,
+                  border: Border.all(color: on ? c.roseSolid : c.inputBorder, width: 2),
+                ),
+                child: on ? Icon(Icons.check, size: 16, color: c.onRose) : null,
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: c.ink))),
+            ]),
+          ),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Ask Laine', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.roseInk)),
-            const SizedBox(height: 2),
-            Text(hello, style: TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w600, color: c.ink)),
-          ]),
-        ),
-        Icon(Icons.chevron_right, color: c.roseInk),
-      ]),
+      ),
     );
   }
 }

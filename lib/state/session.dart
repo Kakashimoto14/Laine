@@ -623,6 +623,8 @@ class SessionNotifier extends Notifier<SessionState> {
 
   Future<void> setLanguage(String lang) => _mutate((r) => r.setLanguage(lang));
 
+  Future<void> setPacked(int cycleStart, bool done) => _mutate((r) => r.setPacked(cycleStart, done));
+
   Future<void> togglePrenatalCheck(String item, bool done) =>
       _mutate((r) => r.togglePrenatalCheck(item, done, ref.read(todayProvider)));
 

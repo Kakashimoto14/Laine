@@ -13,6 +13,7 @@ import '../state/partner_state.dart';
 import '../state/session.dart';
 import '../state/update_state.dart';
 import '../theme/laine_theme.dart';
+import 'ask_button.dart';
 import 'ask_sheet.dart';
 import 'flo_wizard.dart';
 import 'glyphs.dart';
@@ -125,7 +126,7 @@ class YouTab extends ConsumerWidget {
 
     return ListView(
       key: const PageStorageKey('you-scroll'),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, AskButton.clearance),
       children: [
         for (final w in children) ...[w, const SizedBox(height: 12)],
       ],
@@ -279,9 +280,10 @@ class YouSectionScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(_sectionTitle(section)),
       ),
+      floatingActionButton: const AskButton(),
       body: ListView(
         key: const PageStorageKey('you-sub-scroll'),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 48),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, AskButton.clearance),
         children: [
           for (final w in children) ...[w, const SizedBox(height: 12)],
         ],

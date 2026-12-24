@@ -2,10 +2,16 @@
 
 The in-app updater shows the section for the version being installed (one line per item).
 
-## v0.12.0
+## v0.13.0
 - New here? Look around the whole app with sample data first. No PIN needed, and nothing is saved.
-- A new welcome screen that shows what Laine does.
-- The "you are here" mark now glides along your cycle when you pick another day.
+- A new welcome screen with a dial you can try right away.
+
+## v0.12.0
+- New Today: drag the yarn around your cycle to see any day.
+- Laine is now a little yarn robot, always at the bottom right.
+- Save your usual symptoms or yesterday's log with one tap.
+- Calendar shows your next three periods. A small checklist helps you get ready.
+- Fresh colours and friendlier faces on every page.
 
 ## v0.11.0
 - A new look on every page: bigger titles, clearer text, less clutter.

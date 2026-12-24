@@ -194,7 +194,7 @@ class _StoryViewerState extends State<StoryViewer> {
                             Text(d.title.toUpperCase(),
                                 style: TextStyle(fontSize: 13, letterSpacing: 1.2, fontWeight: FontWeight.w700, color: c.inkFor(d.tone))),
                             const SizedBox(height: 12),
-                            Text(s.title, style: TextStyle(fontSize: 28, height: 1.15, fontWeight: FontWeight.w800, color: c.ink)),
+                            Text(s.title, style: TextStyle(fontFamily: LaineType.display, fontSize: 28, height: 1.15, fontWeight: FontWeight.w700, color: c.ink)),
                             const SizedBox(height: 14),
                             Text(s.body, style: TextStyle(fontSize: 18, height: 1.45, color: c.ink)),
                           ],

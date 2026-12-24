@@ -87,7 +87,7 @@ class _Screen {
   final void Function(BuildContext context)? open;
   final bool pregnant;
 
-  /// Looking around before setup (v0.12.0).
+  /// Looking around before setup (v0.13.0).
   final bool sample;
   final SessionPhase? phase;
   final bool loadsAssets;
@@ -103,7 +103,7 @@ final _update = UpdateManifest(
   sizeBytes: 38 * 1048576,
   notes: 'One clear change that is long enough to wrap on a small phone. · Another change.',
 );
-const _installed = AppVersion('0.11.0', 100);
+const _installed = AppVersion('0.12.0', 100);
 
 class _FixedUpdate extends UpdateNotifier {
   _FixedUpdate(this.fixed);
@@ -279,6 +279,11 @@ void main() {
       figtree.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Figtree-$w.ttf').readAsBytesSync())));
     }
     await figtree.load();
+    final gabarito = FontLoader('Gabarito');
+    for (final w in ['SemiBold', 'Bold', 'ExtraBold']) {
+      gabarito.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Gabarito-$w.ttf').readAsBytesSync())));
+    }
+    await gabarito.load();
   });
 
   for (final s in _screens) {

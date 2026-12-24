@@ -2,15 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/copy.dart';
-import '../engine/dates.dart';
 import '../state/onboarding_state.dart';
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
 import 'companion.dart';
-import 'cycle_ribbon.dart';
 import 'flo_wizard.dart';
 import 'painters.dart';
 import 'widgets.dart';
+import 'yarn_dial.dart';
 
 /// Warm 60-second first run: welcome and privacy promise, then life stage and history.
 /// The PIN step (LockScreen setup) comes last and creates the vault.
@@ -72,21 +71,26 @@ class OnboardingScreen extends ConsumerWidget {
           Row(children: [
             LaineMark(color: c.rose, size: 28),
             const SizedBox(width: 10),
-            Text('Laine', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: c.ink)),
+            Expanded(
+              child: Text('Laine',
+                  style: TextStyle(fontFamily: LaineType.display, fontSize: 20, fontWeight: FontWeight.w700, color: c.ink)),
+            ),
+            const LaineCompanion(key: ValueKey('onboarding-companion'), mood: CompanionMood.happy, size: 72, greet: true),
           ]),
-          const SizedBox(height: 28),
+          const SizedBox(height: 8),
           Semantics(
             header: true,
             child: Text('Know your cycle.\nKeep it private.',
-                style: TextStyle(fontSize: 32, height: 1.12, fontWeight: FontWeight.w800, letterSpacing: -0.9, color: c.ink)),
+                style: TextStyle(
+                    fontFamily: LaineType.display, fontSize: 32, height: 1.12, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: c.ink)),
           ),
           const SizedBox(height: 10),
           Text('Private by design. Stored only on this phone.',
               key: const ValueKey('privacy-promise'),
               style: TextStyle(fontSize: 16, height: 1.4, color: c.mute)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           const _Preview(),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           // What a new person most wants to know before typing anything personal.
           for (final (icon, tone, title, text) in const [
             (Icons.lock_outline, Tone.sage, 'Locked with your PIN', 'Your entries are encrypted on this phone.'),
@@ -94,7 +98,7 @@ class OnboardingScreen extends ConsumerWidget {
             (Icons.tune, Tone.rose, 'You choose what to share', 'Nothing goes to a partner or doctor unless you send it.'),
           ])
             Padding(
-              padding: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.only(bottom: 10),
               child: MergeSemantics(
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Icon(icon, size: 24, color: c.inkFor(tone)),
@@ -168,7 +172,7 @@ class OnboardingScreen extends ConsumerWidget {
         children: [
           Semantics(
             header: true,
-            child: Text('What are you tracking?', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: c.ink)),
+            child: Text('What are you tracking?', style: TextStyle(fontFamily: LaineType.display, fontSize: 28, fontWeight: FontWeight.w700, color: c.ink)),
           ),
           const SizedBox(height: 4),
           Text('You can change this any time.', style: TextStyle(fontSize: 15, color: c.mute)),
@@ -203,7 +207,7 @@ class OnboardingScreen extends ConsumerWidget {
       children: [
         Semantics(
           header: true,
-          child: Text('Add your history', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: c.ink)),
+          child: Text('Add your history', style: TextStyle(fontFamily: LaineType.display, fontSize: 28, fontWeight: FontWeight.w700, color: c.ink)),
         ),
         const SizedBox(height: 4),
         Text('Past periods make your first predictions sharper.', style: TextStyle(fontSize: 15, color: c.mute)),
@@ -236,48 +240,49 @@ class OnboardingScreen extends ConsumerWidget {
   }
 }
 
-/// The product on the first screen: the same cycle ribbon Today uses, on a made-up cycle, with
-/// the marker walking to "today" once. The dates match what the sample shows for the same day.
-class _Preview extends ConsumerWidget {
+/// The product on the first screen: the real dial from Today, on a made-up cycle she can drag
+/// through. The days match what the sample shows, so opening it feels like the same place.
+class _Preview extends StatefulWidget {
   const _Preview();
 
-  static const int _day = 13, _length = 33;
-  static const _segments = [
-    RibbonSegment(RibbonKind.period, 1, 4),
-    RibbonSegment(RibbonKind.fertile, 8, 21),
-    RibbonSegment(RibbonKind.expected, 27, 33),
-  ];
+  @override
+  State<_Preview> createState() => _PreviewState();
+}
+
+class _PreviewState extends State<_Preview> {
+  static const int _bled = 4, _next = 30;
+  static const (int, int) _fertile = (8, 21), _expected = (27, 33);
+  int _day = 13;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final c = context.laine;
-    final start = ref.watch(todayProvider) - (_day - 1);
-    String range(int from, int to) => fmtRange(start + from - 1, start + to - 1);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      // Laine looks over the top edge of the panel.
-      const Align(
-        alignment: Alignment.centerRight,
-        child: Padding(
-          padding: EdgeInsets.only(right: 12),
-          child: LaineCompanion(key: ValueKey('onboarding-companion'), mood: CompanionMood.happy, size: 88, greet: true),
-        ),
-      ),
-      LaineCard(
-        key: const ValueKey('onboarding-preview'),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Example · Cycle day $_day', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.sageInk)),
-          const SizedBox(height: 4),
-          Text('Next period around ${fmtDay(start + 29)}',
-              style: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: c.ink)),
-          const SizedBox(height: 14),
-          const CycleRibbon(length: _length, segments: _segments, day: _day, intro: true),
-          const SizedBox(height: 10),
-          Wrap(spacing: 16, runSpacing: 6, children: [
-            RibbonKey(kind: RibbonKind.fertile, text: 'Fertile ${range(8, 21)}'),
-            RibbonKey(kind: RibbonKind.expected, text: 'Expected ${range(27, 33)}'),
-          ]),
-        ]),
-      ),
-    ]);
+    final left = _next - _day;
+    final (tone, big, sub) = _day <= _bled
+        ? (Tone.rose, 'Day $_day', 'of the period')
+        : _day >= _expected.$1
+            ? (Tone.rose, 'Any day', 'the period could start')
+            : (_day >= _fertile.$1 && _day <= _fertile.$2 ? Tone.sage : Tone.peach, '$left days', 'until the next period');
+    return YarnDial(
+      key: const ValueKey('onboarding-preview'),
+      maxSize: 240,
+      length: _expected.$2,
+      day: _day,
+      bled: _bled,
+      fertile: _fertile,
+      expected: _expected,
+      level: (_day / _next).clamp(0.08, 0.94).toDouble(),
+      tone: tone,
+      label: 'Example cycle',
+      value: 'Day $_day. $big $sub.',
+      onDay: (d) => setState(() => _day = d),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text('Example · drag me', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.inkFor(tone))),
+        Text(big,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontFamily: LaineType.display, fontSize: 32, height: 1.2, fontWeight: FontWeight.w800, color: c.ink)),
+        Text(sub, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.3, color: c.ink)),
+      ]),
+    );
   }
 }

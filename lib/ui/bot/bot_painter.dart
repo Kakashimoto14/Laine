@@ -5,9 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'bot_state.dart';
 
-/// Draws Laine's companion on a 120-unit grid: a warm cream shell, a dark visor with
-/// glowing digital eyes and mouth, rosewood ear pods and a small chest light. Rendering
-/// only: it reads a pose and never decides an expression. Gradients and shapes only, no
+/// Draws Laine on a 120-unit grid: a little robot whose head is a ball of yarn (Laine is French
+/// for wool), with a dark visor and glowing digital eyes and mouth, two knitting needles as
+/// antennas, a small white body and a loose thread. She waves an arm when she
+/// greets or hops. Rendering only: it reads a pose and never decides an expression. Gradients and shapes only, no
 /// blur. Below 44 px it drops the arms and fine lines so the face stays readable.
 class LaineBotPainter extends CustomPainter {
   LaineBotPainter(this.pose, {this.dusk = false, this.showThink = false}) : super(repaint: pose);
@@ -17,18 +18,22 @@ class LaineBotPainter extends CustomPainter {
   final bool dusk;
   final bool showThink;
 
-  static const cream = Color(0xFFFFFBF8);
-  static const creamMid = Color(0xFFFBEFEA);
-  static const creamLow = Color(0xFFEFD9D5);
-  static const rosewood = Color(0xFFB9475F);
-  static const roseLight = Color(0xFFE98AA0);
-  static const roseDeep = Color(0xFF8F3550);
+  static const cream = Color(0xFFFFFFFF);
+  static const creamMid = Color(0xFFFFF1F5);
+  static const creamLow = Color(0xFFF6CFDB);
+  static const rosewood = Color(0xFFD91652);
+  static const roseLight = Color(0xFFFF8FAE);
+  static const roseDeep = Color(0xFF9E0F3C);
   static const visorTop = Color(0xFF3A2230);
   static const visorLow = Color(0xFF1F131A);
-  static const glowPink = Color(0xFFFF8DB3);
+  static const glowPink = Color(0xFFFF9DBC);
+  static const wool = Color(0xFFFF6B93);
+  static const woolLow = Color(0xFFF04A7B);
+  static const strand = Color(0xFFD01550);
+  static const honey = Color(0xFFFFC24B);
 
   Size? _cached;
-  late Paint _shell, _ear, _visor, _rim;
+  late Paint _shell, _wool, _strand, _visor, _rim;
 
   void _prepare(Size size) {
     if (_cached == size) return;
@@ -40,9 +45,14 @@ class LaineBotPainter extends CustomPainter {
         colors: [cream, creamMid, creamLow],
         stops: [0, 0.6, 1],
       ).createShader(const Rect.fromLTWH(20, 14, 80, 92));
-    _ear = Paint()
-      ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [roseLight, roseDeep])
-          .createShader(const Rect.fromLTWH(16, 36, 88, 22));
+    _wool = Paint()
+      ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [wool, wool, woolLow], stops: [0, 0.55, 1])
+          .createShader(const Rect.fromLTWH(22, 9, 76, 76));
+    _strand = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..color = strand;
     _visor = Paint()
       ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [visorTop, visorLow])
           .createShader(const Rect.fromLTWH(29, 26, 62, 42));
@@ -75,35 +85,91 @@ class LaineBotPainter extends CustomPainter {
     canvas.scale(lean, lean);
     canvas.translate(-60, -72);
 
-    // Body, chest light and arms.
+    // The loose end of her thread, curling on the floor beside her.
+    if (!small) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(73, 98)
+          ..cubicTo(88, 110, 96, 100, 90, 95)
+          ..cubicTo(84, 91, 80, 101, 92, 105)
+          ..quadraticBezierTo(101, 108, 107, 103),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.6
+          ..strokeCap = StrokeCap.round
+          ..color = wool,
+      );
+    }
+
+    // Body and chest light.
     final bh = 26 + p.breathe * 0.9;
     final body = RRect.fromRectAndRadius(Rect.fromLTWH(45, 104 - bh, 30, bh), const Radius.circular(14));
     canvas.drawRRect(body, _shell);
     if (!small) canvas.drawRRect(body, _rim);
-    canvas.drawCircle(Offset(60, 104 - bh / 2), 3, Paint()..color = rosewood.withValues(alpha: 0.5 + 0.45 * p.glow));
+    // A heart for a chest light.
+    final hy = 95.0;
+    canvas.drawPath(
+      Path()
+        ..moveTo(60, hy + 4.4)
+        ..cubicTo(53, hy, 54.6, hy - 5, 58, hy - 4.2)
+        ..quadraticBezierTo(59.4, hy - 3.8, 60, hy - 2.2)
+        ..quadraticBezierTo(60.6, hy - 3.8, 62, hy - 4.2)
+        ..cubicTo(65.4, hy - 5, 67, hy, 60, hy + 4.4)
+        ..close(),
+      Paint()..color = rosewood.withValues(alpha: 0.55 + 0.45 * p.glow),
+    );
+    // Two crossed knitting needles as antennas; their tips light up while listening.
+    for (final s in const [-1.0, 1.0]) {
+      final tip = Offset(60 + 33 * s, 5), root = Offset(60 - 8 * s, 46);
+      canvas.drawLine(
+          root,
+          tip,
+          Paint()
+            ..strokeWidth = 3
+            ..strokeCap = StrokeCap.round
+            ..color = honey);
+      if (p.ears > 0.01) canvas.drawCircle(tip, 8, Paint()..color = glowPink.withValues(alpha: 0.5 * p.ears));
+      canvas.drawCircle(tip, small ? 5.5 : 4.6, Paint()..color = honey);
+    }
+
+    // Head: a ball of yarn. The strands turn a little as she looks around.
+    const headAt = Offset(60, 47);
+    canvas.drawCircle(headAt, 38, _wool);
+    canvas.save();
+    canvas.translate(headAt.dx, headAt.dy);
+    canvas.rotate(p.lookX * 0.12);
+    canvas.drawPath(
+      Path()
+        ..moveTo(-29, -21)
+        ..cubicTo(-10, -35, 12, -35, 29, -20)
+        ..moveTo(-22, -28)
+        ..cubicTo(-2, -38, 16, -33, 24, -27)
+        ..moveTo(-30, 21)
+        ..cubicTo(-10, 35, 12, 35, 29, 22)
+        ..moveTo(-20, 30)
+        ..cubicTo(-4, 38, 14, 37, 23, 28)
+        ..moveTo(-36, -8)
+        ..quadraticBezierTo(-39, 4, -34, 14)
+        ..moveTo(36, -8)
+        ..quadraticBezierTo(39, 4, 34, 14),
+      _strand,
+    );
+    canvas.restore();
+    // Arms, in front of the head so a raised one is seen.
     if (!small) {
-      for (final (x, a) in [(40.0, 0.28), (80.0, -0.28)]) {
+      for (final (x, a) in [(43.0, 0.5), (77.0, -0.5)]) {
         canvas.save();
-        canvas.translate(x, 82);
-        canvas.rotate(a - (p.hop > 1 ? a * 1.8 : 0));
-        final arm = RRect.fromRectAndRadius(const Rect.fromLTWH(-4, 0, 8, 15), const Radius.circular(4));
+        canvas.translate(x, 83);
+        // The arm on the right goes up to wave; the other just lifts a little.
+        final up = (p.hop / 3).clamp(0.0, 1.0);
+        canvas.rotate(a + (x > 60 ? -1.75 * up : 0.4 * up));
+        final arm = RRect.fromRectAndRadius(Rect.fromLTWH(-4, 0, 8, 15 + (x > 60 ? 7 * up : 0)), const Radius.circular(4));
         canvas.drawRRect(arm, _shell);
         canvas.drawRRect(arm, _rim);
         canvas.restore();
       }
     }
 
-    // Rosewood ear pods; they light up while listening.
-    for (final x in [17.0, 95.0]) {
-      final r = RRect.fromRectAndRadius(Rect.fromLTWH(x, 37, 8, 20), const Radius.circular(4));
-      canvas.drawRRect(r, _ear);
-      if (p.ears > 0.01) canvas.drawRRect(r, Paint()..color = glowPink.withValues(alpha: 0.6 * p.ears));
-    }
-
-    // Head and visor.
-    final head = RRect.fromRectAndRadius(const Rect.fromLTWH(22, 16, 76, 62), const Radius.circular(27));
-    canvas.drawRRect(head, _shell);
-    canvas.drawRRect(head, _rim);
     final visor = RRect.fromRectAndRadius(const Rect.fromLTWH(29, 26, 62, 42), const Radius.circular(18));
     canvas.drawRRect(visor, _visor);
     if (!small) {
