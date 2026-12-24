@@ -396,7 +396,7 @@ class _PartnerHomeState extends ConsumerState<PartnerHome> {
       children: [
         Center(child: LaineMark(color: c.rose, size: 48)),
         const SizedBox(height: 12),
-        Text("Enter your partner's invite code", textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: c.ink)),
+        Text("Enter your partner's invite code", textAlign: TextAlign.center, style: TextStyle(fontFamily: LaineType.display, fontSize: 24, fontWeight: FontWeight.w700, color: c.ink)),
         const SizedBox(height: 6),
         Text('Ask her to open You → Partner Mode → Link your partner. Paste or type the code — it works once, for 10 minutes.',
             textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: c.mute)),
@@ -677,7 +677,7 @@ class _PartnerHero extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Semantics(
           header: true,
-          child: Text(hero.title, style: TextStyle(fontSize: 28, height: 1.15, fontWeight: FontWeight.w800, letterSpacing: -0.7, color: c.ink)),
+          child: Text(hero.title, style: TextStyle(fontFamily: LaineType.display, fontSize: 28, height: 1.15, fontWeight: FontWeight.w700, color: c.ink)),
         ),
         const SizedBox(height: 6),
         Text(hero.sub, style: TextStyle(fontSize: 16, height: 1.4, color: c.mute)),

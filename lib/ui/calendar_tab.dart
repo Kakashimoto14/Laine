@@ -3,17 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/catalog.dart';
-import '../engine/copy.dart' show Tone, periodLikelyUnlogged;
+import '../engine/copy.dart' show Tone, isLongGap, periodLikelyUnlogged;
 import '../engine/dates.dart';
 import '../engine/models.dart';
+import '../engine/rhythm.dart';
 import '../engine/rules.dart' show moodWeightLabels;
 import '../state/session.dart';
 import '../state/ui_state.dart';
 import '../theme/laine_theme.dart';
+import 'ask_button.dart';
 import 'glyphs.dart';
 import 'logger_sheet.dart';
 import 'painters.dart';
 import 'widgets.dart';
+import 'yarn_face.dart';
 
 /// One colored chip for the selected-day card.
 class DayChip {
@@ -132,7 +135,7 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
 
     return ListView(
       key: const PageStorageKey('calendar-scroll'),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, AskButton.clearance),
       children: [
         GestureDetector(
           behavior: HitTestBehavior.translucent,
@@ -149,11 +152,11 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
           child: AnimatedContainer(
             key: const ValueKey('calendar-card'),
             duration: context.motion(200),
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 14),
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
             decoration: BoxDecoration(
-              color: c.card,
+              color: c.bg,
               borderRadius: BorderRadius.circular(LaineRadius.panel),
-              border: Border.all(color: _edit ? c.roseSolid : c.card, width: 2),
+              border: Border.all(color: _edit ? c.roseSolid : c.bg, width: 2),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (_edit)
@@ -175,7 +178,7 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
                       header: true,
                       child: Text(fmtMonthYear(dayOf(_month)),
                           maxLines: 1,
-                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: c.ink)),
+                          style: TextStyle(fontFamily: LaineType.display, fontSize: 22, fontWeight: FontWeight.w700, color: c.ink)),
                     ),
                   ),
                 ),
@@ -282,6 +285,12 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
         if (!_edit) ...[
           const SizedBox(height: 12),
           LaineCard(
+            key: const ValueKey('calendar-day'),
+            tone: s.isBleeding(sel)
+                ? Tone.rose
+                : showFertile && (p.fertile?.contains(sel) ?? false)
+                    ? Tone.sage
+                    : null,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Expanded(
@@ -290,7 +299,7 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
                       header: true,
                       child: Text('${weekdayShort(sel)}, ${fmtDay(sel)}',
                           key: const ValueKey('calendar-selected'),
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.2, color: c.ink)),
+                          style: TextStyle(fontFamily: LaineType.display, fontSize: 20, fontWeight: FontWeight.w700, color: c.ink)),
                     ),
                     if (dayStatus(day: sel, today: today, starts: s.starts, isBleeding: s.isBleeding, predicted: live ? p.next : null, fertile: showFertile ? p.fertile : null)
                         case final st?)
@@ -313,6 +322,10 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
               _DayChips(chips: dayChips(s.logs[sel], s.showIntimacy ? s.intimacyOn(sel) : const [])),
             ]),
           ),
+          if (live && !p.pill && !(p.cycleDay != null && isLongGap(p.cycleDay, p.typical))) ...[
+            const SizedBox(height: 12),
+            _NextPeriods(windows: nextWindows(p)),
+          ],
         ],
       ],
     );
@@ -404,6 +417,8 @@ class _MonthGrid extends StatelessWidget {
                   // Days in a row read as one stretch, not as separate dots.
                   joinLeft: logged && k > 0 && isBleeding(d - 1),
                   joinRight: logged && k < 6 && isBleeding(d + 1),
+                  fertileLeft: k > 0 && (fertile?.contains(d - 1) ?? false) && !isBleeding(d - 1),
+                  fertileRight: k < 6 && (fertile?.contains(d + 1) ?? false) && !isBleeding(d + 1),
                   onTap: () => onTap(d),
                 );
               }(),
@@ -427,11 +442,13 @@ class _CalDay extends StatelessWidget {
     required this.symptoms,
     required this.joinLeft,
     required this.joinRight,
+    required this.fertileLeft,
+    required this.fertileRight,
     required this.onTap,
   });
 
   final int day, today;
-  final bool selected, edit, logged, predicted, fertile, intimacy, symptoms, joinLeft, joinRight;
+  final bool selected, edit, logged, predicted, fertile, intimacy, symptoms, joinLeft, joinRight, fertileLeft, fertileRight;
   final VoidCallback onTap;
 
   @override
@@ -453,7 +470,8 @@ class _CalDay extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: logged ? c.roseSolid : (predicted ? c.predictedFill : null),
+        // The selected day sits in the middle of the ball of yarn, so it needs its own ground.
+        color: logged ? c.roseSolid : (predicted ? c.predictedFill : (selected ? c.bg : null)),
         border: day == today && !logged
             ? Border.all(color: c.roseSolid, width: 2)
             : (edit && !future && !logged ? Border.all(color: c.inputBorder.withValues(alpha: 0.6)) : null),
@@ -474,14 +492,13 @@ class _CalDay extends StatelessWidget {
       ),
     );
     if (predicted) circle = CustomPaint(foregroundPainter: DashedCirclePainter(c.rose, strokeWidth: 1.8, dashes: 14), child: circle);
-    // Selection is a ring outside the day's circle, so it reads clearly on period, predicted
-    // and plain days alike without colliding with the fertile bar below.
+    // The selected day is the ball of yarn, as on the Today dial. The day keeps its own look in
+    // the middle, so a period or predicted day still reads as one.
     if (selected) {
-      circle = Container(
+      circle = CustomPaint(
         key: const ValueKey('cal-selected-ring'),
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.ink, width: 1.8)),
-        child: circle,
+        painter: const _BallPainter(),
+        child: Padding(padding: const EdgeInsets.all(6), child: SizedBox(width: 34, height: 34, child: Transform.scale(scale: 0.94, child: circle))),
       );
     }
     return Semantics(
@@ -502,17 +519,38 @@ class _CalDay extends StatelessWidget {
             child: Container(
               height: 52,
               margin: const EdgeInsets.symmetric(vertical: 1),
-              child: Stack(alignment: Alignment.center, children: [
+              child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                // Bars reach half a pixel into the next cell, so a stretch of days shows no seams.
                 if (joinLeft || joinRight)
                   Positioned.fill(
+                    left: joinLeft ? -0.5 : 0,
+                    right: joinRight ? -0.5 : 0,
                     bottom: 4,
                     child: Center(
                       child: SizedBox(
                         height: 34,
                         child: Row(children: [
-                          Expanded(child: ColoredBox(color: joinLeft ? c.roseTint : c.roseTint.withValues(alpha: 0), child: const SizedBox.expand())),
-                          Expanded(child: ColoredBox(color: joinRight ? c.roseTint : c.roseTint.withValues(alpha: 0), child: const SizedBox.expand())),
+                          Expanded(child: ColoredBox(color: joinLeft ? c.roseSolid : c.roseSolid.withValues(alpha: 0), child: const SizedBox.expand())),
+                          Expanded(child: ColoredBox(color: joinRight ? c.roseSolid : c.roseSolid.withValues(alpha: 0), child: const SizedBox.expand())),
                         ]),
+                      ),
+                    ),
+                  ),
+                if (fertile)
+                  Positioned.fill(
+                    left: fertileLeft ? -0.5 : 0,
+                    right: fertileRight ? -0.5 : 0,
+                    bottom: 4,
+                    child: Center(
+                      child: Container(
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: c.sageTint,
+                          borderRadius: BorderRadius.horizontal(
+                            left: Radius.circular(fertileLeft ? 0 : 17),
+                            right: Radius.circular(fertileRight ? 0 : 17),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -520,7 +558,7 @@ class _CalDay extends StatelessWidget {
                 if (fertile)
                   Positioned(
                     bottom: 2,
-                    child: Container(width: 20, height: 3, decoration: BoxDecoration(color: c.sage, borderRadius: BorderRadius.circular(2))),
+                    child: Container(width: 18, height: 3, decoration: BoxDecoration(color: c.sage, borderRadius: BorderRadius.circular(2))),
                   ),
                 Positioned(
                   top: 3,
@@ -544,6 +582,80 @@ class _CalDay extends StatelessWidget {
         margin: const EdgeInsets.only(left: 2),
         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       );
+}
+
+class _BallPainter extends CustomPainter {
+  const _BallPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) => paintYarn(canvas, size.center(Offset.zero), size.shortestSide / 2);
+
+  @override
+  bool shouldRepaint(_BallPainter old) => false;
+}
+
+/// The next three expected periods. Each dashed bar is as long as its range, so it is plain to
+/// see that dates further away are less certain.
+class _NextPeriods extends StatelessWidget {
+  const _NextPeriods({required this.windows});
+  final List<PredictedWindow> windows;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.laine;
+    final longest = windows.map((w) => w.hi - w.lo + 1).reduce((a, b) => a > b ? a : b);
+    return LaineCard(
+      key: const ValueKey('next-periods'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const CardTitle('Next periods', sub: 'A longer bar means the date is less certain.'),
+        for (final (i, w) in windows.indexed)
+          Semantics(
+            key: ValueKey('next-period-$i'),
+            label: 'Around ${fmtDay(w.mid)}, likely between ${fmtDay(w.lo)} and ${fmtDay(w.hi)}',
+            excludeSemantics: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text.rich(
+                  TextSpan(text: fmtDay(w.mid), children: [
+                    TextSpan(text: '  ${fmtRange(w.lo, w.hi)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: c.mute)),
+                  ]),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink),
+                ),
+                const SizedBox(height: 6),
+                FractionallySizedBox(
+                  widthFactor: (w.hi - w.lo + 1) / longest,
+                  child: SizedBox(height: 14, width: double.infinity, child: CustomPaint(painter: _RangePainter(c.rose, c.roseTint))),
+                ),
+              ]),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+class _RangePainter extends CustomPainter {
+  const _RangePainter(this.line, this.fill);
+  final Color line, fill;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = RRect.fromRectAndRadius((Offset.zero & size).deflate(1), Radius.circular(size.height / 2));
+    canvas.drawRRect(r, Paint()..color = fill);
+    final pen = Paint()
+      ..color = line
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8;
+    for (final m in (Path()..addRRect(r)).computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 9) {
+        canvas.drawPath(m.extractPath(d, d + 5), pen);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RangePainter old) => old.line != line || old.fill != fill;
 }
 
 class _Swatch extends StatelessWidget {
@@ -597,7 +709,7 @@ class _DayChips extends StatelessWidget {
         Container(
           constraints: const BoxConstraints(minHeight: 36),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(color: c.tintFor(ch.tone), borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(10)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             CatalogIcon(ch.icon, size: 16, color: c.inkFor(ch.tone)),
             const SizedBox(width: 6),

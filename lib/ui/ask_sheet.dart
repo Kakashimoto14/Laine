@@ -395,7 +395,7 @@ class _AskChatState extends ConsumerState<AskChat> with SingleTickerProviderStat
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Semantics(
                 header: true,
-                child: Text('Ask Laine', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c.ink)),
+                child: Text('Ask Laine', style: TextStyle(fontFamily: LaineType.display, fontSize: 20, fontWeight: FontWeight.w700, color: c.ink)),
               ),
               // A live status line that names what the companion is doing, in words, so the
               // state never depends on animation alone.

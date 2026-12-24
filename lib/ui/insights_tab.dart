@@ -12,6 +12,7 @@ import '../engine/rules.dart';
 import '../engine/stats.dart' show sampleSd;
 import '../state/session.dart';
 import '../theme/laine_theme.dart';
+import 'ask_button.dart';
 import 'flo_wizard.dart';
 import 'glyphs.dart';
 import 'pattern_check_sheet.dart';
@@ -19,6 +20,7 @@ import 'report_sheet.dart';
 import 'sheets.dart' show LinkRow;
 import 'symptom_history.dart';
 import 'widgets.dart';
+import 'yarn_face.dart';
 
 const Map<String, Tone> _patternTone = {
   'period': Tone.rose,
@@ -76,7 +78,7 @@ class InsightsTab extends ConsumerWidget {
       children.addAll([
         LaineCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            CardTitle('Your cycle at a glance',
+            CardTitle(cycleHeadline(lens),
                 sub: 'From ${lens.length} ${lens.length == 1 ? 'cycle' : 'cycles'} on this phone'),
             LayoutBuilder(builder: (context, box) {
               final large = MediaQuery.textScalerOf(context).scale(1) >= 1.35 || box.maxWidth < 300;
@@ -114,11 +116,11 @@ class InsightsTab extends ConsumerWidget {
         if (learning) _RhythmProgress(cycles: lens.length),
         if (!learning) LaineCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const CardTitle('Cycle history', sub: 'Darker part: your period. Marked zone: the usual adult range, 24–38 days.'),
+            const CardTitle('Cycle history', sub: 'Each thread is one cycle. It starts with your period.'),
             if (gaps.isEmpty)
               Text('Log two periods to see your first cycle.', style: TextStyle(fontSize: 15, color: c.mute))
             else
-              _CycleBars(gaps: gaps.length > 8 ? gaps.sublist(gaps.length - 8) : gaps, skipped: skipped, isBleeding: s.isBleeding),
+              _CycleBars(gaps: gaps.length > 6 ? gaps.sublist(gaps.length - 6) : gaps, skipped: skipped, isBleeding: s.isBleeding),
             if (skipped.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -129,7 +131,7 @@ class InsightsTab extends ConsumerWidget {
         ),
         if (!learning || pats.isNotEmpty)
           PageHeading(
-            'Patterns on this phone',
+            'What keeps coming back',
             sub: 'From ${s.logs.length} logged days across ${lens.length} cycles. A pattern shows what tends to happen together, not what causes it.',
             subKey: const ValueKey('patterns-evidence'),
           ),
@@ -139,7 +141,7 @@ class InsightsTab extends ConsumerWidget {
                 style: TextStyle(fontSize: 15, height: 1.4, color: c.mute)),
           )
         else if (pats.isNotEmpty)
-          ListPanel(inset: 38, children: [for (final (i, x) in pats.indexed) _PatternRow(pattern: x, index: i)]),
+          ListPanel(inset: 62, children: [for (final (i, x) in pats.indexed) _PatternRow(pattern: x, index: i)]),
         if (!learning || pm.ready) _MoodDiary(pm: pm),
         if (s.mode == LifeMode.peri) const _PeriScore(),
       ]);
@@ -176,7 +178,7 @@ class InsightsTab extends ConsumerWidget {
 
     return ListView(
       key: const PageStorageKey('insights-scroll'),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, AskButton.clearance),
       children: [
         for (final w in children) ...[w, const SizedBox(height: 12)],
       ],
@@ -209,6 +211,7 @@ class _Metric extends StatelessWidget {
               key: valueKey,
               maxLines: 1,
               style: TextStyle(
+                fontFamily: LaineType.display,
                 fontSize: small ? 18 : 30,
                 height: 1.2,
                 fontWeight: FontWeight.w800,
@@ -224,6 +227,13 @@ class _Metric extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// The answer first, in words.
+String cycleHeadline(List<int> lens) {
+  if (lens.length < 3) return 'Your cycle so far';
+  final sd = sampleSd(lens);
+  return sd <= 2.5 ? 'Your cycles are steady' : (sd <= 5 ? 'Your cycles vary a little' : 'Your cycles vary a lot');
 }
 
 class _CycleBars extends StatelessWidget {
@@ -289,38 +299,45 @@ class _CycleBars extends StatelessWidget {
           bled++;
         }
         final barW = math.max(10.0, (g.len / max * w).clamp(10.0, w));
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: SizedBox(
-            height: 24,
-            child: Stack(children: [
-              Positioned.fill(child: ColoredBox(color: c.track)),
-              Positioned(
-                left: 24 / max * w,
-                width: 14 / max * w,
-                top: 0,
-                bottom: 0,
-                child: ColoredBox(color: c.sage.withValues(alpha: c.isDusk ? 0.28 : 0.22)),
-              ),
-              Positioned(
-                left: 0,
-                top: 4,
-                bottom: 4,
-                width: barW,
-                child: skip
-                    ? CustomPaint(painter: _DashedBar(c.peachInk))
-                    : ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          SizedBox(width: math.min(barW, bled / max * w), child: ColoredBox(color: c.roseSolid)),
-                          Expanded(child: ColoredBox(color: Color.alphaBlend(c.rose.withValues(alpha: 0.42), c.card))),
-                        ]),
-                      ),
-              ),
-            ]),
+        // The whole thread, ending in its ball of yarn. A likely missed log stays a dashed outline.
+        return SizedBox(
+          height: 30,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: barW,
+              height: skip ? 16 : 30,
+              child: CustomPaint(painter: skip ? _DashedBar(c.peachInk) : _ThreadPainter(period: bled / max * w, colors: c)),
+            ),
           ),
         );
       });
+}
+
+class _ThreadPainter extends CustomPainter {
+  const _ThreadPainter({required this.period, required this.colors});
+  final double period;
+  final LaineColors colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const r = 12.0;
+    final y = size.height / 2, end = math.max(r, size.width - r);
+    void run(double a, double b, Color color) => canvas.drawLine(
+        Offset(a, y),
+        Offset(b, y),
+        Paint()
+          ..color = color
+          ..strokeWidth = 11
+          ..strokeCap = StrokeCap.round);
+    run(5.5, end, colors.thread);
+    if (period > 0) run(5.5, math.min(end, math.max(6, period - 5.5)), colors.roseSolid);
+    canvas.drawCircle(Offset(end, y), r + 2.5, Paint()..color = colors.card);
+    paintYarn(canvas, Offset(end, y), r);
+  }
+
+  @override
+  bool shouldRepaint(_ThreadPainter old) => old.period != period || old.colors != colors;
 }
 
 /// Dashed amber outline for a suspected skipped log.
@@ -414,7 +431,10 @@ class _PatternRow extends StatelessWidget {
       key: ValueKey('pattern-${pattern.symptom}'),
       padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        CatalogIcon(iconForSymptom(pattern.symptom), size: 24, color: c.inkFor(tone)),
+        if (yarnLooks[pattern.symptom] case final look?)
+          YarnFace(look, size: 48)
+        else
+          SizedBox(width: 48, height: 48, child: Center(child: CatalogIcon(iconForSymptom(pattern.symptom), size: 26, color: c.inkFor(tone)))),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -529,7 +549,7 @@ class _MoodBar extends StatelessWidget {
       excludeSemantics: true,
       child: Column(children: [
         Text(value.toStringAsFixed(1),
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c.ink, fontFeatures: const [FontFeature.tabularFigures()])),
+            style: TextStyle(fontFamily: LaineType.display, fontSize: 22, fontWeight: FontWeight.w700, color: c.ink, fontFeatures: const [FontFeature.tabularFigures()])),
         const SizedBox(height: 6),
         ClipRRect(
           borderRadius: BorderRadius.circular(999),

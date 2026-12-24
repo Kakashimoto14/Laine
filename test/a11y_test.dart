@@ -22,13 +22,7 @@ void main() {
           await tester.tap(find.byKey(ValueKey(tab)));
           await tester.pumpAndSettle();
         }
-        // The seven days of the week strip share one row on Today, so each is about 40 × 84 dp:
-        // over WCAG 2.2 AA (24), under Android's 48. Up to v0.8.0 this check skipped them,
-        // because they exposed no tap action. v090_a11y_test holds everything else on Today to 48.
-        final target = tab == 'nav-today'
-            ? const MinimumTapTargetGuideline(size: Size(39, 48), link: 'https://www.w3.org/TR/WCAG22/#target-size-minimum')
-            : androidTapTargetGuideline;
-        await expectLater(tester, meetsGuideline(target));
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(tester, meetsGuideline(textContrastGuideline));
         sem.dispose();
@@ -48,20 +42,10 @@ void main() {
     });
   }
 
-  testWidgets('200% text: week-strip and calendar dates stay whole inside their circles', (tester) async {
+  testWidgets('200% text: calendar dates stay whole inside their circles', (tester) async {
     await pumpShell(tester, regularSnapshot(), textScale: 2.0, size: const Size(393, 873));
     final digits = RegExp(r'^\d{1,2}$');
     bool isDate(Widget w) => w is Text && w.data != null && digits.hasMatch(w.data!);
-    for (var i = 0; i < 7; i++) {
-      final t = find.descendant(of: find.byKey(ValueKey('week-day-$i')), matching: find.byWidgetPredicate(isDate));
-      expect(t, findsOneWidget);
-      final r = tester.getRect(t);
-      final rp = tester.renderObject<RenderParagraph>(t);
-      expect(rp.textSize.height, lessThanOrEqualTo(rp.size.height + 0.5), reason: 'week day $i text not cut off');
-      // On a Redmi at 200% text, "15" wrapped inside the 32 px circle and showed as "1".
-      expect(r.height, lessThanOrEqualTo(32.5), reason: 'week day $i is one line inside its circle');
-      expect(r.width, lessThanOrEqualTo(32.5), reason: 'week day $i fits its circle');
-    }
     await tester.tap(find.byKey(const ValueKey('nav-calendar')));
     await tester.pumpAndSettle();
     final cells = find.byWidgetPredicate((w) => w.key is ValueKey<String> && RegExp(r'^cal-\d+$').hasMatch((w.key! as ValueKey<String>).value));

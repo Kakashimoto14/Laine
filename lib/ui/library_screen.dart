@@ -267,7 +267,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
             child: Semantics(
               header: true,
-              child: Text(_branch!, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c.ink)),
+              child: Text(_branch!, style: TextStyle(fontFamily: LaineType.display, fontSize: 20, fontWeight: FontWeight.w700, color: c.ink)),
             ),
           ),
         Expanded(child: body),
@@ -303,7 +303,7 @@ class _Featured extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 8),
-        Text(a.title, style: TextStyle(fontSize: 20, height: 1.25, fontWeight: FontWeight.w800, color: c.ink)),
+        Text(a.title, style: TextStyle(fontFamily: LaineType.display, fontSize: 20, height: 1.25, fontWeight: FontWeight.w700, color: c.ink)),
         const SizedBox(height: 6),
         Text(lead, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, height: 1.45, color: c.ink)),
         const SizedBox(height: 10),
@@ -592,7 +592,7 @@ class _ArticleReaderState extends ConsumerState<ArticleReader> {
         const SizedBox(height: 14),
         Semantics(
           header: true,
-          child: Text(title, style: TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: c.ink)),
+          child: Text(title, style: TextStyle(fontFamily: LaineType.display, fontSize: 26, height: 1.2, fontWeight: FontWeight.w700, color: c.ink)),
         ),
         // A translation that no clinician has checked must never look like the reviewed text.
         if (fil)

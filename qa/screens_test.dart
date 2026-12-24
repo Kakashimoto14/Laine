@@ -17,6 +17,7 @@ import 'package:laine/state/partner_state.dart';
 import 'package:laine/state/session.dart';
 import 'package:laine/state/update_state.dart';
 import 'package:laine/theme/laine_theme.dart';
+import 'package:laine/ui/ask_button.dart';
 import 'package:laine/ui/ask_sheet.dart';
 import 'package:laine/ui/bot/laine_bot.dart';
 import 'package:laine/ui/flo_wizard.dart';
@@ -62,6 +63,13 @@ Future<void> _loadFonts() async {
     figtree.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Figtree-$w.ttf').readAsBytesSync())));
   }
   await figtree.load();
+  final gabarito = FontLoader('Gabarito');
+  for (final w in ['SemiBold', 'Bold', 'ExtraBold']) {
+    gabarito.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Gabarito-$w.ttf').readAsBytesSync())));
+  }
+  await gabarito.load();
+  // Renders show Laine awake, whatever the time on the build machine.
+  AskButton.hour = () => 10;
 }
 
 Future<void> _shot(WidgetTester tester, String name) async {
@@ -346,7 +354,7 @@ void main() {
         sizeBytes: 38 * 1048576,
         notes: 'A Filipino version of every screen. · Faster start on older phones.',
       );
-      const v = AppVersion('0.11.0', 100);
+      const v = AppVersion('0.12.0', 100);
       final states = [
         UpdateState(status: UpdateStatus.available, version: v, manifest: m),
         UpdateState(status: UpdateStatus.downloading, version: v, manifest: m, received: 16 * 1048576),
@@ -394,6 +402,24 @@ void main() {
       showSwitchFromFlo(tester.element(find.byType(HomeShell)));
       await tester.pumpAndSettle();
       await _shot(tester, '24_flo_switch_$t');
+    });
+
+    testWidgets('greeting $t', (tester) async {
+      _size(tester, height: 1600);
+      final base = regularSnapshot(endOffset: 24);
+      final logs = {...base.logs};
+      for (final s in base.starts.sublist(0, base.starts.length - 1)) {
+        logs[s + 24] = DayLog(day: s + 24, symptoms: const ['Bloating', 'Breast tenderness', 'Irritable', 'Acne']);
+      }
+      logs[today] = DayLog(day: today, symptoms: const ['Bloating']);
+      final snap = VaultSnapshot(mode: base.mode, starts: base.starts, logs: logs);
+      await tester.pumpWidget(_app(snap, dusk: dusk));
+      // Partway through her first wave.
+      for (var i = 0; i < 18; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await _shot(tester, '26_today_usual_wave_$t');
+      await tester.pumpAndSettle();
     });
 
     testWidgets('companion $t', (tester) async {

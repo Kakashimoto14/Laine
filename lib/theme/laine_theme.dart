@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../engine/copy.dart' show Tone;
 
-/// Laine v3 design tokens: a cool plum-grey canvas with borderless white panels, so depth comes
-/// from colour and not from outlines. Dawn uses no pure black anywhere.
+/// Laine v4 design tokens: plain white, raspberry for the one main action, lilac for likely
+/// fertile days, coral and honey for the yarn friends. Dawn uses no pure black anywhere.
+/// (The `sage` slot holds lilac and `mauve` holds plum; the names are kept from earlier versions.)
 @immutable
 class LaineColors extends ThemeExtension<LaineColors> {
   const LaineColors({
@@ -46,59 +47,59 @@ class LaineColors extends ThemeExtension<LaineColors> {
   final Color softShadow;
 
   static const dawn = LaineColors(
-    bg: Color(0xFFF6F2F4),
-    card: Color(0xFFFFFFFF),
-    surface: Color(0xFFFAF7F9),
-    ink: Color(0xFF261D22),
-    mute: Color(0xFF6A5A63),
-    line: Color(0xFFE7DFE4),
-    track: Color(0xFFECE5E9),
-    rose: Color(0xFFC9526B),
-    roseSolid: Color(0xFFB9475F),
-    roseInk: Color(0xFF9E334B),
-    roseTint: Color(0xFFFCEAEE),
+    bg: Color(0xFFFFFFFF),
+    card: Color(0xFFFFF5F7),
+    surface: Color(0xFFFFFAFB),
+    ink: Color(0xFF3B1235),
+    mute: Color(0xFF75526D),
+    line: Color(0xFFF3DDE5),
+    track: Color(0xFFF8E6EC),
+    rose: Color(0xFFE11D5B),
+    roseSolid: Color(0xFFD91652),
+    roseInk: Color(0xFFB80F43),
+    roseTint: Color(0xFFFFE1E9),
     onRose: Color(0xFFFFFFFF),
-    sage: Color(0xFF3A8E83),
-    sageSolid: Color(0xFF2C7A70),
-    sageInk: Color(0xFF246B62),
-    sageTint: Color(0xFFE4F3F0),
+    sage: Color(0xFF7C5AE0),
+    sageSolid: Color(0xFF6B45C0),
+    sageInk: Color(0xFF5B37B0),
+    sageTint: Color(0xFFEFE8FF),
     onSage: Color(0xFFFFFFFF),
-    peach: Color(0xFFB9693A),
-    peachInk: Color(0xFF8F4F1E),
-    peachTint: Color(0xFFFCEFE2),
-    mauve: Color(0xFF8A5DA8),
-    mauveInk: Color(0xFF623B7D),
-    mauveTint: Color(0xFFF1E9F8),
-    glow: Color(0xFFFBE3E8),
-    shadow: Color(0x242D1920),
+    peach: Color(0xFFCC5530),
+    peachInk: Color(0xFF94391A),
+    peachTint: Color(0xFFFFEAE1),
+    mauve: Color(0xFFA13E92),
+    mauveInk: Color(0xFF7A2A6E),
+    mauveTint: Color(0xFFFBE6F6),
+    glow: Color(0xFFFFE9EF),
+    shadow: Color(0x2E3B1235),
     softShadow: Color(0x0F2D1920),
   );
 
   static const dusk = LaineColors(
-    bg: Color(0xFF151117),
-    card: Color(0xFF1F1A23),
-    surface: Color(0xFF19161D),
-    ink: Color(0xFFF5EFF2),
-    mute: Color(0xFFBBAEB6),
-    line: Color(0xFF312936),
-    track: Color(0xFF2B2430),
-    rose: Color(0xFFE98AA0),
-    roseSolid: Color(0xFFE98AA0),
-    roseInk: Color(0xFFF4A9BA),
-    roseTint: Color(0xFF3A2430),
-    onRose: Color(0xFF1A0E14),
-    sage: Color(0xFF6CC3B6),
-    sageSolid: Color(0xFF6CC3B6),
-    sageInk: Color(0xFF8AD6CA),
-    sageTint: Color(0xFF1B302D),
-    onSage: Color(0xFF0C1D1A),
-    peach: Color(0xFFEBA77A),
-    peachInk: Color(0xFFF2BE98),
-    peachTint: Color(0xFF36271D),
-    mauve: Color(0xFFBE9BDA),
-    mauveInk: Color(0xFFD3B8EA),
-    mauveTint: Color(0xFF2D2339),
-    glow: Color(0xFF33202B),
+    bg: Color(0xFF17101A),
+    card: Color(0xFF221826),
+    surface: Color(0xFF1C141F),
+    ink: Color(0xFFFBF0F5),
+    mute: Color(0xFFC7AEBF),
+    line: Color(0xFF3A2A3F),
+    track: Color(0xFF33253A),
+    rose: Color(0xFFFF8FAE),
+    roseSolid: Color(0xFFFF8FAE),
+    roseInk: Color(0xFFFFB0C5),
+    roseTint: Color(0xFF44212F),
+    onRose: Color(0xFF2A0A18),
+    sage: Color(0xFFB9A3FF),
+    sageSolid: Color(0xFFB9A3FF),
+    sageInk: Color(0xFFCDBDFF),
+    sageTint: Color(0xFF2E2548),
+    onSage: Color(0xFF160C30),
+    peach: Color(0xFFFFB08F),
+    peachInk: Color(0xFFFFC7AE),
+    peachTint: Color(0xFF40271C),
+    mauve: Color(0xFFE9A0DC),
+    mauveInk: Color(0xFFF2BCE8),
+    mauveTint: Color(0xFF3C2038),
+    glow: Color(0xFF33203A),
     shadow: Color(0x80000000),
     softShadow: Color(0x1F000000),
   );
@@ -122,14 +123,23 @@ class LaineColors extends ThemeExtension<LaineColors> {
 
   /// Accessible border color for text fields and interactive outlines: at least 3:1 on every
   /// Laine surface (see test/v090_design_test.dart).
-  Color get inputBorder => isDusk ? const Color(0xFF80718C) : const Color(0xFF897880);
+  Color get inputBorder => isDusk ? const Color(0xFF957A93) : const Color(0xFFA5688A);
+
+  /// The Today dial: thread on ordinary days, on likely fertile days, and the liquid's two layers.
+  Color get thread => isDusk ? const Color(0xFFA85C48) : const Color(0xFFFFA08B);
+  Color get threadFertile => isDusk ? const Color(0xFFB9A3FF) : const Color(0xFFA78BFA);
+  (Color, Color) liquid(Tone t) => switch (t) {
+        Tone.rose => isDusk ? (const Color(0xFF5A2A3C), const Color(0xFF74334B)) : (const Color(0xFFFFD0DB), const Color(0xFFFFB3C6)),
+        Tone.sage => isDusk ? (const Color(0xFF3A2E63), const Color(0xFF4A3B80)) : (const Color(0xFFE6DBFF), const Color(0xFFCFBDFF)),
+        _ => isDusk ? (const Color(0xFF4F3026), const Color(0xFF693E30)) : (const Color(0xFFFFE3D3), const Color(0xFFFFCBB2)),
+      };
 
   /// High-contrast fill & ink for predicted period pills in Calendar & WeekStrip.
-  Color get predictedFill => isDusk ? const Color(0xFF4A2A38) : roseTint;
+  Color get predictedFill => isDusk ? const Color(0xFF4A2A38) : bg;
   Color get predictedInk => isDusk ? const Color(0xFFFFC2CF) : roseInk;
 
   /// Accessible (≥3.5:1) inactive progress segment color on tinted story surfaces.
-  Color get storyTrack => isDusk ? const Color(0xFF9A8A9D) : const Color(0xFF8D7C84);
+  Color get storyTrack => isDusk ? const Color(0xFF9A8A9D) : const Color(0xFF8D6A7F);
 
   @override
   LaineColors copyWith() => this;
@@ -182,12 +192,16 @@ extension LaineColorsX on BuildContext {
 abstract final class LaineType {
   static const String family = 'Figtree';
 
+  /// Headings, the dial and buttons.
+  static const String display = 'Gabarito';
+
   static const List<double> steps = [13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 28, 30, 32, 40, 44];
 }
 
 /// Corner radii. Panels are softest, controls a step tighter, small tiles tighter still.
 abstract final class LaineRadius {
-  static const double panel = 20;
+  static const double panel = 22;
+  static const double button = 28;
   static const double control = 14;
   static const double tile = 18;
 }
@@ -240,7 +254,7 @@ class LaineTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleSpacing: 4,
-        titleTextStyle: TextStyle(fontFamily: LaineType.family, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.2, color: c.ink),
+        titleTextStyle: TextStyle(fontFamily: LaineType.display, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.2, color: c.ink),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -256,7 +270,7 @@ class LaineTheme {
         backgroundColor: c.bg,
         modalBackgroundColor: c.bg,
         surfaceTintColor: Colors.transparent,
-        modalBarrierColor: dusk ? const Color(0x9908050A) : const Color(0x66261D22),
+        modalBarrierColor: dusk ? const Color(0x9908050A) : const Color(0x663B1235),
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
         showDragHandle: false,
       ),
@@ -274,7 +288,7 @@ class LaineTheme {
 /// Active mood tile fill (Dawn / Dusk) and its icon color: contrast 9:1 or better.
 const Color honeyApricotDawn = Color(0xFFF2B880);
 const Color honeyApricotDusk = Color(0xFFEBA77A);
-const Color espressoPlum = Color(0xFF261D22);
+const Color espressoPlum = Color(0xFF3B1235);
 
 /// Silk Rosewood switch colors: borderless pill track, high-contrast thumb (>=4.4:1 in
 /// both active and inactive states across Dawn and Dusk).
@@ -288,8 +302,8 @@ class SilkSwitchColors {
   Color get thumb => activeThumb;
 
   static SilkSwitchColors of(LaineColors c) => c.isDusk
-      ? const SilkSwitchColors._(Color(0xFFE98AA0), Color(0xFF7E6875), Color(0xFF1A0E14), Color(0xFFF5EFF2))
-      : const SilkSwitchColors._(Color(0xFFB9475F), Color(0xFFA1838F), Color(0xFFFFFFFF), Color(0xFFFFFFFF));
+      ? const SilkSwitchColors._(Color(0xFFFF8FAE), Color(0xFF7E6875), Color(0xFF2A0A18), Color(0xFFF5EFF2))
+      : const SilkSwitchColors._(Color(0xFFD91652), Color(0xFFA1838F), Color(0xFFFFFFFF), Color(0xFFFFFFFF));
 }
 
 /// A text field decoration with no border and no fill, for fields that sit inside a container
